@@ -47,7 +47,7 @@ Relay state (accounts, devices) is saved in `relay-state.json`.
 Run commands through `fork-build.bat`, which puts MSVC, Rust, Bun, JDK 17, the Android SDK/NDK and Zig on PATH.
 
 - Desktop MSI: build the sidecar with `cargo build --profile release -p appv3-cli` in `appv3`, copy `agentd.exe` to `desktop/sidecar-bundle/bin/`, then run `bun x @tauri-apps/cli@2 build --bundles msi` in `desktop/src-tauri`.
-- Android APK: run `bun x @tauri-apps/cli@2 android build --apk --target aarch64` in `mobile/src-tauri`, then sign it with the debug key (`apksigner`).
+- Android APK: run `bun x @tauri-apps/cli@2 android build --apk --target aarch64` in `mobile/src-tauri`, then sign it with the debug key (`zipalign` + `apksigner`). On Windows, use `--config fork-windows-build.json` (it skips `make`), and after `android init`, change `listOf("tauri", ...)` in `gen/android/buildSrc/.../BuildTask.kt` to `listOf("x", "@tauri-apps/cli@2", ...)`.
 - Relay: `cargo build --release` in `relay-server`.
 
 `FORK_CLOUD_API=<url>` at build time changes the default relay address. `relay-url.txt` overrides it at runtime.
