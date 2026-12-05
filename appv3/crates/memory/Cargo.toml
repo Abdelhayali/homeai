@@ -1,0 +1,18 @@
+[package]
+name = "appv3-memory"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dunce.workspace = true
+appv3-core.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile = "3"
+regex.workspace = true

@@ -1,0 +1,156 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { basename, resolve, dirname } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+export function budgetFailures(sizes, limits) {
+  return Object.entries(limits).flatMap(([name, limit]) =>
+    sizes[name] > limit ? [`${name}: ${sizes[name]} bytes exceeds ${limit}`] : [])
+}
+
+export function measureBundle(directory) {
+  const assets = resolve(directory, 'assets')
+  const parser = new Bun.Transpiler({ loader: 'js' })
+  const chunks = new Map(readdirSync(assets).filter((name) => name.endsWith('.js'))
+    .map((name) => [resolve(assets, name), readFileSync(resolve(assets, name))]))
+  const html = readFileSync(resolve(directory, 'index.html'), 'utf8')
+  const pending = [...html.matchAll(/(?:src|href)="\/assets\/([^"?]+\.js)"/g)]
+    .map((match) => resolve(assets, match[1]))
+  if (!pending.length) throw new Error('No startup JavaScript found in production HTML')
+  const eager = new Set()
+  while (pending.length) {
+    const path = pending.pop()
+    if (eager.has(path)) continue
+    const source = chunks.get(path)
+    if (!source) throw new Error(`Missing production chunk: ${path}`)
+    eager.add(path)
+    for (const dependency of parser.scanImports(source.toString())) {
+      if (dependency.kind === 'import-statement' && dependency.path.startsWith('.')) {
+        pending.push(resolve(dirname(path), dependency.path))
+      }
+    }
+  }
+  return {
+    eagerChunks: [...eager].map((path) => basename(path)),
+    eagerBytes: [...eager].reduce((total, path) => total + chunks.get(path).length, 0),
+    eagerGzipBytes: [...eager].reduce((total, path) => total + gzipSync(chunks.get(path)).length, 0),
+    largestChunkBytes: Math.max(...[...chunks.values()].map((source) => source.length)),
+  }
+}
+
+// Surfaces kept out of the startup path (`web/src/lib/lazy-surface.tsx`):
+// each loads on first use or while the app is idle after it starts. A static
+// import from startup code would quietly put it back; this check fails then.
+export const LAZY_SURFACES = ['SettingsModal', 'TelemetryOverlay', 'settings.plugins', 'SchedulerPanel', 'SchedulerDockView', 'MCPAppResult', 'RunPicker', 'PlanTabView', 'GoalTabView', 'TerminalFindBar', 'TerminalSubPanel', 'CommitTabView', 'AppBackendDialog', 'TodosPopover', 'SessionMcpServers', 'KeyboardShortcutsSheet', 'ServersScreen', 'DiffTabView', 'RelocateWorkspaceDialog', 'ScriptView']
+
+// The startup path loads everything not behind a dynamic import. History:
+// features had grown it from 2.37 MB / 705 kB gzip (early October) to
+// 2.654 MB / 810 kB with a 1.98 MB index chunk (v3.34.0), each release
+// raising this budget. Moving Settings, Telemetry, the scheduler and MCP app
+// results (with the MCP SDK) behind `lazySurface` cut it to 2.021 MB /
+// 641 kB with a 1.17 MB index chunk. Limits sit just above that. A new
+// surface that is not needed on the first screen belongs behind
+// `lazySurface`, not in a raised budget; `bundle-budget.test.js` keeps the
+// limits under the pre-split size. The gzip limit took 1 kB more for the
+// dependency bumps after v3.35.0 (measured 645.5 kB in CI). v3.36.0 took
+// 2.050 MB / 655.3 kB: the readability pass on the chat UI (shared chip,
+// term, meta-row and confirm-dialog primitives, tool-row summaries) and the
+// markdown frontmatter table, all on the first screen.
+// v3.38.0 took 2.056 MB / 657.6 kB: cross-window unread sync, the model name
+// on text-less replies, and the web dependency bumps.
+// v3.39.0 takes 2.063 MB / 660.0 kB with per-profile usage state and
+// per-backend cooldown isolation. Keep a small margin for this feature.
+// v3.40.0 (the UX pass: run deck, split Review panel, header caps) reached
+// 663.3 kB; the run picker, opened from the deck and never on the first
+// screen, moved behind lazySurface instead of a raised budget (660.4 kB).
+// Review panel panes and tab dragging then reached 666.0 kB; the Plan and
+// Goal tabs, which show only once opened, moved behind lazySurface (652.0 kB).
+// v3.42.0 (terminal reattach, quotas, lead navigation) reached 661.5 kB; the
+// terminal pane and the commit tab, shown only once opened, moved behind
+// lazySurface (656.1 kB).
+// v3.48.0 (the phone stack: Sessions, push and swipe, sheets with detents,
+// iOS alerts) reached 673.6 kB; the Server dialog (with the network-access
+// card and QR code) and the task list, opened only on demand, moved behind
+// lazySurface (658.8 kB). Making the Review panel's Git and file views lazy
+// did not help: Rolldown merged the shared file viewer into a startup chunk.
+// The compact phone composer and the run picker's limits then reached
+// 662.3 kB; the "+" menu's MCP server list, shown only once "+" is open,
+// moved behind lazySurface (659.8 kB).
+// v3.49.0 (phone density tokens, the Servers level, the composer swipe and
+// the reading-column review footer) reached 661.5 kB; the Keyboard Shortcuts
+// sheet, opened only with ⌘/, moved behind lazySurface (655.9 kB).
+// The P1 phone work then reached 667.6 kB. On-demand cards (plan review,
+// goal check, questions) render blank for a moment on first use, so they stay
+// eager and the budget rose instead: the experience wins over a few kB.
+// The desktop UX pass (pinned question and plan, run bar, offline send gate,
+// grouped search, revert file list, MCP sign-in chips, side-by-side diff)
+// reached 680.4 kB; the Diff tab, shown only once opened, moved behind
+// lazySurface (679.5 kB). Making the Git and file views lazy again cost more
+// than it saved (681.1 kB), and the rest sits in the composer, sidebar and
+// transcript, so the gzip limit rose.
+// v3.50.0: the OpenAgentd Cloud account UI added about 2.5 KB gzip of eager JS (684.5 kB).
+// v3.51.0 merged the cloud sign-in, Locate folder… and the server update and
+// went 758 bytes over eagerBytes; the Locate folder… dialog, opened only for
+// a workspace whose folder is gone, moved behind lazySurface, and the server
+// update's API calls load on the first update.
+// v3.52.0 (notification taps and links on the right computer, feed replay
+// after a reconnect) went 2.3 kB over eagerBytes; the tap queue and server
+// tokens, used only once a notification or widget is written or tapped, load
+// on first use (2.112 MB / 685.5 kB). The rest (resuming the event feed and
+// reading the link that launched the app) runs at startup, so the limit rose.
+// v3.53.0 (your computers in ⌘K, the route watch at launch, the health
+// check's timeout, the old access key kept to its own server) went 12 kB
+// over eagerBytes; the palette's account reads stopped pulling the account
+// API and approval code into startup (`queries/cloud-light`, 2.120 MB /
+// 688.8 kB). The rest runs when the app starts, so the limit rose.
+// v3.54.0 (the app sweep: a computer's own name in the status bar, the
+// palette and the lists, controls at the touch-size rule, the branch line of
+// the Delete worktree dialog, a failed turn's error after its retries) went
+// 4.5 kB over eagerBytes. Reading the name of the computer in use, which
+// nothing on the first screen waits for, loads after startup (2.126 MB /
+// 691.2 kB). The rest is drawn on the first screen or decides what it
+// shows, so the limit rose.
+// The limits then stopped sitting just above the measured size: a few
+// hundred bytes of headroom failed the build on ordinary changes. They now
+// leave about 3.5% (2.125 MB / 690.4 kB measured), so the check catches a
+// surface pulled back into startup, not a reworded string.
+// v3.57.0: the `script` tool row took the index chunk 2.0 kB over
+// largestChunkBytes; the body of an open script row, shown only once the row
+// is opened, moved behind lazySurface (1.177 MB).
+// v3.58.0: work since v3.57.0 (connector gallery, deep links) took the index
+// chunk to 1.183 MB, 3.3 kB over. It sat just above the measured size, so it
+// now gets the same ~3.5% headroom as the startup limits.
+// v3.59.0 (the state machines and their tables, the secret request card,
+// plan comments sent as a message, the visible loading states) took the
+// startup path from 2.182 MB / 712.1 kB at v3.58.0 to 2.211 MB / 721.7 kB,
+// nearly all of it in the index chunk (1.211 MB). It is the transcript, the
+// composer and the session's run state, all on the first screen, and the
+// cards for questions and secrets stay eager for the reason above. The
+// limits rose to the same ~3.5% headroom.
+// v3.66.0 (clickable bare URLs in replies and prompts, clickable commands in
+// the waiting line and end report) reached 2.280 MB / 747.4 kB, 0.4 kB over
+// the gzip limit, with a 1.250 MB index chunk. The command output tab itself
+// already sits behind lazySurface; the rest is drawn in the transcript and
+// composer on the first screen, so the limits rose to ~3.5% headroom again.
+export const LIMITS = { eagerBytes: 2_360_000, eagerGzipBytes: 773_500, largestChunkBytes: 1_293_000 }
+
+/** Each lazy surface must have a chunk of its own, outside the startup path. */
+export function lazySurfaceFailures(directory, names = LAZY_SURFACES) {
+  const chunks = readdirSync(resolve(directory, 'assets')).filter((name) => name.endsWith('.js'))
+  const eager = new Set(measureBundle(directory).eagerChunks)
+  return names.flatMap((name) => {
+    const own = chunks.filter((chunk) => chunk.startsWith(`${name}-`))
+    if (!own.length) return [`${name} has no chunk of its own; keep it behind lazySurface`]
+    return own.some((chunk) => eager.has(chunk)) ? [`${name} loads with the startup path; keep it behind lazySurface`] : []
+  })
+}
+
+if (import.meta.main) {
+  const dist = resolve(import.meta.dir, '../dist')
+  const { eagerChunks: _chunks, ...sizes } = measureBundle(dist)
+  console.log('Production JavaScript budget:', sizes)
+  const failures = [...budgetFailures(sizes, LIMITS), ...lazySurfaceFailures(dist)]
+  if (failures.length) {
+    console.error(failures.join('\n'))
+    process.exit(1)
+  }
+}

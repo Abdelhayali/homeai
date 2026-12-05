@@ -1,0 +1,575 @@
+//! A stdio JSON-RPC LSP client.
+
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, ChildStdout};
+use tokio::sync::{oneshot, Notify};
+use tokio::task::JoinHandle;
+
+pub type LspResult<T> = Result<T, String>;
+
+/// `asyncio.Event` equivalent (set / clear / wait).
+#[derive(Default)]
+pub struct Event {
+    flag: AtomicBool,
+    notify: Notify,
+}
+
+impl Event {
+    pub fn set(&self) {
+        self.flag.store(true, Ordering::SeqCst);
+        self.notify.notify_waiters();
+    }
+    pub fn clear(&self) {
+        self.flag.store(false, Ordering::SeqCst);
+    }
+    pub fn is_set(&self) -> bool {
+        self.flag.load(Ordering::SeqCst)
+    }
+    pub async fn wait(&self) {
+        loop {
+            let notified = self.notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            if self.is_set() {
+                return;
+            }
+            notified.await;
+        }
+    }
+}
+
+/// `PurePosixPath.as_uri()` — `file://` + percent-quoted path (safe `/`).
+pub fn path_as_uri(p: &Path) -> String {
+    let s = p.to_string_lossy();
+    let mut out = String::from("file://");
+    for b in s.as_bytes() {
+        let c = *b as char;
+        if c.is_ascii_alphanumeric() || "_.-~/".contains(c) {
+            out.push(c);
+        } else {
+            out.push_str(&format!("%{:02X}", b));
+        }
+    }
+    out
+}
+
+/// `Path.from_uri()` (Python 3.13+), POSIX flavour.
+pub fn path_from_uri(uri: &str) -> Result<PathBuf, String> {
+    let repr = crate::py_repr_str(uri);
+    let Some(mut path) = uri.strip_prefix("file:") else {
+        return Err(format!("URI does not start with 'file:': {repr}"));
+    };
+    if let Some(rest) = path.strip_prefix("//localhost/") {
+        path = &path[path.len() - rest.len() - 1..];
+    } else if path.starts_with("//") {
+        let rest = &path[2..];
+        if rest.starts_with('/') {
+            path = rest;
+        } else {
+            return Err("file:// scheme is supported only on localhost".into());
+        }
+    }
+    let decoded = urlencoding::decode_binary(path.as_bytes());
+    let decoded = String::from_utf8_lossy(&decoded).into_owned();
+    if !decoded.starts_with('/') {
+        return Err(format!("URI is not absolute: {repr}"));
+    }
+    Ok(PathBuf::from(decoded))
+}
+
+#[derive(Default)]
+struct Inner {
+    id: i64,
+    pending: HashMap<i64, oneshot::Sender<LspResult<Value>>>,
+    latest: HashMap<String, Vec<Value>>,
+    events: HashMap<String, Arc<Event>>,
+    locks: HashMap<String, Arc<tokio::sync::Mutex<()>>>,
+    open_docs: HashMap<String, i64>,
+}
+
+/// Where a language server's process is: not started (or stopped and
+/// released), running, or exited on its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServerProcess {
+    None,
+    Running,
+    Exited,
+}
+
+/// What moves a server process: [`LspClient::start`] and [`LspClient::stop`]
+/// fill and empty the child slot, and the OS reports the exit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProcessEvent {
+    Start,
+    Exit,
+    Stop,
+}
+
+/// The table for [`ServerProcess`] (`appv3/AGENTS.md` → State machines).
+/// The state is never stored: [`LspClient::process`] reads it from the
+/// child slot and the OS, and `start` asks this table before it spawns, so
+/// a client never runs two servers.
+pub struct ServerProcessMachine;
+
+impl appv3_core::machine::Machine for ServerProcessMachine {
+    const NAME: &'static str = "lsp server process";
+    const TRANSITIONS: &'static [(&'static str, &'static str, &'static str)] = &[
+        ("none", "start", "running"),
+        ("running", "exit", "exited"),
+        ("running", "stop", "none"),
+        ("exited", "stop", "none"),
+        // A start that failed is stopped too, to release what it opened.
+        ("none", "stop", "none"),
+    ];
+    type State = ServerProcess;
+    type Event = ProcessEvent;
+
+    fn state_kind(s: &ServerProcess) -> &'static str {
+        match s {
+            ServerProcess::None => "none",
+            ServerProcess::Running => "running",
+            ServerProcess::Exited => "exited",
+        }
+    }
+
+    fn event_kind(e: &ProcessEvent) -> &'static str {
+        match e {
+            ProcessEvent::Start => "start",
+            ProcessEvent::Exit => "exit",
+            ProcessEvent::Stop => "stop",
+        }
+    }
+
+    fn step(s: &ServerProcess, e: &ProcessEvent) -> Option<ServerProcess> {
+        Some(match (s, e) {
+            (ServerProcess::None, ProcessEvent::Start) => ServerProcess::Running,
+            (ServerProcess::Running, ProcessEvent::Exit) => ServerProcess::Exited,
+            (_, ProcessEvent::Stop) => ServerProcess::None,
+            _ => return None,
+        })
+    }
+}
+
+pub struct LspClient {
+    pub command: Vec<String>,
+    pub workspace_root: PathBuf,
+    init_options: Option<Value>,
+    env: Option<Vec<(String, String)>>,
+    inner: Arc<Mutex<Inner>>,
+    stdin: tokio::sync::Mutex<Option<ChildStdin>>,
+    child: Mutex<Option<Child>>,
+    read_task: Mutex<Option<JoinHandle<()>>>,
+    last_used: Mutex<Instant>,
+}
+
+impl LspClient {
+    pub fn new(command: Vec<String>, workspace_root: PathBuf, init_options: Option<Value>, env: Option<Vec<(String, String)>>) -> Self {
+        Self {
+            command,
+            workspace_root,
+            init_options,
+            env,
+            inner: Arc::new(Mutex::new(Inner::default())),
+            stdin: tokio::sync::Mutex::new(None),
+            child: Mutex::new(None),
+            read_task: Mutex::new(None),
+            last_used: Mutex::new(Instant::now()),
+        }
+    }
+
+    pub fn last_used_at(&self) -> Instant {
+        *self.last_used.lock().unwrap()
+    }
+
+    fn touch(&self) {
+        *self.last_used.lock().unwrap() = Instant::now();
+    }
+
+    /// The server process, read from the one place that knows: the child
+    /// slot and the OS. Every "is it alive?" question is a match on this.
+    pub fn process(&self) -> ServerProcess {
+        match self.child.lock().unwrap().as_mut().map(|c| c.try_wait()) {
+            None => ServerProcess::None,
+            Some(Ok(None)) => ServerProcess::Running,
+            Some(_) => ServerProcess::Exited,
+        }
+    }
+
+    /// `self.process is not None`.
+    pub fn has_process(&self) -> bool {
+        self.process() != ServerProcess::None
+    }
+
+    /// `self.process and self.process.returncode is None`.
+    pub fn is_running(&self) -> bool {
+        self.process() == ServerProcess::Running
+    }
+
+    /// `self.process and self.process.returncode is not None`.
+    pub fn process_died(&self) -> bool {
+        self.process() == ServerProcess::Exited
+    }
+
+    pub async fn start(&self) -> LspResult<()> {
+        use appv3_core::machine::Machine;
+        let now = self.process();
+        if ServerProcessMachine::step(&now, &ProcessEvent::Start).is_none() {
+            tracing::warn!(machine = ServerProcessMachine::NAME, from = ServerProcessMachine::state_kind(&now), event = "start", "illegal_transition");
+            return Err("the language server was already started".into());
+        }
+        tracing::info!("Starting LSP server: {} in {}", py_list_repr(&self.command), self.workspace_root.display());
+        let mut cmd = tokio::process::Command::new(&self.command[0]);
+        appv3_core::proctree::hide_window(&mut cmd);
+        cmd.args(&self.command[1..]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).current_dir(&self.workspace_root).kill_on_drop(true);
+        if let Some(env) = &self.env {
+            cmd.env_clear();
+            cmd.envs(env.iter().cloned());
+            cmd.env(appv3_core::auth::AGENT_MARKER_ENV, "1");
+        }
+        let mut child = cmd.spawn().map_err(|e| crate::lsp::py_os_error(&e, &self.command[0]))?;
+        let stdout = child.stdout.take();
+        *self.stdin.lock().await = child.stdin.take();
+        *self.child.lock().unwrap() = Some(child);
+        if let Some(stdout) = stdout {
+            let inner = self.inner.clone();
+            *self.read_task.lock().unwrap() = Some(tokio::spawn(read_loop(stdout, inner)));
+        }
+        self.touch();
+        if let Err(e) = self.initialize().await {
+            tracing::warn!("Failed to initialize LSP server {}: {}", py_list_repr(&self.command), e);
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    async fn initialize(&self) -> LspResult<()> {
+        let root_uri = path_as_uri(&self.workspace_root);
+        let name = self.workspace_root.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let mut params = json!({
+            "processId": std::process::id(),
+            "rootPath": self.workspace_root.to_string_lossy(),
+            "rootUri": root_uri,
+            "workspaceFolders": [{"uri": root_uri, "name": name}],
+            "capabilities": {
+                "workspace": {"workspaceFolders": true},
+                "textDocument": {
+                    "publishDiagnostics": {
+                        "relatedInformation": true,
+                        "versionSupport": false,
+                        "tagSupport": {"valueSet": [1, 2]},
+                        "codeDescriptionSupport": true,
+                        "dataSupport": true,
+                    },
+                    "documentSymbol": {"hierarchicalDocumentSymbolSupport": true},
+                },
+            },
+        });
+        if let Some(opts) = &self.init_options {
+            if appv3_core::pyjson::truthy(opts) {
+                params["initializationOptions"] = opts.clone();
+            }
+        }
+        self.send_request("initialize", Some(params)).await?;
+        self.send_message(&json!({"jsonrpc": "2.0", "method": "initialized", "params": {}})).await
+    }
+
+    /// Clear stale diagnostics for *uri* and return a fresh event.
+    pub fn reset_diagnostics(&self, uri: &str) -> Arc<Event> {
+        let mut g = self.inner.lock().unwrap();
+        g.latest.remove(uri);
+        let ev = Arc::new(Event::default());
+        g.events.insert(uri.to_string(), ev.clone());
+        ev
+    }
+
+    pub fn get_diagnostics(&self, uri: &str) -> Vec<Value> {
+        self.inner.lock().unwrap().latest.get(uri).cloned().unwrap_or_default()
+    }
+
+    pub fn diagnostics_lock(&self, uri: &str) -> Arc<tokio::sync::Mutex<()>> {
+        self.inner.lock().unwrap().locks.entry(uri.to_string()).or_default().clone()
+    }
+
+    pub async fn open_or_update_document(&self, uri: &str, language_id: &str, text: &str) -> LspResult<()> {
+        let existing = {
+            let mut g = self.inner.lock().unwrap();
+            match g.open_docs.get(uri).copied() {
+                Some(v) => {
+                    g.open_docs.insert(uri.to_string(), v + 1);
+                    Some(v + 1)
+                }
+                None => {
+                    g.open_docs.insert(uri.to_string(), 1);
+                    None
+                }
+            }
+        };
+        let msg = match existing {
+            Some(version) => json!({
+                "jsonrpc": "2.0",
+                "method": "textDocument/didChange",
+                "params": {"textDocument": {"uri": uri, "version": version}, "contentChanges": [{"text": text}]},
+            }),
+            None => json!({
+                "jsonrpc": "2.0",
+                "method": "textDocument/didOpen",
+                "params": {"textDocument": {"uri": uri, "languageId": language_id, "version": 1, "text": text}},
+            }),
+        };
+        self.send_message(&msg).await
+    }
+
+    pub async fn close_document(&self, uri: &str) -> LspResult<()> {
+        if self.inner.lock().unwrap().open_docs.remove(uri).is_none() {
+            return Ok(());
+        }
+        self.send_message(&json!({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": {"textDocument": {"uri": uri}}})).await
+    }
+
+    pub async fn send_message(&self, msg: &Value) -> LspResult<()> {
+        let mut guard = self.stdin.lock().await;
+        let Some(stdin) = guard.as_mut().filter(|_| self.has_process()) else {
+            return Err("LSP server not running".into());
+        };
+        let body = serde_json::to_vec(msg).map_err(|e| e.to_string())?;
+        let mut frame = format!("Content-Length: {}\r\n\r\n", body.len()).into_bytes();
+        frame.extend_from_slice(&body);
+        stdin.write_all(&frame).await.map_err(|e| py_io_error(&e))?;
+        stdin.flush().await.map_err(|e| py_io_error(&e))?;
+        drop(guard);
+        self.touch();
+        Ok(())
+    }
+
+    pub async fn send_request(&self, method: &str, params: Option<Value>) -> LspResult<Value> {
+        let (tx, rx) = oneshot::channel();
+        let req_id = {
+            let mut g = self.inner.lock().unwrap();
+            g.id += 1;
+            let id = g.id;
+            g.pending.insert(id, tx);
+            id
+        };
+        struct Pending(Arc<Mutex<Inner>>, i64);
+        impl Drop for Pending {
+            fn drop(&mut self) {
+                self.0.lock().unwrap().pending.remove(&self.1);
+            }
+        }
+        let _guard = Pending(self.inner.clone(), req_id);
+        let mut msg = Map::new();
+        msg.insert("jsonrpc".into(), json!("2.0"));
+        msg.insert("id".into(), json!(req_id));
+        msg.insert("method".into(), json!(method));
+        if let Some(p) = params {
+            msg.insert("params".into(), p);
+        }
+        self.send_message(&Value::Object(msg)).await?;
+        match rx.await {
+            Ok(r) => r,
+            Err(_) => Err("LSP server stopped".into()),
+        }
+    }
+
+    pub async fn stop(&self) {
+        let read_task = self.read_task.lock().unwrap().take();
+        if self.has_process() {
+            if self.is_running() {
+                let graceful = async {
+                    match tokio::time::timeout(Duration::from_secs(1), self.send_request("shutdown", None)).await {
+                        Ok(Ok(_)) => {}
+                        Ok(Err(e)) => return Err(e),
+                        Err(_) => return Err("TimeoutError()".into()),
+                    }
+                    self.send_message(&json!({"jsonrpc": "2.0", "method": "exit", "params": {}})).await
+                };
+                if let Err(e) = graceful.await {
+                    tracing::debug!("lsp_graceful_shutdown_failed error={}", e);
+                }
+            }
+            let child = self.child.lock().unwrap().take();
+            if let Some(mut child) = child {
+                if matches!(child.try_wait(), Ok(None)) {
+                    terminate(&child);
+                    let _ = child.wait().await;
+                }
+            }
+            *self.stdin.lock().await = None;
+        }
+        if let Some(t) = read_task {
+            t.abort();
+            let _ = t.await;
+        }
+        let mut g = self.inner.lock().unwrap();
+        for (_, tx) in g.pending.drain() {
+            let _ = tx.send(Err("LSP server stopped".into()));
+        }
+        for ev in g.events.values() {
+            ev.set();
+        }
+        g.locks.clear();
+    }
+}
+
+fn terminate(child: &Child) {
+    #[cfg(unix)]
+    if let Some(pid) = child.id() {
+        let _ = nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid as i32), nix::sys::signal::Signal::SIGTERM);
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = child;
+    }
+}
+
+fn py_io_error(e: &std::io::Error) -> String {
+    match e.kind() {
+        std::io::ErrorKind::BrokenPipe => "[Errno 32] Broken pipe".into(),
+        std::io::ErrorKind::ConnectionReset => "Connection lost".into(),
+        _ => e.to_string(),
+    }
+}
+
+/// Python `repr(list[str])`.
+pub fn py_list_repr(items: &[String]) -> String {
+    format!("[{}]", items.iter().map(|s| crate::py_repr_str(s)).collect::<Vec<_>>().join(", "))
+}
+
+async fn read_loop(stdout: ChildStdout, inner: Arc<Mutex<Inner>>) {
+    let mut reader = BufReader::new(stdout);
+    let res: Result<(), String> = async {
+        loop {
+            let mut content_length: Option<usize> = None;
+            loop {
+                let mut line = Vec::new();
+                let n = reader.read_until(b'\n', &mut line).await.map_err(|e| e.to_string())?;
+                if n == 0 {
+                    return Ok(());
+                }
+                let s = String::from_utf8_lossy(&line);
+                let s = s.trim();
+                if s.is_empty() {
+                    break;
+                }
+                if let Some((k, v)) = s.split_once(':') {
+                    if k.trim().to_lowercase() == "content-length" {
+                        content_length = Some(v.trim().parse::<usize>().map_err(|_| format!("invalid literal for int() with base 10: {}", crate::py_repr_str(v.trim())))?);
+                    }
+                }
+            }
+            let Some(len) = content_length else { continue };
+            let mut body = vec![0u8; len];
+            if reader.read_exact(&mut body).await.is_err() {
+                tracing::debug!("LspClient stdout EOF or incomplete read");
+                return Ok(());
+            }
+            if body.is_empty() {
+                return Ok(());
+            }
+            let message: Value = serde_json::from_slice(&body).map_err(|e| e.to_string())?;
+            handle_message(&inner, message)?;
+        }
+    }
+    .await;
+    if let Err(e) = res {
+        tracing::error!("Error in LspClient read loop: {}", e);
+    }
+    let mut g = inner.lock().unwrap();
+    for (_, tx) in g.pending.drain() {
+        let _ = tx.send(Err("LSP server stopped".into()));
+    }
+    for ev in g.events.values() {
+        ev.set();
+    }
+}
+
+fn as_req_id(v: &Value) -> Option<i64> {
+    match v {
+        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.fract() == 0.0).map(|f| f as i64)),
+        Value::Bool(b) => Some(*b as i64),
+        _ => None,
+    }
+}
+
+fn handle_message(inner: &Arc<Mutex<Inner>>, message: Value) -> Result<(), String> {
+    let Value::Object(m) = message else {
+        return Err("argument of type is not iterable".into());
+    };
+    if m.contains_key("id") && !m.contains_key("method") {
+        let Some(id) = as_req_id(&m["id"]) else {
+            return Ok(());
+        };
+        let tx = inner.lock().unwrap().pending.remove(&id);
+        if let Some(tx) = tx {
+            if let Some(err) = m.get("error") {
+                let Value::Object(e) = err else {
+                    return Err("'error' object has no attribute 'get'".into());
+                };
+                let msg = match e.get("message") {
+                    Some(Value::String(s)) => s.clone(),
+                    Some(other) => crate::lsp::py_str(other),
+                    None => "LSP error".into(),
+                };
+                let _ = tx.send(Err(msg));
+            } else {
+                let _ = tx.send(Ok(m.get("result").cloned().unwrap_or(Value::Null)));
+            }
+        }
+    } else if let Some(method) = m.get("method") {
+        if method.as_str() == Some("textDocument/publishDiagnostics") {
+            let empty = Value::Object(Map::new());
+            let params = m.get("params").unwrap_or(&empty);
+            let Value::Object(p) = params else {
+                return Err("'params' object has no attribute 'get'".into());
+            };
+            if let Some(Value::String(uri)) = p.get("uri").filter(|u| appv3_core::pyjson::truthy(u)) {
+                let diags = match p.get("diagnostics") {
+                    Some(Value::Array(a)) => a.clone(),
+                    _ => vec![],
+                };
+                let mut g = inner.lock().unwrap();
+                g.latest.insert(uri.clone(), diags);
+                if let Some(ev) = g.events.get(uri) {
+                    ev.set();
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod process_tests {
+    use super::*;
+    use appv3_core::machine::{check_table, Machine};
+
+    #[test]
+    fn step_allows_exactly_the_table() {
+        check_table::<ServerProcessMachine>(&[ServerProcess::None, ServerProcess::Running, ServerProcess::Exited], &[ProcessEvent::Start, ProcessEvent::Exit, ProcessEvent::Stop]);
+    }
+
+    #[test]
+    fn a_client_never_starts_a_second_server() {
+        assert_eq!(ServerProcessMachine::step(&ServerProcess::Running, &ProcessEvent::Start), None);
+        assert_eq!(ServerProcessMachine::step(&ServerProcess::Exited, &ProcessEvent::Start), None);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn start_refuses_a_client_whose_server_already_ran() {
+        // A child that has exited: the slot is filled, so start must refuse.
+        let client = LspClient::new(vec!["true".into()], std::env::temp_dir(), None, None);
+        let mut child = tokio::process::Command::new("true").spawn().unwrap();
+        let _ = child.wait().await;
+        *client.child.lock().unwrap() = Some(child);
+        assert_eq!(client.process(), ServerProcess::Exited);
+        assert!(client.start().await.unwrap_err().contains("already started"));
+    }
+}

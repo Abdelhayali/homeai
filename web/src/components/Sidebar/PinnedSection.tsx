@@ -1,0 +1,76 @@
+import { useId, useRef } from 'react'
+import { useFlipReorder } from '@/hooks/useFlipReorder'
+import { usePinnedSessionsQuery } from '@/queries/useSessionsQuery'
+import { useSidebarViewStore } from '@/stores/useSidebarViewStore'
+import { SidebarHeading } from './SidebarHeading'
+import { Collapsible } from '@/components/ui/collapsible'
+import { SessionRow, useStableSessionHandlers, type SessionHandlers } from './SessionRow'
+
+/**
+ * Pinned sessions from every workspace, above Needs you and the session
+ * list, each with the name of the workspace it lives in. Hidden when
+ * nothing is pinned. Part of the sidebar's one scroller.
+ */
+export function PinnedSection({
+  currentSessionId,
+  workspaceName,
+  editingSessionId = null,
+  showDetails = true,
+  mobileLongPressActions = false,
+  ...handlers
+}: SessionHandlers & {
+  currentSessionId?: string
+  workspaceName: (path: string) => string
+  editingSessionId?: string | null
+  showDetails?: boolean
+  mobileLongPressActions?: boolean
+}) {
+  const { data } = usePinnedSessionsQuery()
+  const collapsed = useSidebarViewStore((s) => s.pinnedCollapsed)
+  const setCollapsed = useSidebarViewStore((s) => s.setPinnedCollapsed)
+  const stable = useStableSessionHandlers(handlers)
+  const listId = useId()
+  const sessions = (data?.pages.flatMap((page) => page.data) ?? []).filter((session) => !session.parent_session_id)
+  // The section folds in with the first pin and out with the last, instead
+  // of pushing the list below it in one frame; while it folds out it keeps
+  // showing the row that was just unpinned.
+  const lastShownRef = useRef(sessions)
+  if (sessions.length > 0) lastShownRef.current = sessions
+  const shown = sessions.length > 0 ? sessions : lastShownRef.current
+  // Pinning and unpinning slide the other pins (new ones fade in).
+  const listRef = useRef<HTMLDivElement>(null)
+  useFlipReorder(listRef)
+
+  return (
+    <Collapsible open={sessions.length > 0}>
+    <section aria-label="Pinned" className="shrink-0 pb-1.5">
+      <SidebarHeading
+        label="Pinned"
+        count={shown.length}
+        collapsed={collapsed}
+        onToggle={() => setCollapsed(!collapsed)}
+        controls={listId}
+      />
+      <Collapsible open={!collapsed}>
+        <div ref={listRef} id={listId} className="relative space-y-px px-1.5">
+          {shown.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              isCurrent={session.id === currentSessionId}
+              isEditing={session.id === editingSessionId}
+              currentSessionId={currentSessionId}
+              path={session.workspace ?? ''}
+              checkoutName={null}
+              contextLabel={workspaceName(session.workspace ?? '')}
+              showDetails={showDetails}
+              mobileLongPressActions={mobileLongPressActions}
+              {...stable}
+            />
+          ))}
+        </div>
+      </Collapsible>
+    </section>
+    </Collapsible>
+  )
+}

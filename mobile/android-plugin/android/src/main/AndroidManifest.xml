@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Merged into the generated app manifest, so these survive
+  `make android-init` regenerating `src-tauri/gen/android/`.
+
+  networkSecurityConfig: the OpenAgentd server has no built-in TLS and a phone
+  usually reaches it over `http://<LAN-IP>:8000`. Release builds otherwise
+  block cleartext in the WebView. Android cannot scope this to private IP
+  ranges, so it permits cleartext generally (the iOS shell's ATS exemption
+  covers IP addresses and local names the same way). Use an HTTPS reverse
+  proxy for anything beyond a trusted LAN.
+
+  The provider is a FileProvider subclass: the Tauri app template already
+  declares androidx.core.content.FileProvider, and the manifest merger keys
+  providers by class name.
+
+  The receivers are the home-screen widgets (Widgets.kt). They only draw the
+  snapshot the app saved and open the app's own deep links, through
+  WidgetLinkActivity (see there for why a link needs it).
+
+  The messaging service receives the account's pushes (Firebase Cloud
+  Messaging data messages) and posts them (OpenAgentdMessagingService.kt).
+  Not exported: only Firebase's own receiver starts it.
+
+  USE_BIOMETRIC: the system prompt (fingerprint, face or screen lock) that
+  unlocks the account's signing key before it adds or removes a device
+  (CloudKeyStore.kt). A normal permission: granted at install.
+
+  REQUEST_INSTALL_PACKAGES: the in-app updater (ShellPlugin.installApk)
+  hands a downloaded, checksum-verified update APK to the system installer.
+  Android still asks the user to allow it and to confirm every install.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <application android:networkSecurityConfig="@xml/openagentd_network_security_config">
+        <provider
+            android:name="app.openagentd.shell.ShellFileProvider"
+            android:authorities="${applicationId}.openagentd.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/openagentd_file_paths" />
+        </provider>
+
+        <activity
+            android:name="app.openagentd.shell.WidgetLinkActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service
+            android:name="app.openagentd.shell.OpenAgentdMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="app.openagentd.shell.QuickStartWidget"
+            android:exported="false"
+            android:label="@string/openagentd_widget_quick_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/openagentd_widget_quick_info" />
+        </receiver>
+
+        <receiver
+            android:name="app.openagentd.shell.InboxWidget"
+            android:exported="false"
+            android:label="@string/openagentd_widget_inbox_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/openagentd_widget_inbox_info" />
+        </receiver>
+
+        <receiver
+            android:name="app.openagentd.shell.NextTaskWidget"
+            android:exported="false"
+            android:label="@string/openagentd_widget_task_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/openagentd_widget_task_info" />
+        </receiver>
+    </application>
+</manifest>

@@ -1,0 +1,455 @@
+use crate::codec::{api_dt_from, db_id, dt_db, new_id, now_db, parse_dt, parse_uuid, uuid_db};
+use crate::models::ChatSession;
+use crate::pool::DbPool;
+use anyhow::{anyhow, Result};
+use uuid::Uuid;
+
+/// Fields for a new `chat_sessions` row. Unset fields take v2 defaults.
+#[derive(Debug, Default, Clone)]
+pub struct NewSession {
+    pub id: Option<Uuid>,
+    pub parent_session_id: Option<String>,
+    pub agent_name: Option<String>,
+    pub title: Option<String>,
+    pub scheduled_task_name: Option<String>,
+    pub workspace: String,
+    pub model: Option<String>,
+    pub thinking_level: Option<String>,
+    pub interaction_mode: Option<String>,
+    pub credential_id: Option<String>,
+}
+
+pub async fn create_session(pool: &DbPool, new: NewSession) -> Result<ChatSession> {
+    let id = new.id.map(|u| uuid_db(&u)).unwrap_or_else(new_id);
+    let now = now_db();
+    sqlx::query(
+        r#"INSERT INTO chat_sessions
+           (id, parent_session_id, agent_name, title, scheduled_task_name,
+            created_at, updated_at, workspace, revert, model, thinking_level,
+            history_revision, history_structure_revision, interaction_mode,
+            last_message_at, credential_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'null', ?, ?, 0, 0, ?, ?, ?)"#,
+    )
+    .bind(&id)
+    .bind(new.parent_session_id.as_deref().map(db_id))
+    .bind(new.agent_name)
+    .bind(new.title)
+    .bind(new.scheduled_task_name)
+    .bind(&now)
+    .bind(&now)
+    .bind(new.workspace)
+    .bind(new.model)
+    .bind(new.thinking_level)
+    .bind(new.interaction_mode.unwrap_or_else(|| "code".into()))
+    .bind(&now)
+    .bind(new.credential_id)
+    .execute(pool)
+    .await?;
+    get_session(pool, &id).await?.ok_or_else(|| anyhow!("session vanished after insert"))
+}
+
+pub async fn get_session(pool: &DbPool, id: &str) -> Result<Option<ChatSession>> {
+    Ok(sqlx::query_as::<_, ChatSession>("SELECT * FROM chat_sessions WHERE id = ?").bind(db_id(id)).fetch_optional(pool).await?)
+}
+
+/// Order of [`list_sessions_page`].
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum SessionSort {
+    /// Newest created first (v2's only order).
+    #[default]
+    Created,
+    /// Most recent message first (`last_message_at`). Not `updated_at`: that
+    /// also moves on a rename or a model or mode change, which is not use.
+    Activity,
+}
+
+impl SessionSort {
+    fn column(self) -> &'static str {
+        match self {
+            SessionSort::Created => "created_at",
+            SessionSort::Activity => "last_message_at",
+        }
+    }
+}
+
+/// Filters for [`list_sessions_page`]. The default lists every top-level
+/// session, newest created first.
+#[derive(Debug, Default, Clone)]
+pub struct SessionListFilter<'a> {
+    /// Keep sessions in any of these paths; empty lists every workspace.
+    /// (v2 takes a single workspace; the list is a v3 addition.)
+    pub workspaces: &'a [String],
+    /// Keep titles containing this, ignoring ASCII case, with `%` and `_`
+    /// matched literally (v3 addition).
+    pub title_query: Option<&'a str>,
+    pub sort: SessionSort,
+    /// `Some(true)` keeps only pinned sessions, `Some(false)` only unpinned.
+    pub pinned: Option<bool>,
+}
+
+fn push_session_filters(sql: &mut String, binds: &mut Vec<String>, workspaces: &[String], title_query: Option<&str>, pinned: Option<bool>) {
+    if !workspaces.is_empty() {
+        sql.push_str(&format!(" AND workspace IN ({})", vec!["?"; workspaces.len()].join(",")));
+        binds.extend(workspaces.iter().cloned());
+    }
+    if let Some(q) = title_query.filter(|q| !q.is_empty()) {
+        sql.push_str(" AND title LIKE ? ESCAPE '\\'");
+        binds.push(format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")));
+    }
+    match pinned {
+        Some(true) => sql.push_str(" AND pinned_at IS NOT NULL"),
+        Some(false) => sql.push_str(" AND pinned_at IS NULL"),
+        None => {}
+    }
+}
+
+/// Appends the `before` cursor clause: rows strictly older than the
+/// `"<iso sort key>|<uuid>"` cursor in `col` order. Errors on a malformed one.
+fn push_before_cursor(sql: &mut String, binds: &mut Vec<String>, col: &str, cursor: &str) -> Result<()> {
+    let (raw_dt, raw_id) = cursor.split_once('|').ok_or_else(|| anyhow!("invalid before cursor"))?;
+    let dt = parse_dt(raw_dt).ok_or_else(|| anyhow!("invalid before cursor"))?;
+    let id = parse_uuid(raw_id).ok_or_else(|| anyhow!("invalid before cursor"))?;
+    sql.push_str(&format!(" AND ({col}, id) < (?, ?)"));
+    binds.push(dt_db(&dt));
+    binds.push(uuid_db(&id));
+    Ok(())
+}
+
+/// Cursor page of top-level sessions, newest first.
+///
+/// `before` is the `"<iso sort key>|<uuid>"` cursor this returns; the key is
+/// `created_at` or `last_message_at` per `filter.sort`.
+/// Returns `(rows, next_cursor, has_more)`; errors on a malformed cursor.
+pub async fn list_sessions_page(pool: &DbPool, before: Option<&str>, limit: i64, filter: &SessionListFilter<'_>) -> Result<(Vec<ChatSession>, Option<String>, bool)> {
+    let col = filter.sort.column();
+    let mut sql = String::from("SELECT * FROM chat_sessions WHERE parent_session_id IS NULL");
+    let mut binds: Vec<String> = Vec::new();
+    push_session_filters(&mut sql, &mut binds, filter.workspaces, filter.title_query, filter.pinned);
+    if let Some(cursor) = before.filter(|c| !c.is_empty()) {
+        push_before_cursor(&mut sql, &mut binds, col, cursor)?;
+    }
+    sql.push_str(&format!(" ORDER BY {col} DESC, id DESC LIMIT ?"));
+    let mut q = sqlx::query_as::<_, ChatSession>(sqlx::AssertSqlSafe(&*sql));
+    for b in &binds {
+        q = q.bind(b);
+    }
+    let mut rows = q.bind(limit + 1).fetch_all(pool).await?;
+    let has_more = rows.len() as i64 > limit;
+    rows.truncate(limit.max(0) as usize);
+    let next_cursor = if has_more {
+        rows.last().and_then(|last| {
+            let key = match filter.sort {
+                SessionSort::Created => last.created_at.as_str(),
+                SessionSort::Activity => last.last_message_at.as_deref().unwrap_or(&last.created_at),
+            };
+            parse_dt(key).map(|dt| format!("{}|{}", api_dt_from(&dt), crate::codec::api_uuid(&last.id)))
+        })
+    } else {
+        None
+    };
+    Ok((rows, next_cursor, has_more))
+}
+
+/// How many top-level sessions [`list_sessions_page`] would still return past
+/// `cursor` (a `next_cursor` it handed out) under the same `filter`.
+pub async fn count_sessions_before(pool: &DbPool, cursor: &str, filter: &SessionListFilter<'_>) -> Result<i64> {
+    let mut sql = String::from("SELECT COUNT(*) FROM chat_sessions WHERE parent_session_id IS NULL");
+    let mut binds: Vec<String> = Vec::new();
+    push_session_filters(&mut sql, &mut binds, filter.workspaces, filter.title_query, filter.pinned);
+    push_before_cursor(&mut sql, &mut binds, filter.sort.column(), cursor)?;
+    let mut q = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(&*sql));
+    for b in &binds {
+        q = q.bind(b);
+    }
+    Ok(q.fetch_one(pool).await?)
+}
+
+/// Every pinned top-level session, most recently pinned first. `workspaces`
+/// filters like [`SessionListFilter::workspaces`]. Pins are few, so no paging.
+pub async fn list_pinned_sessions(pool: &DbPool, workspaces: &[String]) -> Result<Vec<ChatSession>> {
+    let mut sql = String::from("SELECT * FROM chat_sessions WHERE parent_session_id IS NULL");
+    let mut binds: Vec<String> = Vec::new();
+    push_session_filters(&mut sql, &mut binds, workspaces, None, Some(true));
+    sql.push_str(" ORDER BY pinned_at DESC, id DESC");
+    let mut q = sqlx::query_as::<_, ChatSession>(sqlx::AssertSqlSafe(&*sql));
+    for b in &binds {
+        q = q.bind(b);
+    }
+    Ok(q.fetch_all(pool).await?)
+}
+
+/// Pin (`pinned_at = now`) or unpin (`NULL`) a session. Leaves `updated_at`
+/// alone (a pin is not an edit to the session); pinning an already
+/// pinned session keeps its original time. `None` when the session is gone.
+pub async fn set_session_pinned(pool: &DbPool, id: &str, pinned: bool) -> Result<Option<ChatSession>> {
+    let sid = db_id(id);
+    if pinned {
+        sqlx::query("UPDATE chat_sessions SET pinned_at = ? WHERE id = ? AND pinned_at IS NULL").bind(now_db()).bind(&sid).execute(pool).await?;
+    } else {
+        sqlx::query("UPDATE chat_sessions SET pinned_at = NULL WHERE id = ?").bind(&sid).execute(pool).await?;
+    }
+    get_session(pool, &sid).await
+}
+
+/// Direct children of the given sessions, oldest first.
+pub async fn list_child_sessions(pool: &DbPool, parent_ids: &[String]) -> Result<Vec<ChatSession>> {
+    if parent_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let placeholders = vec!["?"; parent_ids.len()].join(",");
+    let sql = format!("SELECT * FROM chat_sessions WHERE parent_session_id IN ({placeholders}) ORDER BY created_at ASC");
+    let mut q = sqlx::query_as::<_, ChatSession>(sqlx::AssertSqlSafe(&*sql));
+    for id in parent_ids {
+        q = q.bind(db_id(id));
+    }
+    Ok(q.fetch_all(pool).await?)
+}
+
+/// The sessions among `ids` (hex or hyphenated) that still exist, in no
+/// particular order. Missing ids are simply absent.
+pub async fn get_sessions_by_ids(pool: &DbPool, ids: &[String]) -> Result<Vec<ChatSession>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let placeholders = vec!["?"; ids.len()].join(",");
+    let sql = format!("SELECT * FROM chat_sessions WHERE id IN ({placeholders})");
+    let mut q = sqlx::query_as::<_, ChatSession>(sqlx::AssertSqlSafe(&*sql));
+    for id in ids {
+        q = q.bind(db_id(id));
+    }
+    Ok(q.fetch_all(pool).await?)
+}
+
+/// Record that a `workspace` send from `source` started session `id`. An
+/// existing link is kept: the first sender is the one the session works for.
+pub async fn set_sent_from_session(pool: &DbPool, id: &str, source: &str) -> Result<()> {
+    let (sid, src) = (db_id(id), db_id(source));
+    if sid == src {
+        return Ok(());
+    }
+    sqlx::query("UPDATE chat_sessions SET sent_from_session_id = ? WHERE id = ? AND sent_from_session_id IS NULL AND EXISTS (SELECT 1 FROM chat_sessions p WHERE p.id = ?)")
+        .bind(&src)
+        .bind(&sid)
+        .bind(&src)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Longest chain of sends [`list_linked_sessions`] follows (a guard; a send
+/// is refused after three hops).
+const MAX_LINK_DEPTH: i64 = 8;
+
+/// Every session that sends from `root_ids` started, directly or down a
+/// chain (A sent to B, B sent to C: both under A), as `(root id, session)`
+/// with the root in its stored form, oldest session first.
+pub async fn list_linked_sessions(pool: &DbPool, root_ids: &[String]) -> Result<Vec<(String, ChatSession)>> {
+    if root_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let placeholders = vec!["?"; root_ids.len()].join(",");
+    let sql = format!(
+        "WITH RECURSIVE linked(root, id, depth) AS ( \
+           SELECT sent_from_session_id, id, 1 FROM chat_sessions WHERE sent_from_session_id IN ({placeholders}) \
+           UNION \
+           SELECT l.root, c.id, l.depth + 1 FROM chat_sessions c JOIN linked l ON c.sent_from_session_id = l.id WHERE l.depth < {MAX_LINK_DEPTH} \
+         ) SELECT DISTINCT root, id FROM linked WHERE root != id"
+    );
+    let mut q = sqlx::query_as::<_, (String, String)>(sqlx::AssertSqlSafe(&*sql));
+    for id in root_ids {
+        q = q.bind(db_id(id));
+    }
+    let pairs = q.fetch_all(pool).await?;
+    let ids: Vec<String> = pairs.iter().map(|(_, id)| id.clone()).collect();
+    let mut rows = get_sessions_by_ids(pool, &ids).await?;
+    rows.sort_by(|a, b| (&a.created_at, &a.id).cmp(&(&b.created_at, &b.id)));
+    let mut out = Vec::new();
+    for row in rows {
+        for (root, _) in pairs.iter().filter(|(_, id)| *id == row.id) {
+            out.push((root.clone(), row.clone()));
+        }
+    }
+    Ok(out)
+}
+
+/// `(id, workspace)` of every session, ids in their stored (hex) form.
+/// The telemetry page uses it to attribute spans that name a session but
+/// not its workspace.
+pub async fn session_workspaces(pool: &DbPool) -> Result<Vec<(String, String)>> {
+    Ok(sqlx::query_as::<_, (String, String)>("SELECT id, workspace FROM chat_sessions").fetch_all(pool).await?)
+}
+
+/// Newest top-level session for a workspace.
+pub async fn get_latest_top_level_session(pool: &DbPool, workspace: &str) -> Result<Option<ChatSession>> {
+    Ok(sqlx::query_as::<_, ChatSession>(
+        "SELECT * FROM chat_sessions WHERE parent_session_id IS NULL AND workspace = ? \
+         ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(workspace)
+    .fetch_optional(pool)
+    .await?)
+}
+
+/// Partial update; `None` leaves a column untouched. Like SQLAlchemy's
+/// dirty tracking, only columns whose value actually changes are written,
+/// and `updated_at` moves only when something changed.
+#[derive(Debug, Default, Clone)]
+pub struct SessionUpdate {
+    pub title: Option<Option<String>>,
+    pub interaction_mode: Option<String>,
+    pub model: Option<Option<String>>,
+    pub thinking_level: Option<Option<String>>,
+    pub agent_name: Option<Option<String>>,
+    pub workspace: Option<String>,
+    pub scheduled_task_name: Option<Option<String>>,
+    /// `Some(None)` clears the boundary (stores JSON `null`, like v2).
+    pub revert: Option<Option<serde_json::Value>>,
+    /// Set with a title the user typed; automatic retitling skips the session.
+    pub title_locked: Option<bool>,
+    /// `Some(None)` returns the session to Auto.
+    pub credential_id: Option<Option<String>>,
+}
+
+impl SessionUpdate {
+    pub fn title(t: impl Into<String>) -> Self {
+        Self { title: Some(Some(t.into())), ..Default::default() }
+    }
+    /// A title the user typed: also locks it against automatic retitling.
+    pub fn user_title(t: impl Into<String>) -> Self {
+        Self { title_locked: Some(true), ..Self::title(t) }
+    }
+}
+
+pub async fn update_session(pool: &DbPool, id: &str, upd: SessionUpdate) -> Result<Option<ChatSession>> {
+    let sid = db_id(id);
+    let Some(cur) = get_session(pool, &sid).await? else { return Ok(None) };
+    let mut sets: Vec<(&str, Option<String>)> = Vec::new();
+    let mut push = |col: &'static str, new: Option<String>, old: Option<String>| {
+        if new != old {
+            sets.push((col, new));
+        }
+    };
+    if let Some(t) = upd.title {
+        push("title", t, cur.title.clone());
+    }
+    if let Some(m) = upd.interaction_mode {
+        push("interaction_mode", Some(m), Some(cur.interaction_mode.clone()));
+    }
+    if let Some(m) = upd.model {
+        push("model", m, cur.model.clone());
+    }
+    if let Some(t) = upd.thinking_level {
+        push("thinking_level", t, cur.thinking_level.clone());
+    }
+    if let Some(a) = upd.agent_name {
+        push("agent_name", a, cur.agent_name.clone());
+    }
+    if let Some(w) = upd.workspace {
+        push("workspace", Some(w), Some(cur.workspace.clone()));
+    }
+    if let Some(n) = upd.scheduled_task_name {
+        push("scheduled_task_name", n, cur.scheduled_task_name.clone());
+    }
+    if let Some(c) = upd.credential_id {
+        push("credential_id", c, cur.credential_id.clone());
+    }
+    if let Some(l) = upd.title_locked {
+        push("title_locked", Some(i64::from(l).to_string()), Some(i64::from(cur.title_locked).to_string()));
+    }
+    if let Some(r) = upd.revert {
+        let new = crate::codec::json_db(r.as_ref());
+        let old_v = cur.revert.as_deref().and_then(|s| serde_json::from_str::<serde_json::Value>(s).ok());
+        if old_v.as_ref() != Some(&r.clone().unwrap_or(serde_json::Value::Null)) {
+            sets.push(("revert", Some(new)));
+        }
+    }
+    if sets.is_empty() {
+        return Ok(Some(cur));
+    }
+    let cols: Vec<String> = sets.iter().map(|(c, _)| format!("{c} = ?")).collect();
+    let sql = format!("UPDATE chat_sessions SET {}, updated_at = ? WHERE id = ?", cols.join(", "));
+    let mut q = sqlx::query(sqlx::AssertSqlSafe(&*sql));
+    for (_, v) in sets {
+        q = q.bind(v);
+    }
+    q.bind(now_db()).bind(&sid).execute(pool).await?;
+    get_session(pool, &sid).await
+}
+
+/// Bump the history revision. As in v2 (SQLAlchemy's `onupdate=_utcnow` fires
+/// for this Core UPDATE), `updated_at` moves too.
+pub async fn bump_history_revision<'e, E: sqlx::SqliteExecutor<'e>>(ex: E, id: &str, structural: bool) -> Result<()> {
+    let sql = if structural {
+        "UPDATE chat_sessions SET history_revision = history_revision + 1, \
+         history_structure_revision = history_structure_revision + 1, updated_at = ? WHERE id = ?"
+    } else {
+        "UPDATE chat_sessions SET history_revision = history_revision + 1, updated_at = ? WHERE id = ?"
+    };
+    sqlx::query(sql).bind(now_db()).bind(db_id(id)).execute(ex).await?;
+    Ok(())
+}
+
+/// Move `chat_sessions.announced_workspace` from `from` to `to` and save
+/// `note` with it, in one transaction: the column never says the agent was
+/// told something its history does not hold. `false`, with nothing
+/// written, when the column no longer holds `from` (another caller moved
+/// it first). Only `agent::workspace_note::transition` calls this.
+pub async fn move_announced_workspace(pool: &DbPool, session_id: &str, from: Option<&str>, to: &str, note: Option<crate::NewMessage>) -> Result<bool> {
+    let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
+    let moved = sqlx::query("UPDATE chat_sessions SET announced_workspace = ? WHERE id = ? AND announced_workspace IS ?")
+        .bind(to)
+        .bind(db_id(session_id))
+        .bind(from)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected()
+        == 1;
+    if moved {
+        if let Some(note) = note {
+            crate::save_message_id(&mut tx, session_id, note).await?;
+        }
+    }
+    tx.commit().await?;
+    Ok(moved)
+}
+
+/// Session plus all descendants (recursive), in the on-disk id form.
+pub async fn session_descendants(pool: &DbPool, id: &str) -> Result<Vec<(String, String)>> {
+    Ok(sqlx::query_as::<_, (String, String)>(
+        r#"WITH RECURSIVE descendants(id) AS (
+               SELECT id FROM chat_sessions WHERE id = ?
+               UNION
+               SELECT c.id FROM chat_sessions c JOIN descendants d ON c.parent_session_id = d.id
+           )
+           SELECT s.id, s.workspace FROM chat_sessions s WHERE s.id IN (SELECT id FROM descendants)"#,
+    )
+    .bind(db_id(id))
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Delete a session tree's rows. Returns the deleted `(id, workspace)` pairs
+/// (empty when the session did not exist) so callers can clean up disk state.
+pub async fn delete_session_rows(pool: &DbPool, id: &str) -> Result<Vec<(String, String)>> {
+    let tree = session_descendants(pool, id).await?;
+    if tree.is_empty() {
+        return Ok(tree);
+    }
+    let placeholders = vec!["?"; tree.len()].join(",");
+    let mut tx = pool.begin().await?;
+    for table_sql in [
+        format!("DELETE FROM session_messages WHERE session_id IN ({placeholders})"),
+        format!("DELETE FROM pending_questions WHERE session_id IN ({placeholders})"),
+        format!("DELETE FROM side_questions WHERE session_id IN ({placeholders})"),
+        format!("DELETE FROM session_goals WHERE session_id IN ({placeholders})"),
+        format!("DELETE FROM chat_sessions WHERE id IN ({placeholders})"),
+    ] {
+        let mut q = sqlx::query(sqlx::AssertSqlSafe(&*table_sql));
+        for (sid, _) in &tree {
+            q = q.bind(sid);
+        }
+        q.execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
+    Ok(tree)
+}

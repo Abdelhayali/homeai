@@ -1,0 +1,263 @@
+/**
+ * Workspace file previews for the review dock: picks the preview for a file's
+ * kind (text, image, video, audio, PDF, binary) and draws the media ones. Text
+ * and diffs live in ``viewers/``. The dock's file tab (``FilePreviewSubPanel``)
+ * owns the surrounding toolbar.
+ */
+import { useState } from 'react'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
+import { FileLightbox } from './LazyFileLightbox'
+import { Check, Copy, Download, ExternalLink, FileHeadphone, FileText, Loader2 } from 'lucide-react'
+import { codingWorkspaceFileUrl } from '@/api/client'
+import { downloadWorkspaceFile } from '@/lib/workspace-download'
+import { cn } from '@/lib/utils'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { useImageReveal } from '@/hooks/useImageReveal'
+import { formatBytes } from '@/utils/format'
+import { TEXT_FILE_EXTENSIONS as TEXT_EXTENSIONS } from '@/utils/file-extensions'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { isVideoSrc } from '@/utils/workspace'
+import { PdfThumbnail } from './PdfThumbnail'
+import { DOCK_ACTION_BUTTON_CLASS } from './WorkspacePanel/dock-tab-styles'
+import { DeletedFilePreview } from './viewers/DeletedFilePreview'
+import { extOf, isMarkdownFile, MAX_GUESSED_TEXT_BYTES, MAX_TEXT_PREVIEW_BYTES } from './viewers/file-kind'
+import type { MarkdownView } from './viewers/file-kind'
+import { lazySurface } from '@/lib/lazy-surface'
+import type { WorkspaceFileInfo } from '@/api/types'
+
+// Text loads with the first text file opened: it brings the virtualizer.
+const TextPreview = lazySurface(() => import('./viewers/TextPreview'), 'TextPreview')
+
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'])
+
+type FileKind = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'binary'
+
+function kindOf(file: WorkspaceFileInfo): FileKind {
+  const ext = extOf(file.name)
+  if (IMAGE_EXTENSIONS.has(ext) || file.mime.startsWith('image/')) return 'image'
+  // Known source extensions win over the reported MIME: `.ts` maps to
+  // `video/mp2t` (MPEG transport stream) in every stdlib MIME table, which
+  // otherwise routes TypeScript files into the <video> branch below.
+  if (TEXT_EXTENSIONS.has(ext)) return 'text'
+  if (file.mime.startsWith('video/') || isVideoSrc(file.name)) return 'video'
+  if (file.mime.startsWith('audio/')) return 'audio'
+  // Must be checked before the generic small-file text fallback below —
+  // otherwise any small PDF falls through to the
+  // text branch and TextPreview renders its raw (binary) bytes as text.
+  if (file.mime === 'application/pdf' || ext === 'pdf') return 'pdf'
+  if (!ext || TEXT_EXTENSIONS.has(ext) || file.mime.startsWith('text/') || file.mime === 'application/json') return 'text'
+  if (file.size <= MAX_GUESSED_TEXT_BYTES) return 'text'
+  return 'binary'
+}
+
+export function CopyFileButton({ workspace, file }: { workspace: string; file: WorkspaceFileInfo }) {
+  const { copied, copy } = useCopyFeedback()
+  const [busy, setBusy] = useState(false)
+  const tooLarge = file.size > MAX_TEXT_PREVIEW_BYTES
+
+  const handleCopy = async () => {
+    if (busy || tooLarge) return
+    setBusy(true)
+    try {
+      const res = await fetch(codingWorkspaceFileUrl(workspace, file.path))
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      await copy(await res.text())
+    } catch {
+      // Best-effort copy. The user can still download/open the file.
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const label = tooLarge ? 'File too large to copy' : copied ? 'Copied!' : 'Copy file contents'
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            onClick={handleCopy}
+            disabled={busy || tooLarge}
+            aria-label={label}
+            className={DOCK_ACTION_BUTTON_CLASS}
+          >
+            {copied ? <Check size={14} className="text-(--accent-green-text)" /> : busy ? <Loader2 size={14} className="animate-spin" /> : <Copy size={14} />}
+          </button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function ImagePreview({ workspace, file }: { workspace: string; file: WorkspaceFileInfo }) {
+  const [open, setOpen] = useState(false)
+  if (file.deleted) return <DeletedFilePreview />
+  const url = codingWorkspaceFileUrl(workspace, file.path)
+  return <ImagePreviewBody file={file} url={url} open={open} setOpen={setOpen} />
+}
+
+function ImagePreviewBody({ file, url, open, setOpen }: { file: WorkspaceFileInfo; url: string; open: boolean; setOpen: (open: boolean) => void }) {
+  const { ref: revealRef, reveal, revealProps } = useImageReveal(url)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex h-full min-h-0 w-full items-center justify-center overflow-auto overscroll-contain touch-pan-y bg-(--bg-page) p-4"
+        aria-label={`Open ${file.name} preview in lightbox`}
+      >
+        <img
+          ref={revealRef}
+          src={url}
+          alt={file.name}
+          decoding="async"
+          data-revealed={revealProps['data-revealed']}
+          onLoad={reveal}
+          onError={reveal}
+          className={cn(revealProps.className, 'block max-h-full max-w-full rounded-sm border border-(--color-border) object-contain')}
+        />
+      </button>
+      <FileLightbox
+        items={[{ type: 'image', src: url, name: file.name }]}
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        labelMode="image"
+      />
+    </>
+  )
+}
+
+/**
+ * Inline player for video files. No lightbox: the native controls already
+ * handle play/seek/fullscreen, and a click-to-open wrapper would hijack them.
+ * ``key`` resets playback when the tab switches to another file.
+ */
+function VideoPreview({ workspace, file }: { workspace: string; file: WorkspaceFileInfo }) {
+  if (file.deleted) return <DeletedFilePreview />
+  const url = codingWorkspaceFileUrl(workspace, file.path)
+  return (
+    <div className="flex h-full min-h-0 w-full items-center justify-center overflow-auto overscroll-contain touch-pan-y bg-(--bg-page) p-4">
+      <video
+        key={url}
+        src={url}
+        controls
+        preload="metadata"
+        playsInline
+        className="block max-h-full max-w-full rounded-sm border border-(--color-border) bg-black object-contain"
+      />
+    </div>
+  )
+}
+
+function PdfPreview({ workspace, file }: { workspace: string; file: WorkspaceFileInfo }) {
+  const [open, setOpen] = useState(false)
+  if (file.deleted) return <DeletedFilePreview />
+  const url = codingWorkspaceFileUrl(workspace, file.path)
+
+  // The panel shows the PDF like an image — a static render of page 1.
+  // The full interactive multi-page viewer lives in the lightbox (opened on
+  // click), which is also where mobile gets its "open in new tab" fallback.
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex h-full min-h-0 w-full items-center justify-center overflow-auto overscroll-contain touch-pan-y bg-(--bg-page) p-4"
+        aria-label={`Open ${file.name} preview in lightbox`}
+      >
+        <PdfThumbnail
+          src={url}
+          className="flex h-full w-full items-center justify-center"
+          canvasClassName="max-h-full max-w-full rounded-sm border border-(--color-border) object-contain"
+        />
+      </button>
+      <FileLightbox
+        items={[{ type: 'pdf', src: url, name: file.name }]}
+        isOpen={open}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  )
+}
+
+/**
+ * Inline player for audio files. Like video (and unlike image) there is no lightbox:
+ * the native controls already are the full viewer, and wrapping them in a
+ * click-to-open button would swallow play/seek clicks. ``key`` resets
+ * playback when the tab switches to another file.
+ */
+function AudioPreview({ workspace, file }: { workspace: string; file: WorkspaceFileInfo }) {
+  if (file.deleted) return <DeletedFilePreview />
+  const url = codingWorkspaceFileUrl(workspace, file.path)
+  return (
+    <EmptyState
+      icon={FileHeadphone}
+      title={file.name}
+      body={`${file.mime} · ${formatBytes(file.size)}`}
+      action={<audio key={url} src={url} controls preload="metadata" className="w-full max-w-md" />}
+    />
+  )
+}
+
+function BinaryPreview({ workspace, file }: { workspace: string; file: WorkspaceFileInfo }) {
+  if (file.deleted) return <DeletedFilePreview />
+  const url = codingWorkspaceFileUrl(workspace, file.path)
+  return (
+    <EmptyState
+      icon={FileText}
+      title="No inline preview for this file type"
+      body={`${file.mime} · ${formatBytes(file.size)}`}
+      action={
+        <div className="flex items-center gap-2">
+          <a href={url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+            <ExternalLink size={12} aria-hidden="true" /> Open in new tab
+          </a>
+          <Button type="button" size="sm" onClick={() => void downloadWorkspaceFile(workspace, file)}>
+            <Download size={12} aria-hidden="true" /> Download
+          </Button>
+        </div>
+      }
+    />
+  )
+}
+
+export function FilePreviewContent({
+  workspace,
+  file,
+  onAddComment,
+  markdownView,
+  findRequest,
+}: {
+  workspace: string
+  file: WorkspaceFileInfo
+  onAddComment?: (path: string, startLine: number, endLine: number) => void
+  /** For markdown files (``isMarkdownFile``); others always show source. */
+  markdownView?: MarkdownView
+  /** Bumped to open Find in file (a toolbar button). */
+  findRequest?: number
+}) {
+  const kind = kindOf(file)
+
+  return kind === 'image' ? <ImagePreview workspace={workspace} file={file} />
+    : kind === 'video' ? <VideoPreview workspace={workspace} file={file} />
+    : kind === 'audio' ? <AudioPreview workspace={workspace} file={file} />
+    : kind === 'pdf' ? <PdfPreview workspace={workspace} file={file} />
+    : kind === 'text' ? (
+      <TextPreview
+        key={file.path}
+        workspace={workspace}
+        file={file}
+        onAddComment={onAddComment}
+        markdownView={isMarkdownFile(file) ? markdownView : 'source'}
+        findRequest={findRequest}
+      />
+    )
+      : <BinaryPreview workspace={workspace} file={file} />
+}
+
+/** Copy-to-clipboard only makes sense for a text preview of a live file. */
+export function canCopyFileContents(file: WorkspaceFileInfo): boolean {
+  return kindOf(file) === 'text' && file.deleted !== true
+}

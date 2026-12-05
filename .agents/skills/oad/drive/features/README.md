@@ -1,0 +1,44 @@
+# Feature map
+
+One file per user-facing feature that `oad/drive` can exercise. Each says what
+the feature is for, how a user reaches it at each width, how its journey
+drives it, and what has tripped a run up. Keep them at the user's point of
+view; find code paths in the source when you need them.
+
+| Feature | Journey | What a pass proves |
+|---|---|---|
+| [Send a message](message.md) | `message` | A new session in a folder opened through the UI; the reply streams in; the server stored the turn |
+| [Links in the transcript](links.md) | `links` | Bare URLs in a reply and in the prompt bubble are links without the sentence's period; a public one opens in a new tab, a `localhost` one in the Browser tab |
+| [Model protocols](protocols.md) | `protocols` | Text and a tool call over Anthropic Messages and OpenAI Responses, picked the way a user picks a model |
+| [Run picker](run-picker.md) | `run-picker` | A model, then its thinking level on its own page, picked with the keys on a desktop and taps on a phone; `/think` opens on the levels; the turn runs with the level |
+| [Key and account cooldowns](cooldown.md) | `cooldown` | A rate-limited key hands the turn to the next one; the picker and Settings show it cooling, then ready again when the cooldown ends, with no reload |
+| [Session sidebar](sidebar.md) | `sidebar` | Sessions are listed under their workspace, open on a click, and are found by search |
+| [Worktree list](worktrees.md) | `worktrees` | A worktree removed outside the app drops off while its session stays; a plain-git one is listed as external |
+| [Handing work to the team](team.md) | `team` | A delegated agent and a session on a new worktree report back to the lead, follow-ups included; each conversation's requests extend the one before (prompt cache) |
+| [Review panel](review.md) | `review` | A file the agent changed shows in Git with its diff, and matches `git diff` on disk |
+| [Terminal](terminal.md) | `terminal` | A command typed in the panel's terminal runs in the session's workspace; on a phone, the key bar and the touch gestures |
+| [Script tool row](script.md) | `script` | A `script` call's nested tool calls run; its row shows the code, the calls and the result, and is the same after a reload |
+| [Scheduling from the agent](schedule.md) | `schedule` | A twice-daily task the agent creates runs on this machine's clock in a fresh session each run; `trigger` from the task's own busy chat says it did not run |
+| [Search result card](search.md) | `search` | A `grep` call with context shows the match with the lines around it and counts matches; one cut at its limit says how many more there are and where, also after a reload |
+| [Background commands](background-commands.md) | `background-commands`, `command-check-in` | A waited background command shows under the transcript, its result brings the agent back with no polling request, and its report shows the exit code and output; a server only "runs" and is stopped from its row; one that runs long checks in as "still running" and is never ended for it |
+| [Scroll boxes](scroll-boxes.md) | `scroll-boxes` | A shell result, a background command's report and the palette, each with a very long line, wrap it and scroll only up and down with the thin bar |
+| [Command output tabs](command-output.md) | `command-output` | A background command's output opens in one Review panel tab from its list row, its call's row and its end report; it grows while the command runs; Stop in the tab ends it and the tab shows `stopped` |
+| [Settings](settings.md) | `settings` | Search lands on the setting it names; a changed setting applies and survives a reload |
+| [Devices](devices.md) | `devices-first-device`, `devices-scan-to-add`, `devices-join-from-computer`, `devices-last-approver` | Remote control on Settings → Devices (cloud answered by `.agents/skills/oad/drive/scripts/cloud-stand-in.mjs`): a first device signs in in the browser with no fold, a phone scan ends in the matching number, a joining computer is told to Review on any device that can add devices, and the only device that can add devices signs out only with the recovery code kept |
+| [Seen on a screen](notify-seen.md) | `notify-seen` | A session on screen is reported seen when it opens and when its turn's notification arrives |
+| [Connectors](connectors.md) | `connectors`, `connectors-remote` | Context7 turns on from the gallery and an agent calls it in a session; Connect opens Notion's sign-in, Cancel ends it; `oauth-done.html` refuses a stale code. From another device, Linear's sign-in returns through the callback page, which waits for Continue, to `oauth-done.html` and the server's token exchange |
+| [The CLI beside the app](cli.md) | `cli` | `agentd run --session` on a session open in the app shows live and runs on the app's server; a busy session is refused; `agentd mcp add/remove` and `agentd schedule pause/resume/rm` change what Settings and the sidebar show |
+| [Secrets](secrets.md) | `secrets` | The agent asks for keys on a card; a pasted value reaches only the store, a command uses it as `$NAME` with its output masked, and Settings → Secrets lists it |
+| [Agent preview without the tab](preview.md) | `preview` | After the Browser tab closes and the app reloads on another session, the first session's agent still clicks and reads its page |
+| [The agent's browser: one call per step, sizes, handoff](browser-agent.md) | `browser-agent` | open and click answer with the page, phone and desktop sizes, and a sign-in handed to the user without the password reaching the model |
+| [Site access for the agent](site-access.md) | `site-access` | The agent's first use of a public site asks on a card; Decline holds for the chat, Always allow is saved and listed in Settings → Browser; a browser's Browser tab says where sites open |
+| [Plan review](plan-review.md) | `plan-review` | A comment on a submitted plan goes to the chat box with Reply in chat and is sent as a message with a Plan comments card the model reads; a resubmitted plan is approved with Keep going |
+| [Big files and diffs](viewers.md) | `viewers`, `viewers-8mb` | A 60,000-line file opens at a cited line with only the lines near view drawn, takes a line comment, and Find reaches undrawn lines; its whole diff opens in a tab (side by side on desktop); a file and a diff of almost 8 MB open in full and Find reaches their ends |
+| [Plugins that add to the app](plugins.md) | `plugins` | The example plugin's settings page saves a value and keeps its secret hidden; its Review panel tab calls its own tool; its palette command (desktop) toasts, opens the panel and fills the composer; an edit shows after Reload with no restart |
+| [Long chats](long-transcript.md) | `long-transcript` | A seeded 300-turn chat opens with only the turns near its end in the page; reading back to its first turn keeps the page the same size; Jump to latest and the previous-prompt key reach turns out of the page; a reply streams in after; in Simple view a fold opened near the end is still open after its turn left the page and came back |
+| [Failure, loading and confirm states](ui-states.md) | `ui-states` | A failed folder list and a failed session lookup say so with Retry; a TypeScript-tools line and a loading session title in Usage and a loading Read row; Usage stays closed after a relaunch; a group delete asks with Cancel; the QR scanner's focus and Escape; ✎'s hold opens an action sheet on a phone |
+
+Not mapped yet: switching to Plan mode, scheduled tasks, the
+command palette, attachments, web preview (local pages and public sites in the desktop app), undo, the account and remote
+computers, and everything native. Add a file and a journey when you change
+one of them.

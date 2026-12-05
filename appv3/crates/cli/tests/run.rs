@@ -1,0 +1,306 @@
+//! `agentd run` against the real binary, with a stand-in model provider on a
+//! local port. Nothing here touches real user data or the network.
+
+mod common;
+
+use common::mock::*;
+
+use serde_json::{json, Value};
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+/// A run that has not ended by now is waiting on something nobody will give it.
+const LIMIT: Duration = Duration::from_secs(60);
+
+struct Ran {
+    code: i32,
+    stdout: String,
+    stderr: String,
+}
+
+/// `agentd run <args>` in throw-away roots under `root`, with the `local`
+/// provider at `base`. `listed` is whether the install already lists
+/// `mock-1`, as it does once the app has shown the provider's models.
+fn agentd_run(root: &Path, base: &str, listed: bool, args: &[&str]) -> Ran {
+    agentd_run_with(root, base, listed, args, &[])
+}
+
+/// [`agentd_run`] with more of the environment set.
+fn agentd_run_with(root: &Path, base: &str, listed: bool, args: &[&str], env: &[(&str, &Path)]) -> Ran {
+    agentd_run_full(root, base, listed, args, env, None)
+}
+
+/// [`agentd_run_with`] with `stdin` written to a pipe (closed after it).
+fn agentd_run_full(root: &Path, base: &str, listed: bool, args: &[&str], env: &[(&str, &Path)], stdin: Option<&[u8]>) -> Ran {
+    settings(root, listed);
+    let workspace = root.join("proj");
+    std::fs::create_dir_all(&workspace).unwrap();
+    let (out, err) = (root.join("stdout"), root.join("stderr"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_agentd"));
+    cmd.arg("run").args(args).current_dir(&workspace).stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() });
+    cmd.stdout(std::fs::File::create(&out).unwrap()).stderr(std::fs::File::create(&err).unwrap());
+    common::sandbox(&mut cmd, root);
+    cmd.env("LOCALAI_BASE_URL", base);
+    cmd.envs(env.iter().copied());
+    let mut child = cmd.spawn().expect("spawn agentd");
+    if let Some(bytes) = stdin {
+        let mut pipe = child.stdin.take().unwrap();
+        pipe.write_all(bytes).unwrap();
+        drop(pipe);
+    }
+    let started = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if started.elapsed() > LIMIT {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("agentd run was still running after {LIMIT:?}\nstdout: {}", std::fs::read_to_string(&out).unwrap_or_default());
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    Ran { code: status.code().unwrap_or(-1), stdout: std::fs::read_to_string(&out).unwrap(), stderr: std::fs::read_to_string(&err).unwrap() }
+}
+
+#[test]
+fn a_run_prints_the_models_reply() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, bodies) = provider(|_| says("Hello from the model."));
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "hi"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert!(ran.stdout.contains("Hello from the model."), "{}", ran.stdout);
+    assert_eq!(bodies.lock().unwrap().len(), 1);
+}
+
+/// A usage limit that resets in hours: the run says so and ends, instead of
+/// sleeping until the reset with nothing on screen.
+#[test]
+fn a_run_ends_with_an_error_when_the_usage_limit_resets_hours_later() {
+    let root = tempfile::tempdir().unwrap();
+    let limited = || http("429 Too Many Requests", "Content-Type: application/json\r\nRetry-After: 7200\r\n", r#"{"error":{"message":"Too many requests."}}"#);
+    let (base, bodies) = provider(move |_| limited());
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "--json", "hi"]);
+    assert_eq!(ran.code, 4, "a usage limit is exit code 4\n{}", ran.stderr);
+    assert!(ran.stderr.contains("usage limit") && ran.stderr.contains("2h 00m"), "{}", ran.stderr);
+    assert!(ran.stdout.contains(r#""status":"waiting_quota""#), "the JSON log keeps the provider's status\n{}", ran.stdout);
+    assert_eq!(bodies.lock().unwrap().len(), 1, "it did not ask again");
+}
+
+/// Nobody can answer a question in a one-shot run: the agent is told so and
+/// goes on, and the run does not end with an error.
+#[test]
+fn a_question_is_refused_and_the_run_goes_on() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, bodies) = provider(|n| match n {
+        0 => calls("ask_user", json!({"questions": [{"question": "Which colour?"}]})),
+        _ => says("Picked blue."),
+    });
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "paint it"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert!(ran.stdout.contains("Picked blue."), "{}", ran.stdout);
+    let bodies = bodies.lock().unwrap();
+    assert_eq!(bodies.len(), 2);
+    assert!(bodies[1].contains("nobody is there to answer"), "the agent was not told why\n{}", bodies[1]);
+}
+
+/// An install that has only used the CLI has no model list yet (the app's
+/// routes are what fetch one), so `--model` asks the provider.
+#[test]
+fn a_model_the_install_has_not_listed_yet_is_looked_up() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, _) = provider(|_| says("Hello from the model."));
+    let ran = agentd_run(root.path(), &base, false, &["--model", "local:mock-1", "hi"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert!(ran.stdout.contains("Hello from the model."), "{}", ran.stdout);
+
+    let ran = agentd_run(root.path(), &base, false, &["--model", "local:no-such-model", "hi"]);
+    assert_eq!(ran.code, 1);
+    assert!(ran.stderr.contains("unknown model"), "{}", ran.stderr);
+}
+
+/// The provider could not be asked for its models: that is what the run
+/// says, not that the model does not exist.
+#[test]
+fn a_model_list_that_cannot_be_fetched_is_not_an_unknown_model() {
+    let root = tempfile::tempdir().unwrap();
+    let ran = agentd_run(root.path(), &nobody_home(), false, &["--model", "local:mock-1", "hi"]);
+    assert_eq!(ran.code, 1);
+    assert!(ran.stderr.contains("could not get local's models"), "{}", ran.stderr);
+    assert!(!ran.stderr.contains("unknown model"), "{}", ran.stderr);
+    assert!(!ran.stderr.contains("ca-certificates"), "this system has certificates\n{}", ran.stderr);
+}
+
+/// A bare container image (`ubuntu:24.04`) has no CA certificates, so every
+/// HTTPS request fails: the run says what to install. Both variables are set,
+/// since certificates load from `SSL_CERT_DIR` too, and a CI runner may set it.
+#[test]
+fn a_system_without_ca_certificates_is_told_to_install_them() {
+    let root = tempfile::tempdir().unwrap();
+    let no_certificates = root.path().join("empty.pem");
+    std::fs::write(&no_certificates, "").unwrap();
+    let no_certificate_dir = root.path().join("no-certs");
+    std::fs::create_dir_all(&no_certificate_dir).unwrap();
+    let env = [("SSL_CERT_FILE", no_certificates.as_path()), ("SSL_CERT_DIR", no_certificate_dir.as_path())];
+    let ran = agentd_run_with(root.path(), &nobody_home(), false, &["--model", "local:mock-1", "hi"], &env);
+    assert_eq!(ran.code, 1);
+    assert!(ran.stderr.contains("could not get local's models"), "{}", ran.stderr);
+    assert!(ran.stderr.contains("ca-certificates") && ran.stderr.contains("SSL_CERT_FILE"), "{}", ran.stderr);
+}
+
+#[test]
+fn piped_text_is_sent_under_the_prompt() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, bodies) = provider(|_| says("Looks fine."));
+    let ran = agentd_run_full(root.path(), &base, true, &["--model", "local:mock-1", "Review this"], &[], Some(b"diff --git a/x b/x\n+PIPED-LINE\n"));
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    assert!(ran.stdout.contains("Looks fine."), "{}", ran.stdout);
+    let body = bodies.lock().unwrap()[0].clone();
+    assert!(body.contains(r"Review this\n\n```\ndiff --git a/x b/x\n+PIPED-LINE\n```"), "{body}");
+}
+
+#[test]
+fn a_dash_takes_the_whole_prompt_from_stdin() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, bodies) = provider(|_| says("ok"));
+    let ran = agentd_run_full(root.path(), &base, true, &["--model", "local:mock-1", "-"], &[], Some(b"PROMPT-FROM-STDIN"));
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    let body = bodies.lock().unwrap()[0].clone();
+    assert!(body.contains("PROMPT-FROM-STDIN") && !body.contains("```"), "{body}");
+}
+
+#[test]
+fn an_attached_file_reaches_the_model() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, bodies) = provider(|_| says("Read it."));
+    let notes = root.path().join("notes.txt");
+    std::fs::write(&notes, "ATTACHED-FILE-TEXT").unwrap();
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "-f", notes.to_str().unwrap(), "what does it say?"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    let body = bodies.lock().unwrap()[0].clone();
+    assert!(body.contains("ATTACHED-FILE-TEXT") || body.contains("notes.txt"), "{body}");
+}
+
+/// `--output result`: one JSON object with the reply, the usage and the
+/// files the agent patched; `-o` writes the reply to a file too.
+#[test]
+fn the_result_output_is_one_json_object() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, _) = provider(|n| match n {
+        0 => calls("patch", json!({"patch_text": "*** Begin Patch\n*** Add File: notes.md\n+hello\n*** End Patch"})),
+        _ => says("Wrote notes.md."),
+    });
+    let reply_file = root.path().join("reply.md");
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "--output", "result", "-o", reply_file.to_str().unwrap(), "write notes"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    let result: Value = serde_json::from_str(ran.stdout.trim()).unwrap_or_else(|e| panic!("{e}: {}", ran.stdout));
+    assert_eq!(result["status"], "ok");
+    assert_eq!(result["reply"], "Wrote notes.md.");
+    assert_eq!(result["files_changed"], json!(["notes.md"]));
+    assert!(result["session_id"].as_str().is_some_and(|s| s.len() == 36), "{result}");
+    assert_eq!(std::fs::read_to_string(&reply_file).unwrap(), "Wrote notes.md.");
+    assert_eq!(std::fs::read_to_string(root.path().join("proj/notes.md")).unwrap(), "hello\n");
+}
+
+/// A model that does not answer in time: the run stops and exits 4.
+#[test]
+fn a_run_past_its_timeout_stops_with_exit_code_4() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, _) = provider(|_| {
+        std::thread::sleep(Duration::from_secs(20));
+        says("too late")
+    });
+    let started = Instant::now();
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "--timeout", "2s", "--output", "result", "hi"]);
+    assert_eq!(ran.code, 4, "{}", ran.stderr);
+    assert!(started.elapsed() < Duration::from_secs(15), "it did not wait for the model: {:?}", started.elapsed());
+    assert!(ran.stderr.contains("--timeout"), "{}", ran.stderr);
+    let result: Value = serde_json::from_str(ran.stdout.trim()).unwrap_or_else(|e| panic!("{e}: {}", ran.stdout));
+    assert_eq!(result["status"], "limit");
+}
+
+/// `--ephemeral`: the session is gone once the run ends.
+#[test]
+fn an_ephemeral_run_leaves_no_session() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, _) = provider(|_| says("bye"));
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "--ephemeral", "--output", "result", "hi"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    let result: Value = serde_json::from_str(ran.stdout.trim()).unwrap();
+    let sid = result["session_id"].as_str().unwrap();
+    let again = agentd_run(root.path(), &base, true, &["--session", sid, "hi"]);
+    assert_eq!(again.code, 1);
+    assert!(again.stderr.contains("session not found"), "{}", again.stderr);
+}
+
+/// With this install's server running, the run goes through it (so the app
+/// shows it live and only one process drives the session), and its turn is
+/// still unattended: a question is refused and the run goes on.
+#[cfg(unix)]
+#[test]
+fn a_run_goes_through_the_running_server() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, bodies) = provider(|n| match n {
+        0 => calls("ask_user", json!({"questions": [{"question": "Which colour?"}]})),
+        _ => says("Picked blue via the server."),
+    });
+    let server = Server::start(root.path(), &base);
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "--output", "result", "paint it"]);
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    let result: Value = serde_json::from_str(ran.stdout.trim()).unwrap_or_else(|e| panic!("{e}: {}", ran.stdout));
+    assert_eq!(result["reply"], "Picked blue via the server.", "{result}");
+    let bodies = bodies.lock().unwrap();
+    assert!(bodies[1].contains("nobody is there to answer"), "the server's turn was unattended\n{}", bodies[1]);
+    let log = server.log();
+    assert!(log.contains("agent_chat_received"), "the server took the message\n{log}");
+}
+
+/// No model is set up: the run needs something only a person can give, so
+/// it exits 3 and says how to connect one.
+#[test]
+fn a_run_with_no_model_set_up_exits_3() {
+    let root = tempfile::tempdir().unwrap();
+    let ran = agentd_run(root.path(), &nobody_home(), false, &["--output", "result", "hi"]);
+    assert_eq!(ran.code, 3, "{}", ran.stderr);
+    assert!(ran.stderr.contains("connect a model provider"), "{}", ran.stderr);
+    let result: Value = serde_json::from_str(ran.stdout.trim()).unwrap_or_else(|e| panic!("{e}: {}", ran.stdout));
+    assert_eq!(result["status"], "needs_input");
+}
+
+/// Through the server too: piped text, an attached file, and `--ephemeral`.
+#[cfg(unix)]
+#[test]
+fn piped_text_files_and_ephemeral_work_through_the_server() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, bodies) = provider(|_| says("Seen."));
+    let _server = Server::start(root.path(), &base);
+    let notes = root.path().join("notes.txt");
+    std::fs::write(&notes, "SERVER-ATTACHED-TEXT").unwrap();
+    let args = ["--model", "local:mock-1", "--ephemeral", "--output", "result", "-f", notes.to_str().unwrap(), "Review this"];
+    let ran = agentd_run_full(root.path(), &base, true, &args, &[], Some(b"SERVER-PIPED-LINE\n"));
+    assert_eq!(ran.code, 0, "{}", ran.stderr);
+    let result: Value = serde_json::from_str(ran.stdout.trim()).unwrap_or_else(|e| panic!("{e}: {}", ran.stdout));
+    assert_eq!(result["reply"], "Seen.");
+    let body = bodies.lock().unwrap()[0].clone();
+    assert!(body.contains("SERVER-PIPED-LINE") && (body.contains("SERVER-ATTACHED-TEXT") || body.contains("notes.txt")), "{body}");
+    let again = agentd_run(root.path(), &base, true, &["--session", result["session_id"].as_str().unwrap(), "hi"]);
+    assert!(again.stderr.contains("session not found"), "the server deleted it\n{}", again.stderr);
+}
+
+/// Through the server, a timeout stops the server's turn and exits 4.
+#[cfg(unix)]
+#[test]
+fn a_timeout_through_the_server_stops_the_turn() {
+    let root = tempfile::tempdir().unwrap();
+    let (base, _) = provider(|_| {
+        std::thread::sleep(Duration::from_secs(20));
+        says("too late")
+    });
+    let _server = Server::start(root.path(), &base);
+    let started = Instant::now();
+    let ran = agentd_run(root.path(), &base, true, &["--model", "local:mock-1", "--timeout", "2s", "hi"]);
+    assert_eq!(ran.code, 4, "{}", ran.stderr);
+    assert!(started.elapsed() < Duration::from_secs(15), "{:?}", started.elapsed());
+}

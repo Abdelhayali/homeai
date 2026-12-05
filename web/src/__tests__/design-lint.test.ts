@@ -1,0 +1,438 @@
+/**
+ * Design-system guard (DESIGN.md). Scans app source for class patterns that
+ * drift from the tokens: sub-floor type, un-tokenized radius, ad hoc shadows,
+ * raw black/white, hard-coded scrims, legacy arbitrary-var syntax, motion
+ * written outside the `--motion-*` / `--ease-*` tokens, and so on.
+ *
+ * ``allow`` is an exact per-file count. Legitimate exceptions (rendered
+ * content such as a PDF page or a web preview, the floating composer) stay
+ * listed; everything else should be zero. The counts are exact, not maxima,
+ * so fixing an offender means deleting its entry — the list only shrinks.
+ */
+import { describe, expect, it } from 'bun:test'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const SRC = fileURLToPath(new URL('../', import.meta.url))
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) return name === '__tests__' ? [] : sourceFiles(path)
+    return /\.(ts|tsx)$/.test(name) ? [path] : []
+  })
+}
+
+interface Rule {
+  name: string
+  why: string
+  pattern: RegExp
+  allow: Record<string, number>
+}
+
+/** A spacing or size utility with a px literal, under any variants (``phone:w-[51px]``, ``before:-inset-y-[7px]``). */
+const PX_SIZE = /(?<![\w-])-?(?:p[xytblrse]?|m[xytblrse]?|gap(?:-[xy])?|space-[xy]|[hw]|size|min-[hw]|max-[hw]|inset(?:-[xy])?|top|bottom|left|right|start|end|translate-[xy]|basis|indent|scroll-[mp][xytblr]?)-\[-?\d+(?:\.\d+)?px\]/g
+
+const RULES: Rule[] = [
+  {
+    name: 'px-text',
+    why: 'type is rem so it follows Text size and Dynamic Type; use text-meta, text-xs, text-code, text-sm…',
+    pattern: /(?<![\w-])text-\[\d+(?:\.\d+)?px\]/g,
+    allow: {},
+  },
+  {
+    name: 'bare-rounded',
+    why: 'bare `rounded` is Tailwind\'s un-themed radius; use rounded-xs/sm/md',
+    pattern: /(?<![\w:-])rounded(?![\w-])/g,
+    allow: {},
+  },
+  {
+    name: 'pure-white-black',
+    why: 'every neutral is warm; raw white/black only where real content renders',
+    pattern: /(?<![\w-])(?:bg|text|border|ring)-(?:white|black)(?![\w/-])/g,
+    allow: {
+      // Rendered content: image/video letterbox, PDF page, web preview.
+      'utils/markdown.tsx': 1,
+      'components/PdfDocumentViewer.tsx': 1,
+      'components/FileViewerPanel.tsx': 1,
+      'components/Preview/PreviewTabView.tsx': 2,
+      // QR code: scanners need a white quiet zone in both themes.
+      'components/ConnectQrCode.tsx': 1,
+    },
+  },
+  {
+    name: 'black-scrim',
+    why: 'modal and drawer scrims use bg-(--color-overlay)',
+    pattern: /(?<![\w-])bg-black\/\d+/g,
+    allow: {
+      // Media lightbox: content wants a near-black stage.
+      'components/FileLightbox.tsx': 1,
+    },
+  },
+  {
+    name: 'adhoc-shadow',
+    why: 'depth is tonal; floating layers use shadow-(--shadow-depth)',
+    pattern: /(?<![\w-])shadow(?:-(?:2xs|xs|sm|md|lg|xl|2xl)|-\[[^\]]*\])?(?![\w-])/g,
+    allow: {
+      // Rendered content: PDF page and sized web-preview viewport.
+      'components/PdfDocumentViewer.tsx': 1,
+      'components/Preview/PreviewTabView.tsx': 1,
+    },
+  },
+  {
+    name: 'legacy-var-syntax',
+    why: 'use the Tailwind v4 shorthand `(--token)` instead of `[var(--token)]`',
+    pattern: /\[var\(--/g,
+    allow: {},
+  },
+  {
+    name: 'invalid-fraction',
+    why: 'spacing only accepts quarter steps; anything else generates no CSS',
+    pattern: /(?<![\w-])-?(?:p[xytblr]?|m[xytblr]?|gap(?:-[xy])?|[hw]|min-[hw]|max-[hw]|size|top|left|right|bottom|inset(?:-[xy])?|space-[xy])-\d+\.[1-46-9](?![\w.])/g,
+    allow: {},
+  },
+  {
+    name: 'px-size',
+    why: 'a spacing or size is a quarter step of the scale (w-30, -top-1, pr-4.75) or a named --spacing-* token in index.css for geometry the OS fixes in points (the phone switch, the alert), never w-[120px]',
+    pattern: PX_SIZE,
+    allow: {},
+  },
+  {
+    name: 'accent-focus-ring',
+    why: 'Signal Blue (--focus-ring) is the only interaction colour',
+    pattern: /focus(?:-within|-visible)?:ring-\(--color-accent\)/g,
+    allow: {},
+  },
+  {
+    name: 'accent-selection-fill',
+    why: 'a chosen segment, tab or option fills with --color-fill-selected (a raised tone on dark), not the near-white accent, which outshines the content in dark mode',
+    pattern: /(?:[\w-]+:)?bg-\(--color-accent\)\s+(?:[\w-]+:)?text-\(--color-text-on-accent\)/g,
+    allow: {},
+  },
+  {
+    name: 'border-tone-hover',
+    why: 'a control on the keycap wash hovers to --color-fill-key-hover, half way to a chosen fill; a border tone is as dark as the chosen sand on paper, so a hovered option looked picked',
+    pattern: /(?<![\w-])(?:[\w-]+:)*hover:bg-\(--color-border(?:-subtle|-strong)?\)/g,
+    allow: {},
+  },
+  {
+    name: 'faint-focus-ring',
+    why: 'keyboard focus is a solid 2px ring or outline in --focus-ring; a 40% one is hard to see',
+    pattern: /focus-visible:(?:ring|outline)-\(--focus-ring\)\/\d+/g,
+    allow: {
+      // The composer's attachment strip: the composer stays exactly as it is.
+      'components/FilePreviewStrip.tsx': 5,
+    },
+  },
+  {
+    name: 'blue-field-focus',
+    why: 'a clicked text field shows focus with a stronger edge (the subtle text tone); a blue glow on every click is not native (the ring is for keyboard focus)',
+    pattern: /(?:focus|focus-within|focus-visible):border-\(--focus-ring\)|(?:focus|focus-within):ring-(?:[1-9]|\(--focus-ring\))|(?<![\w:-])ring-\(--focus-ring\)\/\d+/g,
+    allow: {},
+  },
+  {
+    name: 'pulsing-text',
+    why: 'pulse only a live dot, a mark or a skeleton; pulsing words are hard to read (state goes in a chip or a static "…")',
+    pattern: /(?<![\w-])(?:animate-pulse|oa-breathe)(?![\w-])/g,
+    allow: {
+      // Skeleton blocks.
+      'components/ui/skeleton.tsx': 1,
+      // Live dots and marks, not text.
+      'components/ui/goal-ring.tsx': 1,
+      'components/AgentChatView/index.tsx': 1,
+      'components/AgentView/WaitingForLine.tsx': 1,
+      'components/servers/ServerRow.tsx': 1,
+      'components/ConnectionBanner.tsx': 1,
+      'components/WorkSummary.tsx': 1,
+      'components/WorkspacePanel/GoalTabView.tsx': 1,
+      // The download icon while a file downloads.
+      'components/Preview/BrowserTabView.tsx': 1,
+    },
+  },
+  {
+    name: 'bracket-z-index',
+    why: 'write numeric z-index as z-60, not z-[60]',
+    pattern: /(?<![\w-])z-\[\d+\]/g,
+    allow: {},
+  },
+  {
+    name: 'z-index-off-scale',
+    why: 'layers are 0-2, 10, 20, 30, 40, 50, 60, 70, 80 and 9999 (DESIGN.md → Stacking); a value between two of them is named there and listed here',
+    pattern: /(?<![\w-])-?z-(?!(?:[012]|[1-8]0|9999)(?![\w-]))\d+(?![\w-])/g,
+    allow: {
+      // 11: the pinned fold header, over in-block controls (10), under a panel's chrome (20).
+      'hooks/useStickyFold.ts': 1,
+      // 25: the desktop drawer's backdrop, over a panel's chrome (20), under the drawer (30).
+      // (Two: the class, and the second line of the JSX comment that explains it.)
+      'components/Sidebar.tsx': 2,
+      // 9998: the dock's drop zone and caret while a tab is carried, under tooltips (9999).
+      'components/WorkspacePanel/dock-tab-styles.ts': 2,
+    },
+  },
+  {
+    name: 'hover-only',
+    why: 'nothing appears only on hover: show an action at rest (muted) or put it in the More / right-click / long-press menu',
+    pattern: /^(?=.*(?<![\w:/-])(?:md:)?opacity-0(?![\w-]))(?=.*group-hover(?:\/[\w-]+)?:opacity-100).*$/g,
+    allow: {
+      // The transcript's ambient timeline; scrolling does the same job.
+      'components/AgentView/TimelineScrubber.tsx': 1,
+      // The table copy button: shown on focus and always on touch, and
+      // text in a table can still be selected and copied by hand.
+      'utils/markdown.tsx': 1,
+    },
+  },
+  // ── Contrast with the existing palette (DESIGN.md → Colors) ─────────────
+  {
+    name: 'subtle-on-wash',
+    why: 'subtle text is AA only on the page and the sidebar; on a keycap wash, a card or a surface use text-muted',
+    pattern: /^(?=.*(?<![\w:-])text-\(--color-text-subtle\))(?=.*(?<![\w:-])bg-\(--(?:bg-key|bg-card|color-surface)\)).*$/g,
+    allow: {},
+  },
+  {
+    name: 'subtle-placeholder',
+    why: 'fields sit on surfaces and cards, where subtle falls under 4.5:1 in dark mode; placeholders use text-muted',
+    pattern: /placeholder(?:-|:text-)\(--color-text-subtle\)/g,
+    allow: {},
+  },
+  {
+    name: 'dimmed-text',
+    why: 'a text tone at partial alpha drops under AA (muted at 60% is 2.5:1); step down the text ramp (text-2 → muted → subtle) instead',
+    pattern: /(?<![\w-])(?:[\w-]+:)*(?:text|placeholder)-\(--color-text(?:-[\w-]+)?\)\/\d+/g,
+    allow: {},
+  },
+  {
+    name: 'opacity-on-text',
+    why: 'fading words with opacity drops them under AA; use a lower text tone. Disabled controls, decorative icons and drag ghosts are the exceptions',
+    pattern: /^(?=.*(?<![\w:-])text-\(--color-text(?:-[\w-]+)?\)).*(?<![\w:/-])opacity-(?:[1-9]\d?)(?![\w-])/g,
+    allow: {
+      // Disabled controls (WCAG exempts them).
+      'components/ui/calendar.tsx': 1,
+      // Decorative empty-state icons.
+      'components/settings/pages/settings.memory.tsx': 1,
+      // A queued message, held back at 75% (ink stays above 7:1).
+      'components/PendingMessageQueue.tsx': 1,
+      // The tab carried under the pointer while dragging.
+      'components/WorkspacePanel/dock-tab-styles.ts': 1,
+    },
+  },
+  {
+    name: 'solid-hue-text',
+    why: 'solid state hues are ~2:1 on paper; text and icons use the -text tones (accent-orange-text, accent-green-text, accent-blue-text)',
+    pattern: /(?<![\w-])text-\(--(?:color-(?:warning|success|info)|accent-(?:blue|green|orange))\)/g,
+    allow: {},
+  },
+  {
+    name: 'solid-hue-dot',
+    why: 'status dots, bars and marks use the -text tones, which reach 3:1 on paper; the solid hues stay for checked controls',
+    pattern: /(?<![\w:-])bg-\(--(?:color-(?:warning|success|info)|accent-(?:blue|green|orange))\)(?![\w/-])/g,
+    allow: {},
+  },
+  {
+    name: 'stray-blue',
+    why: 'Signal Blue is the logo and keyboard focus only (--logo-signal, --focus-ring); states, links, file names, washes and checked controls use ink, the warm accent or a state hue',
+    pattern: /--accent-blue(?:-soft|-text)?(?![\w-])|#(?:5865F2|1877F2)(?![\w])/gi,
+    allow: {},
+  },
+  {
+    name: 'focus-colour-off-focus',
+    why: 'the focus colour marks keyboard focus only: hover, drag, drop and open states use the warm ramp (border-strong, text-muted)',
+    pattern: /(?<![^\s'"`])(?![^\s'"`]*focus[^\s'"`]*:)[^\s'"`]*(?:bg|border|text)-\(--focus-ring\)/g,
+    allow: {},
+  },
+  // ── Motion (DESIGN.md → Motion) ──────────────────────────────────────────
+  {
+    name: 'transition-all',
+    why: 'name the properties that change (transition-colors, -opacity, -transform); `all` also animates layout and focus rings',
+    pattern: /(?<![\w-])transition-all(?![\w-])/g,
+    allow: {},
+  },
+  {
+    name: 'raw-duration-class',
+    why: 'durations come from the tokens: duration-(--motion-instant|fast|base|slow|glacial)',
+    pattern: /(?<![\w-])duration-(?:\d+|\[[^\]]*\])(?![\w-])/g,
+    allow: {},
+  },
+  {
+    name: 'animate-with-transition-duration',
+    // A line that names a transition (transition-colors, …) may also time it.
+    why: 'time tw-animate-css with animation-duration-(--motion-*); duration-* also sets transition-duration, which with no transition-* class animates every property (a tooltip slides in from 0,0)',
+    pattern: /^(?!.*(?<![\w:-])transition(?![\w]))(?=.*(?<![\w-])animate-(?:in|out)(?![\w-])).*(?<![\w-])duration-\(/g,
+    allow: {},
+  },
+  {
+    name: 'raw-ease-class',
+    why: 'Tailwind\'s ease-in/out curves are not ours; write ease-(--ease-out) or ease-(--ease-in-out)',
+    pattern: /(?<![\w(-])ease-(?:in|out|in-out|linear)(?![\w)-])/g,
+    allow: {},
+  },
+  {
+    name: 'raw-seconds-duration',
+    why: 'framer-motion durations come from DURATIONS_S in lib/motion.ts',
+    pattern: /\bduration:\s*0?\.\d+/g,
+    allow: {},
+  },
+  {
+    name: 'raw-cubic-bezier',
+    why: 'curves come from EASINGS in lib/motion.ts or var(--ease-*)',
+    pattern: /cubic-bezier\(\s*[\d.]/g,
+    allow: {},
+  },
+  {
+    name: 'raw-unmount-delay',
+    why: 'an exit timer must equal its animation, so pass a token (DURATIONS_S.fast * 1000), not a number',
+    pattern: /useDeferredUnmount\([^)]*,\s*\d+\s*\)/g,
+    allow: {},
+  },
+  {
+    name: 'layout-transition',
+    why: 'animating width/height/inset/margin/padding re-lays-out every frame; move with translate or scale, reveal with grid rows (ui/collapsible)',
+    pattern: /transition-\[[^\]]*\b(?:width|height|left|right|top|bottom|inset|margin|padding)\b/g,
+    allow: {
+      // The current page dot widens into a pill among its few siblings.
+      'components/FileLightbox.tsx': 1,
+      // The switch thumb stretches while pressed (16px → 22px) inside a fixed track.
+      'components/ui/switch.tsx': 1,
+    },
+  },
+  {
+    name: 'overshoot-on-screen',
+    why: 'screens, sheets and pushes move on --ease-sheet or the critically damped spring (no overshoot); the overshooting springs are for small controls only (DESIGN.md → Phone system)',
+    pattern: /ease-spring-(?:soft|snappy)|EASINGS\.spring(?:Soft|Snappy)/g,
+    allow: {
+      // Small controls: a switch thumb, a swapped icon, a dropped tab, the Sessions ✎ press.
+      'components/Sidebar/SessionsPage.tsx': 1,
+      'components/ui/switch.tsx': 1,
+      'components/ui/swap.tsx': 1,
+      'components/WorkspacePanel/useTabDrag.ts': 1,
+    },
+  },
+  {
+    name: 'faded-words',
+    why: 'never fade words with opacity: a secondary line uses the muted text token (it keeps AA contrast)',
+    // A text span whose class fades it: `<span className="block opacity-70">Open Changes</span>`.
+    pattern: /<span className="[^"]*(?<![\w:-])opacity-\d+[^"]*">(?=[^<\s])/g,
+    allow: {},
+  },
+  {
+    name: 'three-dot-ellipsis',
+    why: 'UI text uses the ellipsis character "…", not three dots',
+    // A string that reads as words and ends in "...": 'Loading release notes...'.
+    pattern: /['"`][A-Z][^'"`\n]*[a-z]\.\.\.['"`]/g,
+    allow: {},
+  },
+  {
+    name: 'icon-off-scale',
+    why: 'icons are 12, 13, 14 or 16px (20 in the phone header and EmptyState), one size per role (DESIGN.md → Rulebook 4)',
+    pattern: /(?<![\w-])size=\{(?:9|10|11|15|17|18|19|21|22|23|24)\}/g,
+    allow: {},
+  },
+  {
+    name: 'icon-shrink',
+    why: 'an icon keeps its size on desktop; a 10px glyph is under the scale',
+    pattern: /(?<![\w:-])md:h-2\.5 md:w-2\.5(?![\w-])/g,
+    allow: {},
+  },
+  {
+    name: 'x-glyph-size',
+    why: 'a close × is CloseButton\'s 14px glyph; a remove × inside a chip, a menu row or a status mark is 12px (DESIGN.md → Rulebook 6)',
+    pattern: /<X\b[^>]*\bsize=\{(?!1[24]\})\d+\}/g,
+    allow: {},
+  },
+  {
+    name: 'dialog-footer-flex',
+    why: 'DialogFooter lays out its buttons (stacked on a phone, in the OS order on desktop); overriding its flex breaks both (DESIGN.md → Rulebook 7)',
+    pattern: /<DialogFooter\b[^>]*className="[^"]*(?<![\w:-])(?:flex|flex-row)(?![\w-])/g,
+    allow: {},
+  },
+  {
+    name: 'day-first-date',
+    why: 'dates read "Oct 29" / "Today 14:32" from utils/format.ts, never dd/MM (DESIGN.md → Dates)',
+    pattern: /['"`]dd\/MM/g,
+    allow: {},
+  },
+  // ── Desktop system (DESIGN.md → Desktop system) ──────────────────────────
+  {
+    name: 'mac-glyph-in-copy',
+    why: 'keys are spelled for the platform (shortcutLabel, chord labels), so Windows and Linux read Ctrl+K; a literal ⌘ belongs only in the helpers that switch on the OS',
+    pattern: /⌘/g,
+    allow: {
+      // The shortcut formatters: each returns ⌘ only on a Mac. Every other
+      // label is built with them, never typed by hand.
+      'lib/keyboard-shortcut.ts': 1,
+      'lib/keyboard/chord.ts': 1,
+      'tray/shortcuts.ts': 1,
+      // The second line of a JSX comment (the comment filter sees only the first).
+      'components/AgentChatView/AgentChatHeader.tsx': 1,
+      'components/WorkspacePanel/CloseTerminalDialog.tsx': 1,
+      'components/SettingsModal.tsx': 1,
+    },
+  },
+  {
+    name: 'spelled-key-in-copy',
+    why: 'a key named after a control ("Earlier (Shift+←)") is spelled for the platform with formatChord or shortcutLabel, so a Mac reads ⇧← (DESIGN.md → Shortcuts in menus and tooltips)',
+    pattern: /\((?:Shift|Ctrl|Alt|Cmd|Option)\+[^)]*\)/g,
+    allow: {},
+  },
+]
+
+/** Comment lines describe classes without applying them. */
+const COMMENT_LINE = /^(?:\*|\/\/|\/\*|\{\/\*)/
+
+function countMatches(pattern: RegExp): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const file of sourceFiles(SRC)) {
+    let count = 0
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      if (COMMENT_LINE.test(line.trim())) continue
+      count += line.match(pattern)?.length ?? 0
+    }
+    if (count) counts[relative(SRC, file)] = count
+  }
+  return counts
+}
+
+describe('design lint', () => {
+  for (const rule of RULES) {
+    it(`${rule.name}: ${rule.why}`, () => {
+      expect(countMatches(rule.pattern)).toEqual(rule.allow)
+    })
+  }
+
+  // The px-size rule must keep catching what it names, or an empty count proves nothing.
+  it('px-size catches px sizes under variants and leaves the scale and named tokens alone', () => {
+    const hits = (text: string) => text.match(PX_SIZE)?.length ?? 0
+    expect(hits('w-[120px] phone:h-[31px] before:-inset-y-[7px] bottom-[-4px] max-w-[640px] pr-[19px]')).toBe(6)
+    expect(hits('w-30 phone:h-switch-phone-h -inset-y-2.75 max-w-160 max-w-[calc(100%-2rem)] text-[13px] border-[1.5px]')).toBe(0)
+  })
+
+  it('z-index-off-scale catches a number off the scale, under a variant too, and leaves the layers alone', () => {
+    const pattern = RULES.find((rule) => rule.name === 'z-index-off-scale')?.pattern ?? /$^/g
+    const hits = (text: string) => text.match(pattern)?.length ?? 0
+    expect(hits('z-45 md:z-15 -z-5 z-100 z-11 z-9998')).toBe(6)
+    expect(hits('z-0 z-2 z-10 md:z-20 z-80 z-9999 xyz-45 translate-z-3 z-[60] z-(--layer)')).toBe(0)
+  })
+
+  // A bare ``transition-colors`` (a hover) takes Tailwind's default timing,
+  // so the theme pins it to the hover step instead of Tailwind's 150ms:
+  // every button changes colour at ``instant`` without naming a duration.
+  it('bare-transition-timing: a transition with no duration runs at instant on ease-in-out', () => {
+    const css = readFileSync(join(SRC, 'index.css'), 'utf8')
+    expect(css).toMatch(/--default-transition-duration:\s*var\(--motion-instant\);/)
+    expect(css).toMatch(/--default-transition-timing-function:\s*var\(--ease-in-out\);/)
+  })
+
+  // Rulebook 5: header, overlay and find-bar chrome draws its icon actions
+  // with Button / CloseButton, never a hand-rolled <button>.
+  it('primitive-chrome: headers, overlay headers and find bars use Button and CloseButton only', () => {
+    const chrome = [
+      'components/AgentChatView/AgentChatHeader.tsx',
+      'components/ui/app-overlay.tsx',
+      'components/TranscriptFind.tsx',
+      'components/Terminal/TerminalFindBar.tsx',
+      'components/SchedulerPanel/TaskDetailView.tsx',
+    ]
+    const handRolled = chrome.filter((file) => /<button\b/.test(readFileSync(join(SRC, file), 'utf8')))
+    expect(handRolled).toEqual([])
+  })
+})
