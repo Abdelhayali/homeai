@@ -144,7 +144,13 @@ async fn put_denied(raw: Bytes) -> ApiResult<Response> {
 // ── fork policy (approvals, folder lock) ────────────────────────────────────
 
 fn fork_policy_body(p: &appv3_core::fork_policy::ForkPolicy) -> Value {
-    json!({"approvals": p.approvals.as_str(), "folder_lock": p.folder_lock})
+    crate::cloud::fork_relay_file();
+    json!({
+        "approvals": p.approvals.as_str(),
+        "folder_lock": p.folder_lock,
+        "relay_url": openagentd_cloud::endpoints::relay_override(),
+        "relay_default": openagentd_cloud::endpoints::API,
+    })
 }
 
 async fn get_fork_policy() -> Response {
@@ -160,6 +166,11 @@ async fn put_fork_policy(raw: Bytes) -> ApiResult<Response> {
     }
     if let Some(l) = v.get("folder_lock") {
         p.folder_lock = l.as_bool().ok_or_else(|| ApiError::unprocessable("folder_lock must be true or false".to_string()))?;
+    }
+    if let Some(r) = v.get("relay_url") {
+        crate::cloud::fork_relay_file();
+        let r = if r.is_null() { None } else { Some(r.as_str().ok_or_else(|| ApiError::unprocessable("relay_url must be text".to_string()))?) };
+        openagentd_cloud::endpoints::save_relay_override(r).map_err(|e| ApiError::unprocessable(e.to_string()))?;
     }
     save(&p).map_err(internal)?;
     tracing::info!("fork_policy_saved approvals={} folder_lock={}", p.approvals.as_str(), p.folder_lock);

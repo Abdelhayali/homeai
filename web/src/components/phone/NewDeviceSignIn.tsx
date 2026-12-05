@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 
-import type { PhoneCloudStatus, PhoneNotice } from '@/api/phone-cloud'
+import { getForkRelay, setForkRelay, type PhoneCloudStatus, type PhoneNotice } from '@/api/phone-cloud'
 import { ConnectQrCode } from '@/components/ConnectQrCode'
 import { RecoverWithCode } from '@/components/account/RecoverWithCode'
 import { Body, displayUrl, JOIN_ENDED, noticeCopy, WRONG_NUMBER, type NoticeCopy } from '@/components/settings/pages/remote-copy'
@@ -168,7 +168,7 @@ export function NewDeviceSignIn({ status, initialView = 'scan' }: {
   if (view === 'google') {
     return (
       <Body>
-        <p className="text-base font-medium text-(--color-text)">Sign in with Google</p>
+        <p className="text-base font-medium text-(--color-text)">Sign in with your relay</p>
         {signingIn ? (
           <>
             <p>
@@ -212,12 +212,13 @@ export function NewDeviceSignIn({ status, initialView = 'scan' }: {
       {failure && <Callout tone="error" role="alert" className="w-full text-left">{failure.message}</Callout>}
       <div className="flex flex-col items-center gap-1 pt-2">
         <Button variant="link" size="sm" disabled={!signingIn && !guest} onClick={() => setView('google')}>
-          First device, or no {nearbyPhoneName()} nearby? Sign in with Google
+          First device, or no {nearbyPhoneName()} nearby? Sign in with your relay
         </Button>
         <Button variant="link" size="sm" onClick={() => setView('recovery')}>
           Lost your phone? Use your recovery code
         </Button>
       </div>
+      <RelayAddress onSaved={retry} />
     </div>
   )
 }
@@ -231,6 +232,40 @@ function CodeUnavailable({ blocked, busy, onRetry }: { blocked: boolean; busy: b
     <div role="status" className="space-y-3">
       <p className="text-xs text-(--color-text-2)">{CODE_UNAVAILABLE}</p>
       <Button variant="primary" disabled={busy} onClick={onRetry}>Retry</Button>
+    </div>
+  )
+}
+
+/** Fork: the relay this phone signs in through (e.g. a Cloudflare tunnel URL). */
+function RelayAddress({ onSaved }: { onSaved: () => void }) {
+  const [value, setValue] = useState('')
+  const [fallback, setFallback] = useState('')
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => {
+    getForkRelay().then(([saved, def]) => { setValue(saved ?? ''); setFallback(def) }, () => {})
+  }, [])
+  const save = () => {
+    setForkRelay(value).then(
+      (v) => { setNote(v ? `Saved: ${v}` : 'Using the default relay.'); onSaved() },
+      (e: unknown) => setNote(e instanceof Error ? e.message : String(e)),
+    )
+  }
+  return (
+    <div className="w-full space-y-2 border-t border-(--color-border) pt-3 text-left">
+      <p className="text-xs text-(--color-text-2)">Relay address{fallback ? ` (default ${fallback})` : ''}</p>
+      <div className="flex gap-2">
+        <input
+          type="url"
+          inputMode="url"
+          autoCapitalize="off"
+          className="min-w-0 flex-1 rounded border border-(--color-border) bg-transparent px-2 py-1 text-sm"
+          placeholder="https://your-relay.trycloudflare.com"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <Button variant="ghost" onClick={save}>Save</Button>
+      </div>
+      {note && <p className="text-xs text-(--color-text-muted)">{note}</p>}
     </div>
   )
 }

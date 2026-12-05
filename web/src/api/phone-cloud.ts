@@ -130,6 +130,10 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 }
 
 export const getPhoneCloudStatus = () => call<PhoneCloudStatus>('cloud_status')
+/** Fork: the saved relay address (or null) and the build's default. */
+export const getForkRelay = () => call<[string | null, string]>('fork_relay_get')
+/** Fork: save the relay address; empty clears it. */
+export const setForkRelay = (url: string) => call<string | null>('fork_relay_set', { url: url.trim() === '' ? null : url.trim() })
 
 /**
  * Whether the phone is signed in to its account. At launch the shell answers

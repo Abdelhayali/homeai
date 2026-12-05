@@ -71,6 +71,7 @@ fn until_ctrl_c<T>(rt: &tokio::runtime::Runtime, flow: impl std::future::Future<
 }
 
 fn http() -> reqwest::Client {
+    openagentd_cloud::endpoints::set_override_file(appv3_core::settings().config_dir.join("relay-url.txt"));
     reqwest::Client::builder().connect_timeout(Duration::from_secs(15)).timeout(Duration::from_secs(30)).build().unwrap_or_default()
 }
 

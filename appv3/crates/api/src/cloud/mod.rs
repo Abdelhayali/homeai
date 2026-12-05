@@ -313,11 +313,18 @@ fn fingerprint_of(identity: &Identity) -> String {
 
 /// One HTTP client for the API; relay sockets use an HTTP/1.1-only one.
 pub(crate) fn http() -> reqwest::Client {
+    fork_relay_file();
     reqwest::Client::builder().connect_timeout(Duration::from_secs(15)).timeout(Duration::from_secs(30)).build().unwrap_or_default()
+}
+
+/// Fork: `{config_dir}/relay-url.txt` overrides the relay address at runtime.
+pub fn fork_relay_file() {
+    openagentd_cloud::endpoints::set_override_file(appv3_core::settings().config_dir.join("relay-url.txt"));
 }
 
 /// Module start: a stored, enrolled identity reconnects.
 pub async fn start() -> anyhow::Result<()> {
+    fork_relay_file();
     let store = identity_store();
     match idstore::load(&store) {
         Ok(Some(id)) if id.account_id.is_some() && id.roster.is_some() => spawn_run(id, false),

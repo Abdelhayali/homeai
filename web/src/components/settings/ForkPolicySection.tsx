@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 
 import { apiBaseUrl } from '@/api/base-url'
+import { parseDetailOrThrow } from '@/api/client/_shared'
 import { PanelSection } from '@/components/ui/panel-section'
 import { errorMessage } from '@/utils/errors'
 
@@ -14,6 +15,8 @@ type Mode = 'ask' | 'partial' | 'auto'
 interface ForkPolicy {
   approvals: Mode
   folder_lock: boolean
+  relay_url?: string | null
+  relay_default?: string
 }
 
 const MODES: { id: Mode; label: string; body: string }[] = [
@@ -28,16 +31,23 @@ async function call(method: 'GET' | 'PUT', body?: Partial<ForkPolicy>): Promise<
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
-  if (!res.ok) throw new Error(`${method} /settings/fork-policy: ${res.status}`)
+  if (!res.ok) await parseDetailOrThrow(res, `${method} /settings/fork-policy`)
   return res.json()
 }
 
 export function ForkPolicySection() {
   const [policy, setPolicy] = useState<ForkPolicy | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [relay, setRelay] = useState('')
 
   useEffect(() => {
-    call('GET').then(setPolicy, (e) => setError(errorMessage(e)))
+    call('GET').then(
+      (p) => {
+        setPolicy(p)
+        setRelay(p.relay_url ?? '')
+      },
+      (e) => setError(errorMessage(e)),
+    )
   }, [])
 
   const save = (next: Partial<ForkPolicy>) => {
@@ -82,6 +92,29 @@ export function ForkPolicySection() {
               </span>
             </span>
           </label>
+          <div className="mt-2 flex flex-col gap-1">
+            <span className="font-medium">Relay address</span>
+            <span className="text-sm opacity-70">
+              Your own relay, e.g. a Cloudflare tunnel URL. Empty uses this build's default ({policy.relay_default}).
+              Sign out and in again after changing it.
+            </span>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                className="min-w-0 flex-1 rounded border px-2 py-1"
+                placeholder="https://relay.example.com"
+                value={relay}
+                onChange={(e) => setRelay(e.target.value)}
+              />
+              <button
+                type="button"
+                className="rounded border px-3 py-1"
+                onClick={() => save({ relay_url: relay.trim() === '' ? null : relay.trim() })}
+              >
+                Save
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}

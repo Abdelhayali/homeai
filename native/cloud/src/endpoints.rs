@@ -18,6 +18,49 @@ pub const ACCOUNT: &str = match option_env!("FORK_CLOUD_ACCOUNT") {
     },
 };
 
+static OVERRIDE_FILE: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// Fork: the host app names a small text file holding the relay address
+/// (e.g. a Cloudflare tunnel URL). When it holds an `http(s)://` URL, every
+/// cloud call uses it instead of the build's pinned host, so the address can
+/// change without a rebuild. Call once at startup.
+pub fn set_override_file(path: std::path::PathBuf) {
+    let _ = OVERRIDE_FILE.set(path);
+}
+
+/// The relay address from the override file, if one is set and valid.
+pub fn relay_override() -> Option<String> {
+    let text = std::fs::read_to_string(OVERRIDE_FILE.get()?).ok()?;
+    valid_relay_url(text.trim())
+}
+
+/// `Some(normalised)` when `url` is a plain http(s) origin.
+pub fn valid_relay_url(url: &str) -> Option<String> {
+    let u = url.trim().trim_end_matches('/');
+    let rest = u.strip_prefix("https://").or_else(|| u.strip_prefix("http://"))?;
+    let ok = !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']'));
+    ok.then(|| u.to_string())
+}
+
+/// Write (or with `None`, remove) the relay address. Returns the saved value.
+pub fn save_relay_override(url: Option<&str>) -> std::io::Result<Option<String>> {
+    let Some(path) = OVERRIDE_FILE.get() else { return Err(std::io::Error::other("no relay override file set")) };
+    match url.map(str::trim).filter(|u| !u.is_empty()) {
+        None => {
+            let _ = std::fs::remove_file(path);
+            Ok(None)
+        }
+        Some(u) => {
+            let v = valid_relay_url(u).ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "use http(s)://host[:port] with nothing after it"))?;
+            if let Some(d) = path.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(path, &v)?;
+            Ok(Some(v))
+        }
+    }
+}
+
 /// Where this build talks to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Endpoints {
@@ -35,6 +78,9 @@ impl Endpoints {
     /// cloud through `OPENAGENTD_CLOUD_API` and `OPENAGENTD_CLOUD_ACCOUNT`;
     /// release builds compile that code out.
     pub fn current() -> Self {
+        if let Some(url) = relay_override() {
+            return Endpoints { api: url.clone(), account: url };
+        }
         #[cfg(debug_assertions)]
         {
             let api = std::env::var("OPENAGENTD_CLOUD_API").ok().filter(|v| !v.is_empty());

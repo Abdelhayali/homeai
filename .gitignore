@@ -254,3 +254,5 @@ desktop/openagentd.key.pub
 relay-server/target/
 build-*.log
 relay-state*.json
+build-desktop.bat
+build-apk.bat

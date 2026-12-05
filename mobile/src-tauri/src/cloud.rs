@@ -470,6 +470,7 @@ pub fn init(
     data_dir: std::path::PathBuf,
     #[cfg(target_os = "android")] shell: tauri_plugin_openagentd_android::AndroidShell<tauri::Wry>,
 ) {
+    openagentd_cloud::endpoints::set_override_file(data_dir.join("relay-url.txt"));
     #[cfg(target_os = "ios")]
     let keys: Box<dyn PhoneKeys> = Box::new(ios_keys::Keychain);
     #[cfg(all(target_os = "android", debug_assertions))]
@@ -2543,3 +2544,15 @@ pub async fn open_bridge(device_id: &str) -> Result<String, String> {
 #[cfg(test)]
 #[path = "tests/cloud.rs"]
 mod tests;
+
+/// Fork: the relay address in use: (saved override, build default).
+#[tauri::command]
+pub fn fork_relay_get() -> (Option<String>, String) {
+    (openagentd_cloud::endpoints::relay_override(), openagentd_cloud::endpoints::API.to_string())
+}
+
+/// Fork: save (or with an empty value, clear) the relay address.
+#[tauri::command]
+pub fn fork_relay_set(url: Option<String>) -> Result<Option<String>, String> {
+    openagentd_cloud::endpoints::save_relay_override(url.as_deref()).map_err(|e| e.to_string())
+}

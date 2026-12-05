@@ -21,6 +21,8 @@ fn main() {
                 "app_move_to_background",
                 "set_app_theme",
                 "cloud_status",
+                "fork_relay_get",
+                "fork_relay_set",
                 "cloud_sign_in",
                 "cloud_pick_number",
                 "cloud_recover",

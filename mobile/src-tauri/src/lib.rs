@@ -806,6 +806,8 @@ pub fn run() {
             app_move_to_background,
             theme::set_app_theme,
             cloud::cloud_status,
+            cloud::fork_relay_get,
+            cloud::fork_relay_set,
             cloud::cloud_sign_in,
             cloud::cloud_pick_number,
             cloud::cloud_recover,

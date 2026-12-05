@@ -96,11 +96,11 @@ pub fn default_dirs(app_env: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf, PathB
     if app_env == "production" {
         let h = home();
         (
-            h.join(".local/share/openagentd"),
-            h.join(".local/share/openagentd-workspace"),
-            h.join(".config/openagentd"),
-            h.join(".local/state/openagentd"),
-            h.join(".cache/openagentd"),
+            h.join(".local/share/openagentd-fork"),
+            h.join(".local/share/openagentd-fork-workspace"),
+            h.join(".config/openagentd-fork"),
+            h.join(".local/state/openagentd-fork"),
+            h.join(".cache/openagentd-fork"),
         )
     } else {
         let root = std::env::current_dir().unwrap_or_default().join(".openagentd").join("dev");

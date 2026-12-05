@@ -808,7 +808,7 @@ pub fn open_config_dir(app: &AppHandle) {
                 .home_dir()
                 .unwrap_or_else(|_| PathBuf::from("."))
                 .join(".config")
-                .join("openagentd")
+                .join("openagentd-fork")
         });
     if let Err(e) = std::fs::create_dir_all(&config_dir) {
         log::warn!("failed to create config dir {}: {e}", config_dir.display());
