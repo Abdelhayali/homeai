@@ -282,6 +282,43 @@ pub async fn approve_reject(enrollment_id: &str) -> Result<(), SignerError> {
     }
 }
 
+/// Fork: approve every device that signed in through the relay, with no code
+/// to compare. The relay's own sign-in already asked for the admin password,
+/// so a device only gets this far with it. Off with `auto_approve: false` in
+/// `fork.yaml`. Each request is tried once; one that does not finish (the
+/// phone went away) is cancelled.
+pub async fn fork_auto_approve_loop() {
+    static BUSY: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+    let busy = BUSY.get_or_init(|| Mutex::new(Default::default()));
+    loop {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        if !appv3_core::fork_policy::policy().auto_approve {
+            continue;
+        }
+        let Ok(rows) = pending().await else { continue };
+        for row in rows {
+            if !busy.lock().expect("busy").insert(row.enrollment_id.clone()) {
+                continue;
+            }
+            tokio::spawn(async move {
+                let id = row.enrollment_id.clone();
+                let result = async {
+                    approve_begin(&id).await?;
+                    approve_confirm(&id, grant(false, row.server, row.client)).await
+                }
+                .await;
+                match result {
+                    Ok(()) => tracing::info!("fork_auto_approved enrollment={id}"),
+                    Err(e) => {
+                        tracing::warn!("fork_auto_approve_failed enrollment={id} error={e:?}");
+                        let _ = approve_reject(&id).await;
+                    }
+                }
+            });
+        }
+    }
+}
+
 /// Removes another device from the account.
 pub async fn remove(device_id: &str) -> Result<(), SignerError> {
     let mut m = synced().await?;

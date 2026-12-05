@@ -49,11 +49,14 @@ impl ApprovalMode {
 pub struct ForkPolicy {
     pub approvals: ApprovalMode,
     pub folder_lock: bool,
+    /// Devices that signed in through the relay (admin password) join
+    /// without comparing a code.
+    pub auto_approve: bool,
 }
 
 impl Default for ForkPolicy {
     fn default() -> Self {
-        Self { approvals: ApprovalMode::Ask, folder_lock: true }
+        Self { approvals: ApprovalMode::Ask, folder_lock: true, auto_approve: true }
     }
 }
 
@@ -81,6 +84,9 @@ pub fn parse(text: &str) -> ForkPolicy {
     if let Some(b) = v.get("folder_lock").and_then(|x| x.as_bool()) {
         p.folder_lock = b;
     }
+    if let Some(b) = v.get("auto_approve").and_then(|x| x.as_bool()) {
+        p.auto_approve = b;
+    }
     p
 }
 
@@ -101,9 +107,10 @@ pub fn policy() -> ForkPolicy {
 /// Write `fork.yaml` (used by the settings route).
 pub fn save(p: &ForkPolicy) -> std::io::Result<()> {
     let text = format!(
-        "# Fork policy (see appv3/crates/core/src/fork_policy.rs)\n# approvals: ask | partial | auto\napprovals: {}\nfolder_lock: {}\n",
+        "# Fork policy (see appv3/crates/core/src/fork_policy.rs)\n# approvals: ask | partial | auto\napprovals: {}\nfolder_lock: {}\nauto_approve: {}\n",
         p.approvals.as_str(),
-        p.folder_lock
+        p.folder_lock,
+        p.auto_approve
     );
     if let Some(dir) = path().parent() {
         std::fs::create_dir_all(dir)?;
@@ -119,8 +126,8 @@ mod tests {
 
     #[test]
     fn parses_modes_and_lock() {
-        assert_eq!(parse("approvals: partial\nfolder_lock: false\n"), ForkPolicy { approvals: ApprovalMode::Partial, folder_lock: false });
-        assert_eq!(parse("approvals: AUTO"), ForkPolicy { approvals: ApprovalMode::Auto, folder_lock: true });
+        assert_eq!(parse("approvals: partial\nfolder_lock: false\n"), ForkPolicy { approvals: ApprovalMode::Partial, folder_lock: false, auto_approve: true });
+        assert_eq!(parse("approvals: AUTO"), ForkPolicy { approvals: ApprovalMode::Auto, folder_lock: true, auto_approve: true });
         assert_eq!(parse("approvals: nonsense"), ForkPolicy::default());
         assert_eq!(parse(""), ForkPolicy::default());
         assert_eq!(parse(": : :"), ForkPolicy::default());

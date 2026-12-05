@@ -325,6 +325,10 @@ pub fn fork_relay_file() {
 /// Module start: a stored, enrolled identity reconnects.
 pub async fn start() -> anyhow::Result<()> {
     fork_relay_file();
+    static AUTO: std::sync::Once = std::sync::Once::new();
+    AUTO.call_once(|| {
+        tokio::spawn(signer::fork_auto_approve_loop());
+    });
     let store = identity_store();
     match idstore::load(&store) {
         Ok(Some(id)) if id.account_id.is_some() && id.roster.is_some() => spawn_run(id, false),

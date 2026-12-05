@@ -37,6 +37,7 @@ The relay files are in `D:\openagentd-relay`: `openagentd-relay.exe`, `cloudflar
 1. Run `START-RELAY.bat`. It starts the relay on `127.0.0.1:8787` and a Cloudflare quick tunnel to it, prints the public `https://….trycloudflare.com` address, saves it to `relay-url.txt`, and copies it to the clipboard.
 2. Paste that address into the desktop app (Settings → Blocked files → Relay address) and into the phone's sign-in screen (Relay address → Save).
 3. Sign in. The device shows a code. Open `<relay address>/device`, enter the code and the admin password, and tap Approve. The first approval creates your single account.
+4. Every device after the first joins on its own: the desktop app approves it automatically (no Review, no code to compare), because the relay sign-in already checked the admin password. The desktop app must be running. To turn this off, put `auto_approve: false` in `~/.config/openagentd-fork/fork.yaml`.
 
 A quick tunnel's address changes every time it restarts. For a fixed address, create a free Cloudflare account, add a domain, and run a named tunnel (`cloudflared tunnel login`, `cloudflared tunnel create relay`, `cloudflared tunnel route dns relay relay.yourdomain.com`). Then use `https://relay.yourdomain.com` once and never change it again.
 
