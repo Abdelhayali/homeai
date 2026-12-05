@@ -20,11 +20,11 @@
      xmlns:fire="http://schemas.microsoft.com/wix/FirewallExtension">
   <Fragment>
     <ComponentGroup Id="SidecarFirewall">
-      <Component Id="SidecarFirewallRule" Directory="INSTALLDIR" Guid="4E8499BA-1662-492E-A944-E31EE06B2BBE">
-        <RegistryValue Root="HKLM" Key="Software\OpenAgentd\Installer" Name="SidecarFirewallRule" Type="integer" Value="1" KeyPath="yes" />
+      <Component Id="SidecarFirewallRule" Directory="INSTALLDIR" Guid="9F58F226-CBF6-4F56-9C55-F8BAA08362D6">
+        <RegistryValue Root="HKLM" Key="Software\OpenAgentdFork\Installer" Name="SidecarFirewallRule" Type="integer" Value="1" KeyPath="yes" />
         <fire:FirewallException
           Id="SidecarPrivateNetworks"
-          Name="OpenAgentd Network access"
+          Name="OpenAgentd Fork Network access"
           Program="[INSTALLDIR]sidecar\bin\agentd.exe"
           Protocol="tcp"
           Profile="private"

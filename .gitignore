@@ -256,3 +256,4 @@ build-*.log
 relay-state*.json
 build-desktop.bat
 build-apk.bat
+build-msi-only.bat
