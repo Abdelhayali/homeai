@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OpenAgentd",
+  "productName": "OpenAgentd Fork",
   "mainBinaryName": "OpenAgentd",
   "version": "3.67.0",
-  "identifier": "com.openagentd.desktop",
+  "identifier": "dev.abdelhay.openagentd.fork",
   "build": {
     "devUrl": "http://localhost:5173",
     "beforeBuildCommand": {
@@ -59,7 +59,7 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "category": "Productivity",
     "copyright": "Copyright (c) 2026 OpenAgentd contributors",
     "shortDescription": "On-machine coding agent \u2014 streaming chat, tool use, persistent memory.",
@@ -124,7 +124,7 @@
     },
     "updater": {
       "endpoints": [
-        "https://github.com/lthoangg/openagentd/releases/download/latest-desktop/latest.json"
+        "https://github.com/Abdelhayali/openagentd-fork/releases/download/latest-desktop/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBODEyQUU4RjBFMjJFOEIKUldTTEx1THc2Q3FCYXE5L3VCTUlTZ1VwRHF2bXlIQ1BHdjVtZHpGUlBjZE1SaGkvYUFjclJJbEkK",
       "windows": {

@@ -3,6 +3,7 @@
 #![deny(unsafe_code)]
 
 pub mod agent;
+pub mod approval;
 pub mod background_commands;
 pub mod broadcaster;
 pub mod browser_handoff;

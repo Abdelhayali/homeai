@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OpenAgentd",
+  "productName": "OpenAgentd Fork",
   "mainBinaryName": "OpenAgentdMobile",
   "version": "3.67.0",
-  "identifier": "com.openagentd.mobile",
+  "identifier": "dev.abdelhay.openagentd.forkmobile",
   "build": {
     "devUrl": "http://localhost:5173",
     "beforeBuildCommand": {

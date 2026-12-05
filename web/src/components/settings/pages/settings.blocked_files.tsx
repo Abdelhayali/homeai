@@ -25,6 +25,7 @@ import { PanelRow } from '@/components/ui/panel-row'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TEXT } from '@/components/ui/panel-tokens'
 import { SettingsPage } from '@/components/settings/SettingsPage'
+import { ForkPolicySection } from '@/components/settings/ForkPolicySection'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useSettingsDraft } from '@/components/settings/useSettingsDraft'
 import { describePattern, folderPattern } from '@/components/settings/blocked-patterns'
@@ -107,6 +108,7 @@ export function BlockedFilesSettingsPage() {
       error={error}
       description="Files and folders agents cannot read or change. OpenAgentd's own database, state and cache are always blocked."
     >
+      <ForkPolicySection />
       <PanelSection title="Blocked" actions={patterns.length > 0 ? blockFolderButton : null}>
         {patterns.length === 0 ? (
           <EmptyState

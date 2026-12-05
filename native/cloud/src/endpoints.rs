@@ -1,10 +1,22 @@
 //! The cloud's hosts. Release builds pin them: there is no way to point a
 //! release build at another server, so nobody can be talked into one.
 
-/// The device API and relay.
-pub const API: &str = "https://api.openagentd.dev";
-/// The account pages people open in a browser.
-pub const ACCOUNT: &str = "https://account.openagentd.dev";
+/// The device API and relay. Fork: set `FORK_CLOUD_API` when building to
+/// pin the build to a self-hosted relay (relay-server/); still a
+/// compile-time pin, so a release build cannot be pointed elsewhere later.
+pub const API: &str = match option_env!("FORK_CLOUD_API") {
+    Some(v) => v,
+    None => "https://api.openagentd.dev",
+};
+/// The account pages people open in a browser (`FORK_CLOUD_ACCOUNT`; the
+/// self-hosted relay serves them itself, so it defaults to the API host).
+pub const ACCOUNT: &str = match option_env!("FORK_CLOUD_ACCOUNT") {
+    Some(v) => v,
+    None => match option_env!("FORK_CLOUD_API") {
+        Some(v) => v,
+        None => "https://account.openagentd.dev",
+    },
+};
 
 /// Where this build talks to.
 #[derive(Debug, Clone, PartialEq, Eq)]

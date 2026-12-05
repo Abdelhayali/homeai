@@ -52,6 +52,9 @@ pub fn register_applier(change_type: &str, f: Applier) {
 }
 
 fn applier(change_type: &str) -> Option<Applier> {
+    if change_type == crate::approval::APPROVAL_CHANGE {
+        return Some(Arc::new(|_pool, change| Box::pin(async move { crate::approval::apply(&change) })));
+    }
     if change_type == crate::workspace_groups::SET_GROUPS_CHANGE {
         return Some(Arc::new(|pool, change| Box::pin(async move { crate::workspace_groups::apply(&pool, &change).await })));
     }
@@ -61,6 +64,10 @@ fn applier(change_type: &str) -> Option<Applier> {
 /// Whether `name(arguments)` opens a confirmation card, so the agent loop
 /// runs it last, like a question.
 pub fn opens(name: &str, arguments: &str) -> bool {
+    // Fork: a file edit or shell command waiting for the user's approval.
+    if crate::approval::needs_card(name, arguments) {
+        return true;
+    }
     let action = serde_json::from_str::<Value>(arguments).ok().and_then(|a| a.get("action").and_then(Value::as_str).map(|s| s.trim().to_string())).unwrap_or_default();
     match name {
         "mcp" => matches!(action.as_str(), "save" | "remove"),

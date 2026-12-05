@@ -249,3 +249,8 @@ desktop/src-tauri/icons/android/
 .tauri-keys/
 desktop/openagentd.key
 desktop/openagentd.key.pub
+
+# fork
+relay-server/target/
+build-*.log
+relay-state*.json

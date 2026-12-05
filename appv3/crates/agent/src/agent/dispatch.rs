@@ -154,6 +154,19 @@ impl Agent {
                         let out = crate::tools::script::NESTED.scope(runner, appv3_tools::execute(tools, &tctx, &call.function.name, &call.function.arguments)).await?;
                         Ok::<_, Suspension>((crate::tool_mask::masked(out.text), (out.parts, out.mcp_app)))
                     }
+                    // Fork: an edit or command that needs the user's approval opens its card instead.
+                    _ if mode.as_deref() != Some("plan")
+                        && crate::approval::gated(&call.function.name, &call.function.arguments)
+                        && !crate::approval::take(&call.function.name, &call.function.arguments) =>
+                    {
+                        let proposal = crate::approval::proposal(&call.function.name, &call.function.arguments);
+                        match crate::confirm::ask(&tctx, None, &call.function.name, proposal).await {
+                            Err(appv3_tools::ToolError::Suspended(s)) => Err(s),
+                            Ok(appv3_tools::ToolOutput::Text(t)) => Ok((t, (None, None))),
+                            Ok(_) => Ok(("Waiting for the user's approval.".to_string(), (None, None))),
+                            Err(e) => Ok((format!("Error: {e}"), (None, None))),
+                        }
+                    }
                     _ => {
                         let out = appv3_tools::execute(tools, &tctx, &call.function.name, &call.function.arguments).await?;
                         Ok::<_, Suspension>((crate::tool_mask::masked(out.text), (out.parts, out.mcp_app)))

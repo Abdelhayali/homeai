@@ -1,0 +1,24 @@
+[package]
+name = "openagentd-relay"
+version = "0.1.0"
+description = "Self-hosted OpenAgentd account API and relay (fork). Based on upstream's test cloud in native/cloud/tests/fake_cloud."
+license = "Apache-2.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "openagentd-relay"
+path = "src/main.rs"
+
+[dependencies]
+openagentd-cloud = { path = "../native/cloud" }
+axum = { version = "0.8", features = ["ws", "form", "query"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.6", features = ["catch-panic"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+subtle = "2.6"
+
+[workspace]

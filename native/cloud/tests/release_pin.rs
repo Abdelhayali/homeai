@@ -12,7 +12,7 @@ fn release_builds_use_the_production_hosts_whatever_the_environment() {
         .output()
         .expect("cargo runs");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "https://api.openagentd.dev https://account.openagentd.dev");
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), format!("{} {}", openagentd_cloud::endpoints::API, openagentd_cloud::endpoints::ACCOUNT));
 }
 
 #[test]

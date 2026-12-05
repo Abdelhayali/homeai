@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/denied-paths", get(get_denied).put(put_denied))
+        .route("/fork-policy", get(get_fork_policy).put(put_fork_policy))
         .route("/lsp", get(get_lsp))
         .route("/lsp/typescript/install", post(install_typescript))
         .route("/summarization", get(get_summarization).put(put_summarization))
@@ -138,6 +139,31 @@ async fn put_denied(raw: Bytes) -> ApiResult<Response> {
     write_yaml(&path, &json!({"denied_patterns": cleaned})).map_err(internal)?;
     tracing::info!("denied_paths_config_saved path={} patterns={}", path.display(), cleaned.len());
     Ok(json(json!({"denied_patterns": cleaned})))
+}
+
+// ── fork policy (approvals, folder lock) ────────────────────────────────────
+
+fn fork_policy_body(p: &appv3_core::fork_policy::ForkPolicy) -> Value {
+    json!({"approvals": p.approvals.as_str(), "folder_lock": p.folder_lock})
+}
+
+async fn get_fork_policy() -> Response {
+    json(blocking(|| fork_policy_body(&appv3_core::fork_policy::policy())).await)
+}
+
+async fn put_fork_policy(raw: Bytes) -> ApiResult<Response> {
+    use appv3_core::fork_policy::{policy, save, ApprovalMode};
+    let v = body_value(&raw)?;
+    let mut p = policy();
+    if let Some(a) = v.get("approvals") {
+        p.approvals = a.as_str().and_then(ApprovalMode::parse).ok_or_else(|| ApiError::unprocessable("approvals must be ask, partial or auto".to_string()))?;
+    }
+    if let Some(l) = v.get("folder_lock") {
+        p.folder_lock = l.as_bool().ok_or_else(|| ApiError::unprocessable("folder_lock must be true or false".to_string()))?;
+    }
+    save(&p).map_err(internal)?;
+    tracing::info!("fork_policy_saved approvals={} folder_lock={}", p.approvals.as_str(), p.folder_lock);
+    Ok(json(fork_policy_body(&p)))
 }
 
 // ── LSP (managed language servers) ──────────────────────────────────────────

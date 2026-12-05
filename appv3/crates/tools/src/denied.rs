@@ -201,6 +201,9 @@ pub struct DeniedPaths {
     /// Readable (not writable) despite a denied root; denied patterns still apply.
     pub read_only_roots: Vec<PathBuf>,
     shielded: Vec<(PathBuf, Vec<PathBuf>)>,
+    /// Fork: the roots a locked session may use (the project folder, its
+    /// worktrees, the session's artifacts, the app's own logs).
+    allowed_roots: Vec<PathBuf>,
 }
 
 impl DeniedPaths {
@@ -236,10 +239,25 @@ impl DeniedPaths {
         }
         let shielded = denied_roots.iter().map(|d| (d.clone(), allowed.iter().filter(|a| a.starts_with(d)).cloned().collect())).collect();
         let read_only_roots = vec![resolve(&builtin_skills_root())];
-        Self { workspace_root, session_id, denied_roots, denied_patterns, shell_denied_roots, read_only_roots, shielded }
+        Self { workspace_root, session_id, denied_roots, denied_patterns, shell_denied_roots, read_only_roots, shielded, allowed_roots: allowed }
+    }
+
+    /// Fork: with `folder_lock` on (fork.yaml), a path outside the project
+    /// folder (and the few roots the session needs) is refused.
+    fn outside_project(&self, resolved: &Path) -> Option<String> {
+        if !appv3_core::fork_policy::policy().folder_lock {
+            return None;
+        }
+        if self.allowed_roots.iter().any(|a| resolved.starts_with(a)) {
+            return None;
+        }
+        Some(format!("outside the project folder {} (folder lock is on: fork.yaml folder_lock)", self.workspace_root.display()))
     }
 
     fn is_denied(&self, resolved: &Path) -> Option<String> {
+        if let Some(why) = self.outside_project(resolved) {
+            return Some(why);
+        }
         for (denied, shields) in &self.shielded {
             if shields.iter().any(|s| resolved.starts_with(s)) {
                 continue;

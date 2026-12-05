@@ -6,6 +6,7 @@ pub mod auth;
 pub mod credentials;
 pub mod env;
 pub mod error;
+pub mod fork_policy;
 pub mod home;
 pub mod machine;
 pub mod mimetypes;
