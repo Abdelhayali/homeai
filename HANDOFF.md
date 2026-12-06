@@ -74,6 +74,7 @@ Run everything through `fork-build.bat`, and call it with a full path: `cmd //c 
 
 Build scripts (gitignored, in the repo root):
 - **`build-desktop.bat`:** builds `agentd`, copies it to `desktop/sidecar-bundle/bin`, then builds the MSI. Bump `version` in `desktop/src-tauri/tauri.conf.json` for every new MSI, or Windows won't upgrade.
+- **Android release shrinking is off:** in the generated `mobile/src-tauri/gen/android/app/build.gradle.kts` (not committed), the release build type has `isMinifyEnabled = false` and `optimization { enable = false }`, because R8 made the app crash when Scan QR code opened the camera. Do this again after every `android init`.
 - **`build-apk.bat`:** builds the aarch64 APK with `--config fork-windows-build.json`. Sign it by hand with `zipalign` and `apksigner.bat` (build-tools 36.0.0) and `%USERPROFILE%\.android\debug.keystore`.
   - After `android init`, patch `gen/android/buildSrc/.../BuildTask.kt` to `listOf("x", "@tauri-apps/cli@2", ...)`.
 - **Relay:** `cargo build --release` in `relay-server`.
