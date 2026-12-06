@@ -39,12 +39,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 
+import { useAccountComputers } from '@/components/phone/AccountComputers'
 import { AppBackendPanel, type AppBackendPanelControl, type AppBackendPrefill } from '@/components/AppBackendPanel'
-import { ServerRowsSkeleton } from '@/components/computers/ComputersList'
-import { AccountComputerRows, useAccountComputers } from '@/components/phone/AccountComputers'
-import { AccountSection } from '@/components/phone/AccountSection'
 import { AccountSheet } from '@/components/phone/AccountSheet'
-import { ConnectionDiagnosticsRow } from '@/components/phone/ConnectionDiagnostics'
 import { PullToRefresh } from '@/components/phone/PullToRefresh'
 import { QrScanOverlay } from '@/components/phone/QrScanOverlay'
 import { useScanAnyCode } from '@/components/phone/useScanAnyCode'
@@ -57,7 +54,6 @@ import { useAppStatusWithNames } from '@/lib/account-computers'
 import { thisDeviceName } from '@/lib/device-words'
 import { Callout } from '@/components/ui/callout'
 import { cancelQrScan, canScanQr } from '@/lib/qr-scan'
-import { isPhoneCloudShell } from '@/api/phone-cloud'
 import { usePhoneCloudStatus } from '@/queries/phone-cloud'
 import { useLargeTitleCollapse } from '@/components/Sidebar/useLargeTitleCollapse'
 import { takeServersPrefill, useServersScreenStore } from '@/stores/useServersScreenStore'
@@ -95,7 +91,7 @@ export function ServersScreen({ active, onOpenSessions }: {
   const [addError, setAddError] = useState<string | null>(null)
   // "Can't add devices", with who can (named once the list is in).
   const cantAdd = useCantAddMessage()
-  const { computers, devices, connected, app, route, refresh: refreshComputers } = useAccountComputers(active)
+  const { connected, refresh: refreshComputers } = useAccountComputers(active)
   // A connect link's address and key, kept while the screen is up.
   const pending = useServersScreenStore((state) => state.prefill)
   const [prefill, setPrefill] = useState<AppBackendPrefill | null>(null)
@@ -126,8 +122,9 @@ export function ServersScreen({ active, onOpenSessions }: {
   const appStatus = useAppStatusWithNames()
   const [otherWays, setOtherWays] = useState(false)
   const supported = !(accountStatus?.state === 'guest' && !accountStatus.supported)
-  const welcome = isPhoneCloudShell() && supported && !otherWays && !pendingAdd && !prefill && appStatus !== null
-    && appStatus.servers.length === 0 && accountState !== undefined && ON_THE_WAY.has(accountState)
+  // Fork: no account sign-in; the phone connects by scanning the PC's QR code.
+  void supported; void otherWays; void appStatus; void ON_THE_WAY
+  const welcome = false as boolean
   // Joined from the first screen: one line says where the computers are.
   const [allSet, setAllSet] = useState(false)
   const wasWelcome = useRef(false)
@@ -218,16 +215,12 @@ export function ServersScreen({ active, onOpenSessions }: {
             active={active}
             prefill={prefill}
             untitled
-            accountRows={connected
-              ? <AccountComputerRows computers={computers} loaded={devices !== undefined} app={app} route={route} onOpenSessions={onOpenSessions} onRenamed={refreshComputers} />
-              // The account's state not known yet: its computers' place is held.
-              : accountState === undefined && isPhoneCloudShell() ? <ServerRowsSkeleton label="Loading your account's computers" /> : null}
+            accountRows={null}
             onOpenInUse={onOpenSessions}
             controlRef={panel}
             onScanQr={scan}
           />
-          <AccountSection active={active} devices={devices} onOpen={() => setAccountOpen(true)} />
-          {connected && isPhoneCloudShell() && <ConnectionDiagnosticsRow />}
+
         </div>
       </PullToRefresh>
       <AccountSheet open={accountOpen} onClose={closeAccount} note={pendingAdd ? ADD_AFTER_SIGN_IN : null} />

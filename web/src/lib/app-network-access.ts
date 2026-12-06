@@ -15,6 +15,8 @@ export interface NetworkAccessStatus {
   listening: boolean
   error: string | null
   lan_urls: string[]
+  /** Fork: the Cloudflare tunnel address (works from anywhere), once it is up. */
+  public_url?: string | null
   has_key: boolean
   sidecar_running: boolean
 }

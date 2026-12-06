@@ -286,7 +286,13 @@ export function AppBackendPanel({ active, prefill = null, showNetworkAccess = fa
           setServerHealth((prev) => ({ ...prev, [normalized]: online ? 'online' : 'offline' }))
         })
       }
-      if (prefill) void testConnection(prefill.baseUrl, prefill.accessKey)
+      // Fork: a scanned code connects straight away (no Connect tap).
+      if (prefill) {
+        void runAction('connect', async (commit) => {
+          if (!await testStep(prefill.baseUrl, prefill.accessKey)) return
+          if (await connectStep(normalizeServerBaseUrl(prefill.baseUrl), 'My computer', prefill.accessKey, setFormError, commit)) closeFormNow()
+        })
+      }
     })
     return () => { cancelled = true }
   }, [active, prefill])
@@ -362,7 +368,11 @@ export function AppBackendPanel({ active, prefill = null, showNetworkAccess = fa
       }
       const url = await pickReachableUrl(link.urls)
       fillForm({ kind: 'add' }, url, hostnameOf(url), link.key, { scanned: true })
-      void testConnection(url, link.key)
+      // Fork: connect straight away.
+      void runAction('connect', async (commit) => {
+        if (!await testStep(url, link.key)) return
+        if (await connectStep(normalizeServerBaseUrl(url), 'My computer', link.key, setFormError, commit)) closeFormNow()
+      })
     }
   }
 
@@ -428,11 +438,6 @@ export function AppBackendPanel({ active, prefill = null, showNetworkAccess = fa
       setFormError(err instanceof Error ? err.message : String(err))
       return false
     }
-  }
-
-  /** The test as an action of its own (a scanned or linked computer); the form's Connect and Save run it inside theirs. */
-  async function testConnection(rawBaseUrl: string = baseUrl, rawAccessKey: string = accessKey): Promise<boolean> {
-    return (await runAction('test', () => testStep(rawBaseUrl, rawAccessKey))) ?? false
   }
 
   async function connectBundled() {

@@ -35,7 +35,8 @@ fn default_port() -> u16 {
 
 impl Default for NetworkAccessConfig {
     fn default() -> Self {
-        Self { enabled: false, port: DEFAULT_PORT }
+        // Fork: on from the first launch, so the phone QR code is ready.
+        Self { enabled: true, port: DEFAULT_PORT }
     }
 }
 
@@ -68,6 +69,8 @@ pub struct NetworkAccessStatus {
     pub lan_urls: Vec<String>,
     pub has_key: bool,
     pub sidecar_running: bool,
+    /// Fork: the Cloudflare tunnel's https address, once it is up.
+    pub public_url: Option<String>,
 }
 
 // ── Config file ─────────────────────────────────────────────────────────────
@@ -249,6 +252,7 @@ fn combine(cfg: NetworkAccessConfig, backend: Option<BackendStatus>, error: Opti
         lan_urls: lan_urls(port.and_then(|_| primary_lan_ip()), port),
         has_key,
         sidecar_running,
+        public_url: port.and_then(|_| crate::tunnel::public_url()),
     }
 }
 
@@ -279,6 +283,10 @@ pub async fn set(app: &AppHandle, enabled: bool, port: u16) -> Result<NetworkAcc
     let b = backend_call(&base, &token, Some(body)).await?;
     let cfg = config_after_apply(enabled, port, b.listening);
     save_config(app, &cfg)?;
+    match b.port.filter(|_| b.listening && enabled) {
+        Some(p) => crate::tunnel::ensure(app, p),
+        None => crate::tunnel::stop(app),
+    }
     log::info!(
         "network_access_set enabled={} requested_port={} port={:?} listening={}",
         enabled,
@@ -306,6 +314,9 @@ pub async fn set_key(app: &AppHandle, key: Option<String>) -> Result<NetworkAcce
         if let Some((base, token)) = sidecar(app).await {
             let body = serde_json::json!({"enabled": true, "port": cfg.port, "access_key": key});
             let b = backend_call(&base, &token, Some(body)).await?;
+            if let Some(p) = b.port.filter(|_| b.listening) {
+                crate::tunnel::ensure(app, p);
+            }
             return Ok(combine(cfg, Some(b), None, true));
         }
     }
@@ -333,13 +344,18 @@ pub fn reapply(app: &AppHandle) {
         };
         let body = serde_json::json!({"enabled": true, "port": cfg.port, "access_key": key});
         match backend_call(&base, &token, Some(body)).await {
-            Ok(b) => log::info!(
+            Ok(b) => {
+                if let Some(p) = b.port.filter(|_| b.listening) {
+                    crate::tunnel::ensure(&app, p);
+                }
+                log::info!(
                 "network_access_reapplied requested_port={} port={:?} listening={} error={:?}",
                 cfg.port,
                 b.port,
                 b.listening,
                 b.error
-            ),
+            )
+            }
             Err(e) => log::warn!("network_access_reapply_failed error={e}"),
         }
     });
@@ -350,10 +366,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn config_defaults_to_off_on_4082() {
+    fn config_defaults_to_on_on_4082() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("network-access.json");
-        assert_eq!(load_config_from(&path), NetworkAccessConfig { enabled: false, port: 4082 });
+        assert_eq!(load_config_from(&path), NetworkAccessConfig { enabled: true, port: 4082 });
         std::fs::write(&path, b"{not json").unwrap();
         assert_eq!(load_config_from(&path), NetworkAccessConfig::default());
         std::fs::write(&path, br#"{"enabled": true}"#).unwrap();

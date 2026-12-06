@@ -17,6 +17,7 @@ mod pet;
 mod watchdog;
 mod remote_update;
 mod network_access;
+mod tunnel;
 mod preview_relay;
 mod browser_cookies;
 mod browser_view;
@@ -921,6 +922,7 @@ fn main() {
                 show_target_window(app);
             }
             RunEvent::ExitRequested { .. } => {
+                crate::tunnel::stop(app);
                 let state: tauri::State<'_, AppState> = app.state();
                 // If we are already tearing down via an explicit quit/restart/
                 // update path, the sidecar has been shut down inline and state

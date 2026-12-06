@@ -19,13 +19,11 @@ import { ChevronRight } from 'lucide-react'
 
 import { isPhoneCloudShell } from '@/api/phone-cloud'
 import { AppBackendPanel } from '@/components/AppBackendPanel'
-import { DirectSessionsRow } from '@/components/DirectSessionsCard'
 import { closeSettings, useAccountRows } from '@/components/DesktopAccountRows'
 import { NetworkAccessCard } from '@/components/NetworkAccessCard'
 import { AccountSheet } from '@/components/phone/AccountSheet'
 import { SettingsPage } from '@/components/settings/SettingsPage'
 import { DEVICES_PAGE, FEATURE_NAME } from '@/components/settings/pages/remote-copy'
-import { RemoteControlSection } from '@/components/settings/pages/settings.remote'
 import { Button } from '@/components/ui/button'
 import { PanelRow } from '@/components/ui/panel-row'
 import { PanelSection } from '@/components/ui/panel-section'
@@ -34,7 +32,7 @@ import { usePhoneCloudStatus } from '@/queries/phone-cloud'
 import { useHealthQuery } from '@/queries/useHealthQuery'
 
 /** The phone: one row to the account sheet the Computers screen opens. */
-function PhoneRemoteControlRow() {
+export function PhoneRemoteControlRow() {
   const status = usePhoneCloudStatus().data
   const [open, setOpen] = useState(false)
   // A build that cannot keep account keys and gives no reason shows no account at all.
@@ -64,15 +62,15 @@ export function SwitchComputerSettingsPage() {
   const capabilities = useHealthQuery().data?.capabilities
   // The account is this computer's own: shown where the server has it.
   const serverAccount = !phone && (capabilities?.includes('api.cloud') ?? false)
+  void serverAccount
   return (
     <SettingsPage
       title={DEVICES_PAGE}
       description="Which computer this app uses, and which devices can reach it."
     >
+      {/* Fork: one way to connect a phone, the QR code (tunnel address + key). */}
+      {desktop && <NetworkAccessCard />}
       <AppBackendPanel active accountRows={accountRows} />
-      {phone && <PhoneRemoteControlRow />}
-      {serverAccount && <RemoteControlSection />}
-      {desktop && <NetworkAccessCard extraRows={<DirectSessionsRow />} />}
     </SettingsPage>
   )
 }

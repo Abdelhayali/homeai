@@ -423,8 +423,40 @@ fn cost_of(v: &Value) -> ModelCost {
 }
 
 /// The raw registry entry for a model.
+/// Fork: context sizes read live from a local server's `/models` (the
+/// running model's real window), by `provider:model` id. They win over the
+/// registry files, so a model reloaded with another window shows it at once.
+static LEARNED_CONTEXT: RwLock<Option<std::collections::HashMap<String, i64>>> = RwLock::new(None);
+
+pub fn learn_context(model_id: &str, context: i64) {
+    if context <= 0 {
+        return;
+    }
+    let mut g = LEARNED_CONTEXT.write().unwrap_or_else(|e| e.into_inner());
+    g.get_or_insert_with(Default::default).insert(model_id.to_lowercase(), context);
+}
+
+fn learned_context(id: &str) -> Option<i64> {
+    LEARNED_CONTEXT.read().unwrap_or_else(|e| e.into_inner()).as_ref()?.get(id).copied()
+}
+
 pub fn get_model_entry(model_id: Option<&str>) -> Option<Value> {
     let id = model_id.filter(|s| !s.is_empty())?.to_lowercase();
+    if let Some(ctx) = learned_context(&id) {
+        let mut v = get_model_entry_registry(&id).unwrap_or_else(|| json!({}));
+        if let Some(o) = v.as_object_mut() {
+            let limits = o.entry("limits").or_insert_with(|| json!({}));
+            if let Some(l) = limits.as_object_mut() {
+                l.insert("context_length".into(), ctx.into());
+            }
+        }
+        return Some(v);
+    }
+    get_model_entry_registry(&id)
+}
+
+fn get_model_entry_registry(id: &str) -> Option<Value> {
+    let id = id.to_string();
     let reg = load_model_registry();
     if let Some(v) = reg.get(&id) {
         return Some(v.clone());

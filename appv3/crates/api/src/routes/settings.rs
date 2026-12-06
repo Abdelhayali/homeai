@@ -148,6 +148,8 @@ fn fork_policy_body(p: &appv3_core::fork_policy::ForkPolicy) -> Value {
     json!({
         "approvals": p.approvals.as_str(),
         "folder_lock": p.folder_lock,
+        "web_access": p.web_access,
+        "auto_approve": p.auto_approve,
         "relay_url": openagentd_cloud::endpoints::relay_override(),
         "relay_default": openagentd_cloud::endpoints::API,
     })
@@ -163,6 +165,12 @@ async fn put_fork_policy(raw: Bytes) -> ApiResult<Response> {
     let mut p = policy();
     if let Some(a) = v.get("approvals") {
         p.approvals = a.as_str().and_then(ApprovalMode::parse).ok_or_else(|| ApiError::unprocessable("approvals must be ask, partial or auto".to_string()))?;
+    }
+    if let Some(w) = v.get("web_access") {
+        p.web_access = w.as_bool().ok_or_else(|| ApiError::unprocessable("web_access must be true or false".to_string()))?;
+    }
+    if let Some(a) = v.get("auto_approve") {
+        p.auto_approve = a.as_bool().ok_or_else(|| ApiError::unprocessable("auto_approve must be true or false".to_string()))?;
     }
     if let Some(l) = v.get("folder_lock") {
         p.folder_lock = l.as_bool().ok_or_else(|| ApiError::unprocessable("folder_lock must be true or false".to_string()))?;

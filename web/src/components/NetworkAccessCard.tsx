@@ -28,6 +28,11 @@ import {
 } from '@/lib/app-network-access'
 import { buildConnectLink } from '@/lib/connect-link'
 
+/** Fork: the tunnel address first (works anywhere), then the local ones. */
+function connectUrls(status: NetworkAccessStatus | null | undefined): string[] {
+  return [...(status?.public_url ? [status.public_url] : []), ...(status?.lan_urls ?? [])]
+}
+
 function message(err: unknown): string {
   if (err instanceof Error) return err.message
   return typeof err === 'string' ? err : 'Network access failed.'
@@ -114,6 +119,26 @@ export function NetworkAccessCard({ extraRows }: {
     return () => { cancelled = true }
   }, [])
 
+  // Fork: the tunnel address comes a few seconds after the listener; poll
+  // until it is there, then show the QR code without a click.
+  const publicUrl = status?.public_url ?? null
+  useEffect(() => {
+    if (!status?.listening || publicUrl) return
+    const t = setInterval(() => {
+      void getNetworkAccessStatus().then(setStatus).catch(() => {})
+    }, 3000)
+    return () => clearInterval(t)
+  }, [status?.listening, publicUrl])
+  useEffect(() => {
+    if (!publicUrl) return
+    let cancelled = false
+    void getNetworkAccessKey().then((value) => {
+      if (!cancelled && value) setQrLink(buildConnectLink({ urls: connectUrls(status), key: value }))
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicUrl])
+
   /** Runs a change; resolves true when it succeeded (no error came back). */
   async function run(action: () => Promise<NetworkAccessStatus>): Promise<boolean> {
     setPending(true)
@@ -178,7 +203,7 @@ export function NetworkAccessCard({ extraRows }: {
       setQrLink(null)
       return
     }
-    const urls = status?.lan_urls ?? []
+    const urls = connectUrls(status)
     if (!urls.length) return
     const value = await loadKey()
     if (value) setQrLink(buildConnectLink({ urls, key: value }))
@@ -262,8 +287,8 @@ export function NetworkAccessCard({ extraRows }: {
               stack
             >
               <div className="space-y-2">
-                {status?.lan_urls.length ? (
-                  status.lan_urls.map((url) => (
+                {connectUrls(status).length ? (
+                  connectUrls(status).map((url) => (
                     <div key={url} className="flex items-center gap-2">
                       <code className={CODE_BOX}>{url}</code>
                       <Button type="button" variant="subtle" size="sm" onClick={() => void copy(url)} aria-label={`Copy ${url}`}>
@@ -281,7 +306,7 @@ export function NetworkAccessCard({ extraRows }: {
                   variant="default"
                   size="sm"
                   onClick={() => void toggleQr()}
-                  disabled={pending || !status?.lan_urls.length}
+                  disabled={pending || !connectUrls(status).length}
                 >
                   {qrLink ? 'Hide QR' : 'Show QR'}
                 </Button>

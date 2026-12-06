@@ -285,6 +285,15 @@ impl Agent {
         for t in &opts.injected_tools {
             run_tools.add(t.clone());
         }
+        // Fork: `web_access` in fork.yaml gives every agent web search and
+        // fetch (on), or takes them away (off).
+        if appv3_core::fork_policy::policy().web_access {
+            run_tools.add(std::sync::Arc::new(appv3_tools::web::WebSearchTool));
+            run_tools.add(std::sync::Arc::new(appv3_tools::web::WebFetchTool));
+        } else {
+            run_tools.remove("web_search");
+            run_tools.remove("web_fetch");
+        }
         let messages: Vec<ChatMessage> = history.into_iter().filter(|m| !matches!(m, ChatMessage::System { .. })).collect();
         let ctx = RunContext { session_id: opts.session_id.clone(), run_id: uuid::Uuid::now_v7().to_string(), agent_name: self.name.clone(), workspace: opts.workspace.clone() };
         let mut state = AgentState::new(messages, self.system_prompt.clone());

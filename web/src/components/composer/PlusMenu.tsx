@@ -22,6 +22,7 @@ import { useMcpServersQuery } from '@/queries/useMcpQuery'
 import { cn } from '@/lib/utils'
 import { useUIStore } from '@/stores/useUIStore'
 import { useMcpAttention } from './useMcpAttention'
+import { ForkQuickToggles } from './ForkQuickToggles'
 
 // The server list shows only once "+" is open: it loads while the app is idle
 // after it starts, or on first open.
@@ -241,6 +242,7 @@ function PlusMenuItems({
           <span className={hint}>/btw</span>
         </button>
       )}
+      <ForkQuickToggles touch={touch} />
       {showConnectors && <div className={MENU_SEPARATOR_CLASS} role="separator" />}
       {!showConnectors ? null : touch ? (
         <button type="button" className={row} onClick={() => setPage('tools')}>
