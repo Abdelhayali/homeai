@@ -34,6 +34,7 @@
     "allow-cloud-status",
     "allow-fork-relay-get",
     "allow-fork-relay-set",
+    "allow-fork-listen",
     "allow-cloud-sign-in",
     "allow-cloud-pick-number",
     "allow-cloud-recover",

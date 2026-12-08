@@ -271,7 +271,9 @@ pub async fn fork_learn_local_context_loop() {
         let base = resolve(&HashMap::new(), "LOCALAI_BASE_URL", "", false);
         if !base.is_empty() {
             if let Ok(v) = get_json(&format!("{}/models", base.trim_end_matches('/')), &[]).await {
-                for m in v.get("data").and_then(|d| d.as_array()).into_iter().flatten() {
+                let models: Vec<&serde_json::Value> = v.get("data").and_then(|d| d.as_array()).into_iter().flatten().collect();
+                let single = models.len() == 1;
+                for m in models {
                     let Some(id) = m.get("id").and_then(|x| x.as_str()) else { continue };
                     let ctx = [m.get("context_length"), m.get("max_model_len"), m.pointer("/meta/n_ctx"), m.pointer("/limit/context")]
                         .into_iter()
@@ -279,6 +281,9 @@ pub async fn fork_learn_local_context_loop() {
                         .find_map(|x| x.as_i64().filter(|n| *n > 0));
                     if let Some(ctx) = ctx {
                         appv3_providers::registry::learn_context(&format!("local:{id}"), ctx);
+                        if single {
+                            appv3_providers::registry::learn_context("local:*", ctx);
+                        }
                     }
                 }
             }

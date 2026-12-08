@@ -16,6 +16,7 @@ pub mod lsp;
 pub mod multimodal;
 pub mod patch;
 pub mod read;
+pub mod send_file;
 pub mod shell;
 mod shell_env;
 pub mod shell_snapshot;

@@ -233,6 +233,8 @@ export interface ContentBlock {
    * Absent on live blocks until the post-turn reconcile adopts the rows.
    */
   usage?: { outputTokens: number; costUsd: number; inputTokens?: number; cachedTokens?: number }
+  /** Fork: generation and prefill speed of the model call (tokens/s). */
+  speed?: { genTps?: number; prefillTps?: number }
   /** Variant-specific metadata. ``user`` inbox blocks carry ``from_agent``;
    *  ``compaction`` blocks carry ``state: 'compacting' | 'compacted'`` and
    *  optional ``error: true``. Keeping this generic avoids one typed field

@@ -811,6 +811,28 @@ pub async fn stream_and_assemble(a: StreamArgs<'_>) -> Result<(AssistantMessage,
     if !items.is_empty() {
         extra.get_or_insert_with(Map::new).insert("reasoning_items".into(), Value::Array(items.iter().map(|i| serde_json::to_value(i).unwrap_or(Value::Null)).collect()));
     }
+    // Fork: time to first token and generation time, for the reply's
+    // prefill and generation speed in the chat.
+    if let (Some((requested, first)), Some(last)) = (first_output, last_output) {
+        let e = extra.get_or_insert_with(Map::new);
+        e.insert("ttft_ms".into(), json!((first - requested).as_millis() as u64));
+        e.insert("generation_ms".into(), json!((last - first).as_millis() as u64));
+        if let Some(u) = &last_usage {
+            let gen_s = (last - first).as_secs_f64();
+            let ttft_s = (first - requested).as_secs_f64();
+            let fresh = u.prompt_tokens.saturating_sub(u.cached_tokens.unwrap_or(0));
+            let mut sp = Map::new();
+            if gen_s > 0.05 && u.completion_tokens > 1 {
+                sp.insert("gen_tps".into(), json!((u.completion_tokens as f64 / gen_s * 10.0).round() / 10.0));
+            }
+            if ttft_s > 0.01 && fresh > 0 {
+                sp.insert("prefill_tps".into(), json!((fresh as f64 / ttft_s).round()));
+            }
+            if !sp.is_empty() {
+                e.insert("speed".into(), Value::Object(sp));
+            }
+        }
+    }
     let meta = appv3_providers::MessageMeta { extra, ..Default::default() };
     let msg = AssistantMessage {
         content: if full.is_empty() { None } else { Some(full) },

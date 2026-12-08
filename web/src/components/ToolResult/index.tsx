@@ -21,6 +21,7 @@ import { GenericResult } from './GenericResult'
 import { LspDiagnosticsView, parseLspDiagnostics } from './LspDiagnostics'
 import { LspNavigationResult } from './LspNavigationResult'
 import { ScheduleTaskListResult } from './ScheduleTaskListResult'
+import { SendFileResult } from './SendFileResult'
 import { ShellResult } from './ShellResult'
 import { TeamToolResult } from './TeamToolResult'
 import { TodoListResult } from './TodoListResult'
@@ -30,6 +31,9 @@ function ToolResultInner({ toolName: rawName, operation, result, headerAction, o
   const toolName = canonicalToolName(rawName)
   if (toolName === 'lsp') {
     return <LspNavigationResult operation={operation} result={result} />
+  }
+  if (toolName === 'send_file') {
+    return <SendFileResult result={result} />
   }
   if (toolName === 'web_search') {
     return <WebSearchResult result={result} />

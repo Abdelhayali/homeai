@@ -294,6 +294,8 @@ impl Agent {
             run_tools.remove("web_search");
             run_tools.remove("web_fetch");
         }
+        // Fork: every agent can hand the user a file (download card in the chat).
+        run_tools.add(std::sync::Arc::new(appv3_tools::send_file::SendFileTool));
         let messages: Vec<ChatMessage> = history.into_iter().filter(|m| !matches!(m, ChatMessage::System { .. })).collect();
         let ctx = RunContext { session_id: opts.session_id.clone(), run_id: uuid::Uuid::now_v7().to_string(), agent_name: self.name.clone(), workspace: opts.workspace.clone() };
         let mut state = AgentState::new(messages, self.system_prompt.clone());

@@ -115,8 +115,13 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
         break
       }
     }
+    let speed: { genTps?: number; prefillTps?: number } | undefined
+    for (let i = turnBlocks.length - 1; i >= 0; i--) {
+      if (turnBlocks[i].speed) { speed = turnBlocks[i].speed; break }
+    }
     const model = turnModel(turnBlocks)
     return {
+      speed,
       account: turnAccount(turnBlocks),
       textContent,
       timestamp: lastBlock?.timestamp,
@@ -129,7 +134,7 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
       costUsd: Math.round(costUsd * 1e8) / 1e8,
     }
   }, [turnBlocks])
-  const { textContent, timestamp, responseDurationMs, model, thinkingLevel, account, outputTokens, inputTokens, cachedTokens, costUsd } = footerData
+  const { textContent, timestamp, responseDurationMs, model, thinkingLevel, account, outputTokens, inputTokens, cachedTokens, costUsd, speed } = footerData
 
   const handleCopy = useCallback(() => copy(textContent), [copy, textContent])
 
@@ -156,6 +161,13 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
   // model are on the prompt's row, and in the details below.
   if (account) parts.push(<span key="account" data-turn-account className="min-w-0 max-w-[10rem] truncate">{account}</span>)
   if (responseDurationMs !== undefined) parts.push(<span key="dur" className="shrink-0">{formatMetaDuration(responseDurationMs)}</span>)
+  if (speed?.genTps) {
+    parts.push(
+      <span key="speed" className="shrink-0" data-fork-speed="" title="Generation speed · prompt (prefill) speed">
+        {Math.round(speed.genTps)} tok/s{speed.prefillTps ? ` · prefill ${formatInt(Math.round(speed.prefillTps))} tok/s` : ''}
+      </span>,
+    )
+  }
   if (hasUsage) {
     parts.push(
       <span key="cost" className="shrink-0">{costUsd > 0 ? formatSpend(costUsd) : `${formatCompact(outputTokens)} tok`}</span>,

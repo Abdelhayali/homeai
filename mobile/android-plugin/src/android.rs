@@ -132,6 +132,23 @@ impl<R: Runtime> AndroidShell<R> {
             .map_err(|e| format!("Share file: {e}"))
     }
 
+    /// Fork: speech to text with the system recognizer. Blocks until the
+    /// voice dialog closes; call it off the async runtime.
+    pub fn listen(&self, lang: Option<&str>) -> Result<String, String> {
+        #[derive(serde::Serialize)]
+        struct ListenPayload<'a> {
+            lang: Option<&'a str>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Heard {
+            text: String,
+        }
+        self.0
+            .run_mobile_plugin::<Heard>("listen", ListenPayload { lang })
+            .map(|h| h.text)
+            .map_err(|e| format!("Listen: {e}"))
+    }
+
     /// Save the home-screen widget snapshot and redraw every placed widget.
     /// Blocks on the JNI call; call it off the async runtime.
     pub fn update_widgets(&self, snapshot: &str) -> Result<(), String> {

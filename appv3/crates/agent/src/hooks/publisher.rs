@@ -124,6 +124,9 @@ impl StreamPublisherHook {
             shown_model(state, t.current_model.clone())
         };
         let mut metadata = json!({"agent": self.agent});
+        if let Some(sp) = usage.get("speed") {
+            metadata["speed"] = sp.clone();
+        }
         if let Some(m) = display_model.filter(|m| !m.is_empty()) {
             metadata["model"] = json!(m);
         }
@@ -171,7 +174,11 @@ impl Hook for StreamPublisherHook {
             resp.meta.extra.get_or_insert_with(Default::default).insert("thinking_duration_ms".into(), json!(ms));
         }
         let usage = resp.meta.extra.as_ref().and_then(|e| e.get("usage")).filter(|u| u.is_object()).cloned();
-        if let Some(u) = usage {
+        if let Some(mut u) = usage {
+            // Fork: the reply's speed rides along to the live chat footer.
+            if let Some(sp) = resp.meta.extra.as_ref().and_then(|e| e.get("speed")).cloned() {
+                u["speed"] = sp;
+            }
             self.publish_usage(&u, state);
         }
     }

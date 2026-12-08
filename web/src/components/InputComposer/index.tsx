@@ -2,6 +2,7 @@
 // Not compiled: the React Compiler skipped InputComposer (a ref read in
 // render) before its split; compiling it is a change of its own to verify.
 'use no memo'
+import { ForkMicButton } from '@/components/composer/ForkVoice'
 import { useRef, useState, useCallback, useImperativeHandle, forwardRef, useEffect, type ReactNode } from 'react'
 import { Paperclip } from 'lucide-react'
 import { FilePreviewStrip } from '../FilePreviewStrip'
@@ -773,6 +774,7 @@ export const InputComposer = forwardRef<InputComposerHandle, InputComposerProps>
         {isPhone && deckEnd}
         <div className="min-w-0 flex-1" />
         {!isPhone && deckEnd}
+        <ForkMicButton disabled={disabled} onText={(t) => setValue((v) => (v.trim() ? `${v.trimEnd()} ${t}` : t))} />
         <SendButton
           hasMessage={hasMessage}
           isStreaming={isStreaming}

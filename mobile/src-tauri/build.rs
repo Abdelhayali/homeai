@@ -19,6 +19,7 @@ fn main() {
                 "preview_relay_close",
                 "widget_update_snapshot",
                 "app_move_to_background",
+                "fork_listen",
                 "set_app_theme",
                 "cloud_status",
                 "fork_relay_get",

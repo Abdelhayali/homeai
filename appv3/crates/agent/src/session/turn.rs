@@ -429,6 +429,9 @@ impl AgentSession {
             if let Some(t) = build_title_generation_hook(provider_for_hooks.clone(), self.pool.clone(), credential.as_deref()) {
                 hooks.push(Arc::new(t));
             }
+            if let Some(m) = crate::hooks::fork_memory::build(provider_for_hooks.clone(), &workspace) {
+                hooks.push(Arc::new(m));
+            }
         } else {
             hooks.push(Arc::new(crate::delegation::stall::StallHook::new(&sid, self.pool.clone())));
         }

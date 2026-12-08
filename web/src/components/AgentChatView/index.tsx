@@ -26,6 +26,8 @@ import { NewSessionScreen } from '../NewSession/NewSessionScreen'
 import { ModelSetupCard } from '../NewSession/ModelSetupCard'
 import { startNewSession } from '@/lib/new-session'
 import { Sidebar } from '../Sidebar'
+import { useForkReadAloud } from '../composer/ForkVoice'
+import { ForkComputerDialogHost } from '../composer/ForkComputerDialog'
 import { useHealthQuery } from '@/queries'
 import { isChatWorkspacePath, useChatWorkspace, useCheckoutLabel, useWorkspaceHasGit } from '@/queries/useChatWorkspace'
 import { useAgentStore } from '@/stores/useAgentStore'
@@ -164,6 +166,8 @@ export function AgentChatView({ sessionId, workspace = null, sessionLoading = fa
     leadCachedPercent,
     sessionCostUsd,
   } = storeState
+  // Fork: read the reply aloud when it finishes (+ menu → Voice).
+  useForkReadAloud(isAgentWorking)
 
 
   // Utility modal state lives in useUIStore so only one can be open at a time.
@@ -627,6 +631,7 @@ export function AgentChatView({ sessionId, workspace = null, sessionLoading = fa
             onDismiss={dismissSetupRequired}
           />
         )}
+        <ForkComputerDialogHost />
         {sessionId && workspace && folderMissing && (
           <MissingFolderBanner workspace={workspace} onOpenFolder={handleOpenWorkspaceDialog} />
         )}

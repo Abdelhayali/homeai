@@ -16,6 +16,7 @@ export interface ForkPolicy {
   approvals: Mode
   folder_lock: boolean
   web_access?: boolean
+  memory_update?: boolean
   auto_approve?: boolean
   relay_url?: string | null
   relay_default?: string

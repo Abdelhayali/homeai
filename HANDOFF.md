@@ -48,6 +48,18 @@ A private fork of [lthoangg/openagentd](https://github.com/lthoangg/openagentd) 
 4. **Known small issue:** port 4181 ("direct" LAN connections) clashes with the original app when both run (`cloud_direct_bind_failed`). Relay connections still work.
 5. **Optional:** a fixed relay address with a named Cloudflare tunnel (steps in `FORK.md`). The user needs a Cloudflare account and a domain.
 
+## 3.67.3 features (2026-12-08)
+
+| feature | where |
+|---|---|
+| `send_file` tool: the agent sends a file; the chat shows a card with picture preview, Open and Download (phone: share sheet). Files outside the work folder are copied to `<folder>/.sent/`. | `appv3/crates/tools/src/send_file.rs`, added in `agent/src/agent.rs`; UI `web/src/components/ToolResult/SendFileResult.tsx`, shown inline from `ToolCall/index.tsx` |
+| Reply speed: generation tok/s and prefill tok/s under each reply (live and from history) | `agent/src/streaming.rs` (`extra.ttft_ms`, `generation_ms`, `speed`), `hooks/publisher.rs` (usage event `metadata.speed`), `web/src/utils/messages.ts`, `stores/useAgentStore/sse-usage.ts`, `AssistantTurnFooter.tsx` |
+| Context size follows the loaded model: a local server with one model sets `local:*`; the registry query refetches every 30 s | `providers/src/registry.rs` (`learned_context`), `api/src/providers.rs`, `web/src/queries/useAgentSettingsQueries.ts` |
+| Voice: mic button next to Send (Android: system voice dialog via `fork_listen`; desktop: browser recognition or record → `/api/fork/transcribe` → `FORK_STT_URL`, default `http://127.0.0.1:8090/v1`, OpenAI `audio/transcriptions`, e.g. whisper.cpp server — **not installed yet**); read replies aloud; language Auto / Arabic / English | `web/src/lib/fork-voice.ts`, `web/src/components/composer/ForkVoice.tsx`, `mobile/android-plugin/android/src/main/java/ShellPlugin.kt` (`listen`), `mobile/android-plugin/src/android.rs`, `mobile/src-tauri/src/lib.rs` + `build.rs`; permissions-policy `microphone=(self)` in `api/src/middleware.rs` |
+| Work folder row in the + menu (opens the folder picker; a chat keeps its folder, so a new folder starts a new chat) | `web/src/components/composer/ForkQuickToggles.tsx` |
+| Memory updates itself after every reply: `user.md` (about the user) and `projects/<folder>.md` (how the project runs). Switch: `memory_update` in `fork.yaml` and the + menu | `agent/src/hooks/fork_memory.rs`, wired in `agent/src/session/turn.rs` |
+| Models & computer (+ menu): load / stop DualGPU launcher models and see GPU, RAM, CPU, from the phone too | `api/src/routes/fork.rs` (`/api/fork/launcher/*`, `FORK_LAUNCHER_URL`, default `http://127.0.0.1:7860`), `web/src/components/composer/ForkComputerDialog.tsx` |
+
 ## Relay (running on the PC)
 
 - **Folder:** `D:\openagentd-relay`. It holds `openagentd-relay.exe`, `cloudflared.exe`, `admin-password.txt` (secret: never print it in logs, commits or web requests), `relay-state.json` (accounts, devices, pending requests), `tunnel.log` and `relay-url.txt`.

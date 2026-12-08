@@ -4,16 +4,27 @@
  * the server's `fork.yaml` (the same values as Settings → Blocked files).
  */
 import { useEffect, useState } from 'react'
-import { Globe, ShieldCheck } from 'lucide-react'
+import { Brain, Cpu, Folder, Globe, Languages, ShieldCheck, Volume2 } from 'lucide-react'
 
 import { MENU_ITEM_CLASS, MENU_SEPARATOR_CLASS } from '@/components/ui/menu-styles'
 import { forkPolicyCall, type ForkPolicy, type Mode } from '@/components/settings/ForkPolicySection'
 import { cn } from '@/lib/utils'
+import { APP_EVENTS, dispatchAppEvent } from '@/lib/app-events'
+import { setVoiceSettings, voiceSettings, type VoiceLang } from '@/lib/fork-voice'
+import { useUIStore } from '@/stores/useUIStore'
 
 const LABELS: Record<Mode, string> = { ask: 'Ask', partial: 'Partial', auto: 'Auto' }
 
-export function ForkQuickToggles({ touch }: { touch: boolean }) {
+const LANGS: Record<VoiceLang, string> = { auto: 'Auto', ar: 'عربي', en: 'EN' }
+
+export function ForkQuickToggles({ touch, workspace }: { touch: boolean; workspace?: string | null }) {
   const [policy, setPolicy] = useState<ForkPolicy | null>(null)
+  const [voice, setVoice] = useState(voiceSettings)
+  const saveVoice = (next: Partial<typeof voice>) => {
+    setVoiceSettings(next)
+    setVoice(voiceSettings())
+  }
+  const folderName = workspace ? workspace.replace(/[\/]+$/, '').split(/[\/]/).pop() : null
   useEffect(() => {
     forkPolicyCall('GET').then(setPolicy, () => setPolicy(null))
   }, [])
@@ -24,6 +35,8 @@ export function ForkQuickToggles({ touch }: { touch: boolean }) {
   }
   const row = cn(MENU_ITEM_CLASS, touch && 'min-h-(--phone-control) text-sm')
   const web = policy.web_access ?? true
+  const memory = policy.memory_update ?? true
+  const pill = (on: boolean) => cn('rounded px-2 py-0.5 text-meta', on ? 'bg-(--bg-key) text-(--color-text)' : 'text-(--color-text-muted) hover:text-(--color-text)')
   return (
     <>
       <div className={MENU_SEPARATOR_CLASS} role="separator" />
@@ -53,6 +66,43 @@ export function ForkQuickToggles({ touch }: { touch: boolean }) {
         Web access
         <span className={cn('ml-auto text-meta', web ? 'text-(--color-text)' : 'text-(--color-text-muted)')}>{web ? 'On' : 'Off'}</span>
       </button>
+      <button type="button" className={row} data-fork-computer="" onClick={() => { useUIStore.getState().closePlusMenu(); window.dispatchEvent(new Event('fork-open-computer')) }}>
+        <Cpu size={14} aria-hidden="true" />
+        Models &amp; computer
+        <span className="ml-auto text-meta text-(--color-text-muted)">GPU · RAM · CPU</span>
+      </button>
+      <button type="button" className={row} role="switch" aria-checked={memory} onClick={() => save({ memory_update: !memory })}>
+        <Brain size={14} aria-hidden="true" />
+        Update memory after each reply
+        <span className={cn('ml-auto text-meta', memory ? 'text-(--color-text)' : 'text-(--color-text-muted)')}>{memory ? 'On' : 'Off'}</span>
+      </button>
+      <button
+        type="button"
+        className={row}
+        data-fork-work-folder=""
+        title={workspace ?? undefined}
+        onClick={() => { useUIStore.getState().closePlusMenu(); dispatchAppEvent(APP_EVENTS.openWorkspace) }}
+      >
+        <Folder size={14} aria-hidden="true" />
+        Work folder
+        <span className="ml-auto max-w-[10rem] truncate text-meta text-(--color-text-muted)">{folderName ?? 'Choose…'}</span>
+      </button>
+      <button type="button" className={row} role="switch" aria-checked={voice.read} onClick={() => saveVoice({ read: !voice.read })}>
+        <Volume2 size={14} aria-hidden="true" />
+        Read replies aloud
+        <span className={cn('ml-auto text-meta', voice.read ? 'text-(--color-text)' : 'text-(--color-text-muted)')}>{voice.read ? 'On' : 'Off'}</span>
+      </button>
+      <div className={cn(row, 'cursor-default')}>
+        <Languages size={14} aria-hidden="true" />
+        <span>Voice language</span>
+        <span className="ml-auto flex gap-1" role="radiogroup" aria-label="Voice language">
+          {(Object.keys(LANGS) as VoiceLang[]).map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={voice.lang === l} onClick={() => saveVoice({ lang: l })} className={pill(voice.lang === l)}>
+              {LANGS[l]}
+            </button>
+          ))}
+        </span>
+      </div>
     </>
   )
 }

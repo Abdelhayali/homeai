@@ -73,7 +73,10 @@ export function useRegistryQuery() {
       placeholderRegistryFromProviders(
         client.getQueryData<ProvidersListBody>(queryKeys.settings.providers()),
       ),
-    staleTime: Infinity,
+    // Fork: a local model server can be reloaded with another context
+    // window; the server learns it every 30 s, so the meter follows.
+    staleTime: 30_000,
+    refetchInterval: 30_000,
     gcTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

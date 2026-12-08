@@ -345,7 +345,7 @@ const SECURITY_HEADERS: [(&str, &str); 7] = [
     ("x-content-type-options", "nosniff"),
     ("x-frame-options", "DENY"),
     ("referrer-policy", "no-referrer"),
-    ("permissions-policy", "geolocation=(), camera=(), microphone=(), payment=()"),
+    ("permissions-policy", "geolocation=(), camera=(), microphone=(self), payment=()"),
     ("cross-origin-opener-policy", "same-origin"),
     ("cross-origin-resource-policy", "cross-origin"),
     ("content-security-policy", CSP),

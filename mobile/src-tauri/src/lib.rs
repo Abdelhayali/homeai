@@ -313,6 +313,25 @@ async fn app_move_to_background(app: AppHandle) -> Result<(), String> {
     }
 }
 
+/// Fork: Android speech-to-text through the system recognizer (Google's
+/// voice dialog); `lang` is a BCP-47 tag such as "ar-EG" or "en-US".
+/// Elsewhere it errors: the desktop records audio instead.
+#[tauri::command]
+async fn fork_listen(app: AppHandle, lang: Option<String>) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        use tauri_plugin_openagentd_android::AndroidShellExt;
+        tauri::async_runtime::spawn_blocking(move || app.android_shell().listen(lang.as_deref()))
+            .await
+            .map_err(|e| format!("Listen task failed: {e}"))?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, lang);
+        Err("Speech input is only native on Android".into())
+    }
+}
+
 #[derive(Clone, Serialize)]
 struct AppBackendStatus {
     base_url: String,
@@ -804,6 +823,7 @@ pub fn run() {
             preview_relay_close,
             widget_update_snapshot,
             app_move_to_background,
+            fork_listen,
             theme::set_app_theme,
             cloud::cloud_status,
             cloud::fork_relay_get,

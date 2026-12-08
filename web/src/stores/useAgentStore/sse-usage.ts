@@ -12,6 +12,14 @@ export function onUsage(set: StoreSet, d: Record<string, unknown>) {
   set((draft) => {
     ensureAgent(draft, agent)
     const stream = draft.agentStreams[agent]
+    // Fork: the call's speed goes on its last live block (the reply footer).
+    const sp = meta?.speed as { gen_tps?: number; prefill_tps?: number } | undefined
+    if (sp && stream.currentBlocks.length > 0) {
+      const blocks = stream.currentBlocks
+      let i = blocks.length - 1
+      for (let j = blocks.length - 1; j >= 0; j--) if (blocks[j].type === 'text') { i = j; break }
+      blocks[i] = { ...blocks[i], speed: { genTps: sp.gen_tps, prefillTps: sp.prefill_tps } }
+    }
     const u = stream.usage
     const promptTokens = (d.prompt_tokens as number) || 0
     const completionTokens = (d.completion_tokens as number) || 0

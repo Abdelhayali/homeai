@@ -10,6 +10,9 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.speech.RecognizerIntent
+import androidx.activity.result.ActivityResult
+import app.tauri.annotation.ActivityCallback
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
 import androidx.core.content.FileProvider
@@ -57,6 +60,12 @@ class PushContextArgs {
 class WidgetArgs {
     /** Snapshot JSON, validated by the shell's `widgets.rs`. */
     lateinit var snapshot: String
+}
+
+@InvokeArg
+class ListenArgs {
+    /** BCP-47 tag ("ar-EG", "en-US"); null = the phone's language. */
+    var lang: String? = null
 }
 
 @InvokeArg
@@ -248,6 +257,37 @@ class ShellPlugin(private val activity: Activity) : Plugin(activity) {
         webViewLoaded = false
         webView = null
         super.onDestroy()
+    }
+
+    /** Fork: speech to text through the system voice dialog (no mic permission needed here). */
+    @Command
+    fun listen(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(ListenArgs::class.java)
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                args.lang?.let {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, it)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, it)
+                }
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            startActivityForResult(invoke, intent, "listenResult")
+        } catch (ex: Exception) {
+            invoke.reject(ex.message ?: "No speech recognizer on this phone")
+        }
+    }
+
+    @ActivityCallback
+    fun listenResult(invoke: Invoke, result: ActivityResult) {
+        val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (result.resultCode != Activity.RESULT_OK || text.isNullOrBlank()) {
+            invoke.reject("No speech heard")
+            return
+        }
+        val out = JSObject()
+        out.put("text", text)
+        invoke.resolve(out)
     }
 
     /** Share a file from the app cache directory through the system chooser. */

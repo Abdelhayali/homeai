@@ -6,6 +6,7 @@
 //! [`Hook::before_tool`] (hook order) + [`Hook::after_tool`] (reverse order).
 
 pub mod basic;
+pub mod fork_memory;
 pub mod lsp;
 pub mod otel;
 pub mod publisher;

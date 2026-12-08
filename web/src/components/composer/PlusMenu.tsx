@@ -242,7 +242,7 @@ function PlusMenuItems({
           <span className={hint}>/btw</span>
         </button>
       )}
-      <ForkQuickToggles touch={touch} />
+      <ForkQuickToggles touch={touch} workspace={workspace} />
       {showConnectors && <div className={MENU_SEPARATOR_CLASS} role="separator" />}
       {!showConnectors ? null : touch ? (
         <button type="button" className={row} onClick={() => setPage('tools')}>

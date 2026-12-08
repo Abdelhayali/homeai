@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fork-relay-get"
+description = "Enables the fork_relay_get command without any pre-configured scope."
+commands.allow = ["fork_relay_get"]
+
+[[permission]]
+identifier = "deny-fork-relay-get"
+description = "Denies the fork_relay_get command without any pre-configured scope."
+commands.deny = ["fork_relay_get"]

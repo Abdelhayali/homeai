@@ -59,6 +59,8 @@ kotlin {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.9.0")
+    // Fork: ActivityResult for the speech-to-text dialog (ShellPlugin.listen).
+    implementation("androidx.activity:activity-ktx:1.6.0")
     // Push for the account (Remote control); idle in a build without settings.
     implementation("com.google.firebase:firebase-messaging:24.1.2")
     implementation(project(":tauri-android"))

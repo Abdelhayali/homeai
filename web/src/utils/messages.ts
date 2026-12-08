@@ -78,6 +78,7 @@ function assistantBlocks(
     usage?: { input?: number; output?: number; cache?: number; cost?: { estimated_usd?: number }; estimated_cost_usd?: number }
     cost?: { estimated_usd?: number }
     estimated_cost_usd?: number
+    speed?: { gen_tps?: number; prefill_tps?: number }
   } | null
   const responseDurationMs = typeof extra?.duration_ms === 'number' ? extra.duration_ms : undefined
   const model = typeof extra?.model === 'string' ? extra.model : undefined
@@ -142,6 +143,10 @@ function assistantBlocks(
     owner.usage = { outputTokens: extra.usage.output ?? 0, costUsd }
     if (typeof extra.usage.input === 'number') owner.usage.inputTokens = extra.usage.input
     if (typeof extra.usage.cache === 'number') owner.usage.cachedTokens = extra.usage.cache
+  }
+  if (extra?.speed && blocks.length > 0) {
+    const owner = blocks.find((b) => b.type === 'text') ?? blocks[0]
+    owner.speed = { genTps: extra.speed.gen_tps, prefillTps: extra.speed.prefill_tps }
   }
 
   return blocks

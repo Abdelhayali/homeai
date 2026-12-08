@@ -42,6 +42,7 @@ import { ReadView } from './ReadView'
 import { parseScriptResult, scriptRunSummary } from './scriptTrace'
 import type { ScriptRunSummary } from '@/api/types'
 import { ImageViewChip } from './ImageViewChip'
+import { SendFileResult, parseSentFile } from '../ToolResult/SendFileResult'
 import { parseImageRead } from './imageRead'
 import { TOOL_CHIP_CLASS } from './chipStyles'
 import { CopyButton } from './CopyButton'
@@ -469,6 +470,7 @@ export const ToolCall = memo(function ToolCall({ name, args, done, liveOutput, r
           </button>
         )}
         {imageRead && <ImageViewChip path={imageRead.path} />}
+        {name === 'send_file' && done && result && parseSentFile(result) && <div className="mt-1"><SendFileResult result={result} /></div>}
         {signInServer && <McpSignInChips server={signInServer} />}
         {teamTarget?.createdWorktree && (
           <span

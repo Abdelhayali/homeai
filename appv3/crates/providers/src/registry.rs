@@ -436,8 +436,13 @@ pub fn learn_context(model_id: &str, context: i64) {
     g.get_or_insert_with(Default::default).insert(model_id.to_lowercase(), context);
 }
 
+/// The learned window of `id`; a `provider:*` entry (a local server running
+/// one model) covers every model id of that provider, since such a server
+/// answers whatever name the agent asks for with the model it has loaded.
 fn learned_context(id: &str) -> Option<i64> {
-    LEARNED_CONTEXT.read().unwrap_or_else(|e| e.into_inner()).as_ref()?.get(id).copied()
+    let g = LEARNED_CONTEXT.read().unwrap_or_else(|e| e.into_inner());
+    let m = g.as_ref()?;
+    m.get(id).copied().or_else(|| m.get(&format!("{}:*", id.split_once(':')?.0)).copied())
 }
 
 pub fn get_model_entry(model_id: Option<&str>) -> Option<Value> {

@@ -5,6 +5,7 @@ pub mod agents;
 pub mod browser;
 pub mod desktop;
 pub mod events;
+pub mod fork;
 pub mod health;
 pub mod library;
 pub mod mcp;
@@ -37,6 +38,7 @@ pub fn router() -> Router<AppState> {
         .nest("/api/snippets", library::snippets_router())
         .nest("/api/scheduler", scheduler::router())
         .nest("/api/settings", settings::router())
+        .nest("/api/fork", fork::router())
         .nest("/api/secrets", secrets::router())
         .nest("/api/mcp", mcp::router())
         .nest("/api/plugins", plugins::router())

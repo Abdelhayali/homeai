@@ -54,11 +54,14 @@ pub struct ForkPolicy {
     pub auto_approve: bool,
     /// Every agent gets `web_search` / `web_fetch` (off: none does).
     pub web_access: bool,
+    /// After every reply, update the memory pages about the user and the
+    /// project (`agent/src/hooks/fork_memory.rs`).
+    pub memory_update: bool,
 }
 
 impl Default for ForkPolicy {
     fn default() -> Self {
-        Self { approvals: ApprovalMode::Ask, folder_lock: true, auto_approve: true, web_access: true }
+        Self { approvals: ApprovalMode::Ask, folder_lock: true, auto_approve: true, web_access: true, memory_update: true }
     }
 }
 
@@ -92,6 +95,9 @@ pub fn parse(text: &str) -> ForkPolicy {
     if let Some(b) = v.get("web_access").and_then(|x| x.as_bool()) {
         p.web_access = b;
     }
+    if let Some(b) = v.get("memory_update").and_then(|x| x.as_bool()) {
+        p.memory_update = b;
+    }
     p
 }
 
@@ -112,11 +118,12 @@ pub fn policy() -> ForkPolicy {
 /// Write `fork.yaml` (used by the settings route).
 pub fn save(p: &ForkPolicy) -> std::io::Result<()> {
     let text = format!(
-        "# Fork policy (see appv3/crates/core/src/fork_policy.rs)\n# approvals: ask | partial | auto\napprovals: {}\nfolder_lock: {}\nauto_approve: {}\nweb_access: {}\n",
+        "# Fork policy (see appv3/crates/core/src/fork_policy.rs)\n# approvals: ask | partial | auto\napprovals: {}\nfolder_lock: {}\nauto_approve: {}\nweb_access: {}\nmemory_update: {}\n",
         p.approvals.as_str(),
         p.folder_lock,
         p.auto_approve,
-        p.web_access
+        p.web_access,
+        p.memory_update
     );
     if let Some(dir) = path().parent() {
         std::fs::create_dir_all(dir)?;
@@ -132,8 +139,8 @@ mod tests {
 
     #[test]
     fn parses_modes_and_lock() {
-        assert_eq!(parse("approvals: partial\nfolder_lock: false\n"), ForkPolicy { approvals: ApprovalMode::Partial, folder_lock: false, auto_approve: true, web_access: true });
-        assert_eq!(parse("approvals: AUTO"), ForkPolicy { approvals: ApprovalMode::Auto, folder_lock: true, auto_approve: true, web_access: true });
+        assert_eq!(parse("approvals: partial\nfolder_lock: false\n"), ForkPolicy { approvals: ApprovalMode::Partial, folder_lock: false, auto_approve: true, web_access: true, memory_update: true });
+        assert_eq!(parse("approvals: AUTO"), ForkPolicy { approvals: ApprovalMode::Auto, folder_lock: true, auto_approve: true, web_access: true, memory_update: true });
         assert_eq!(parse("approvals: nonsense"), ForkPolicy::default());
         assert_eq!(parse(""), ForkPolicy::default());
         assert_eq!(parse(": : :"), ForkPolicy::default());
