@@ -296,6 +296,12 @@ impl Agent {
         }
         // Fork: every agent can hand the user a file (download card in the chat).
         run_tools.add(std::sync::Arc::new(appv3_tools::send_file::SendFileTool));
+        // Fork: earlier chats can be listed, searched and read.
+        run_tools.add(std::sync::Arc::new(crate::tools::past_chats::PastChatsTool));
+        // Fork: email and calendar, once set up (+ menu → Assistant).
+        for t in appv3_tools::fork_assistant_tools::available() {
+            run_tools.add(t);
+        }
         let messages: Vec<ChatMessage> = history.into_iter().filter(|m| !matches!(m, ChatMessage::System { .. })).collect();
         let ctx = RunContext { session_id: opts.session_id.clone(), run_id: uuid::Uuid::now_v7().to_string(), agent_name: self.name.clone(), workspace: opts.workspace.clone() };
         let mut state = AgentState::new(messages, self.system_prompt.clone());

@@ -245,7 +245,7 @@ function AppLoadingScreen({ switchingTo = null, onSwitchBack, unavailable, faile
   return (
     <div className="mobile-safe-shell mobile-viewport flex h-dvh items-center justify-center bg-(--bg-page)" role="status" aria-label="Loading OpenAgentd" aria-live="polite">
       <div className="flex max-w-sm flex-col items-center gap-5 px-6 text-center">
-        <Seal size={88} pulse title="OpenAgentd" className="text-(--color-text)" />
+        <Seal size={88} pulse title="Rafiq" className="text-(--color-text)" />
         {!unavailable ? (
           <div className="flex flex-col items-center gap-2">
             {switchingTo

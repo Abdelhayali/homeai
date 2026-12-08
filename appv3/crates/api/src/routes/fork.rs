@@ -26,6 +26,10 @@ pub fn router() -> Router<AppState> {
         .route("/launcher/start", post(launcher_start))
         .route("/launcher/stop", post(launcher_stop))
         .route("/transcribe", post(transcribe))
+        .route("/memory", get(memory_get).put(memory_put))
+        .route("/assistant", get(assistant_get).put(assistant_put))
+        .route("/assistant/test", post(assistant_test))
+        .route("/assistant/brief", post(assistant_brief))
 }
 
 fn launcher_url() -> String {
@@ -149,4 +153,101 @@ async fn transcribe(req: Request) -> ApiResult<Response> {
         return Err(ApiError::new(502, format!("Speech server error {status}: {v}")));
     }
     Ok(json(json!({"text": v.get("text").and_then(Value::as_str).unwrap_or("").trim()})))
+}
+
+/// Memory: every page's path, and the text of the pinned ones plus any asked for.
+async fn memory_get(q: crate::util::Qs) -> ApiResult<Response> {
+    let root = appv3_memory::global_memory_root();
+    let read = |rel: &str| appv3_memory::read_page(&root, rel).map(|p| p.content).unwrap_or_default();
+    let pages: Vec<Value> = appv3_memory::list_pages(&root);
+    let mut body = json!({"user": read("user.md"), "preferences": read("preferences.md"), "pages": pages});
+    if let Some(p) = q.opt("page") {
+        body["page"] = json!({"path": p, "content": read(&p)});
+    }
+    Ok(json(body))
+}
+
+async fn memory_put(raw: Bytes) -> ApiResult<Response> {
+    let b: Value = serde_json::from_slice(&raw).map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let page = b.get("page").and_then(Value::as_str).unwrap_or("user.md");
+    let content = b.get("content").and_then(Value::as_str).ok_or_else(|| ApiError::unprocessable("content is required"))?;
+    appv3_memory::write_page(&appv3_memory::global_memory_root(), page, content, None).await.map_err(|e| ApiError::unprocessable(e.to_string()))?;
+    tracing::info!("fork_memory_edited page={page}");
+    Ok(json(json!({"ok": true})))
+}
+
+// ── Email + calendar assistant ────────────────────────────────────────────
+// The password and the private calendar link never leave the computer: GET
+// answers with flags, and a PUT with an empty field keeps the stored one.
+
+fn assistant_public(c: &appv3_core::fork_assistant::AssistantConfig) -> Value {
+    json!({
+        "enabled": c.enabled,
+        "imap_host": c.imap_host,
+        "imap_port": c.imap_port,
+        "imap_user": c.imap_user,
+        "has_password": !c.imap_password.is_empty(),
+        "has_calendar": !c.ics_url.is_empty(),
+        "briefing_times": c.briefing_times,
+        "reminder_minutes": c.reminder_minutes,
+        "notes": c.notes,
+        "session_id": crate::fork_assistant::session_id(),
+    })
+}
+
+async fn assistant_get() -> ApiResult<Response> {
+    Ok(json(assistant_public(&appv3_core::fork_assistant::load())))
+}
+
+async fn assistant_put(raw: Bytes) -> ApiResult<Response> {
+    use appv3_core::fork_assistant::{self as fa, AssistantConfig};
+    let b: Value = serde_json::from_slice(&raw).map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let mut c = fa::load();
+    let s = |k: &str| b.get(k).and_then(Value::as_str).map(|v| v.trim().to_string());
+    if let Some(v) = b.get("enabled").and_then(Value::as_bool) { c.enabled = v; }
+    if let Some(v) = s("imap_user") { c.imap_user = v; }
+    if let Some(v) = s("imap_host") { c.imap_host = v; }
+    if c.imap_host.is_empty() {
+        if let Some(h) = AssistantConfig::guess_host(&c.imap_user) { c.imap_host = h.into(); }
+    }
+    if let Some(v) = b.get("imap_port").and_then(Value::as_u64) { c.imap_port = v as u16; }
+    if let Some(v) = s("imap_password").filter(|v| !v.is_empty()) { c.imap_password = v.replace(' ', ""); }
+    if b.get("clear_password").and_then(Value::as_bool) == Some(true) { c.imap_password.clear(); }
+    if let Some(v) = s("ics_url").filter(|v| !v.is_empty()) { c.ics_url = v; }
+    if b.get("clear_calendar").and_then(Value::as_bool) == Some(true) { c.ics_url.clear(); }
+    if let Some(arr) = b.get("briefing_times").and_then(Value::as_array) {
+        c.briefing_times = arr.iter().filter_map(Value::as_str).map(|t| t.trim().to_string())
+            .filter(|t| chrono::NaiveTime::parse_from_str(t, "%H:%M").is_ok()).collect();
+    }
+    if let Some(v) = b.get("reminder_minutes").and_then(Value::as_i64) { c.reminder_minutes = v.clamp(0, 240); }
+    if let Some(v) = b.get("notes").and_then(Value::as_str) { c.notes = v.to_string(); }
+    fa::save(&c).map_err(|e| ApiError::unprocessable(e.to_string()))?;
+    tracing::info!("fork_assistant_saved enabled={} email={} calendar={}", c.enabled, c.has_email(), c.has_calendar());
+    Ok(json(assistant_public(&c)))
+}
+
+async fn assistant_test() -> ApiResult<Response> {
+    let c = appv3_core::fork_assistant::load();
+    let email = if c.has_email() {
+        match appv3_tools::fork_mail::list(&c, "INBOX", true, None, 50).await {
+            Ok(v) => json!({"ok": true, "unread": v.len()}),
+            Err(e) => json!({"ok": false, "error": e}),
+        }
+    } else { json!({"ok": false, "error": "not set"}) };
+    let calendar = if c.has_calendar() {
+        match appv3_tools::fork_calendar::fetch(&c.ics_url).await {
+            Ok(ics) => {
+                let now = chrono::Local::now();
+                let n = appv3_tools::fork_calendar::events_between(&ics, now, now + chrono::Duration::days(7)).len();
+                json!({"ok": true, "events_7d": n})
+            }
+            Err(e) => json!({"ok": false, "error": e}),
+        }
+    } else { json!({"ok": false, "error": "not set"}) };
+    Ok(json(json!({"email": email, "calendar": calendar})))
+}
+
+async fn assistant_brief() -> ApiResult<Response> {
+    crate::fork_assistant::brief_now().await.map_err(ApiError::unprocessable)?;
+    Ok(json(json!({"ok": true, "session_id": crate::fork_assistant::session_id()})))
 }

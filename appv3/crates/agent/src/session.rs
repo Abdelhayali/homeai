@@ -255,16 +255,12 @@ impl AgentSession {
     /// `<openagentd_memory>` as of the session's first turn (frozen so the
     /// system prompt stays byte-identical across turns).
     pub(crate) async fn memory_context(&self) -> String {
-        let frozen = self.memory_snapshot.lock().unwrap().clone();
-        match frozen {
-            Some(m) => m,
-            None => {
-                // Reads every memory page; keep that disk walk off the async worker.
-                let m = tokio::task::spawn_blocking(appv3_memory::memory_context).await.unwrap_or_default();
-                *self.memory_snapshot.lock().unwrap() = Some(m.clone());
-                m
-            }
-        }
+        // Fork: read fresh every turn, so what the memory hook learned after
+        // the last reply is known in the same chat. Unchanged pages give the
+        // same bytes, so the prompt cache only misses when memory changed.
+        let m = tokio::task::spawn_blocking(appv3_memory::memory_context).await.unwrap_or_default();
+        *self.memory_snapshot.lock().unwrap() = Some(m.clone());
+        m
     }
 
     /// Tools a turn of this session gets beside the agent's own.

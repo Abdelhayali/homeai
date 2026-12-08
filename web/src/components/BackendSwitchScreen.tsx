@@ -88,7 +88,7 @@ export function BackendSwitchScreen() {
     >
       <div className="flex max-w-sm flex-col items-center gap-5 px-6 text-center">
         <div role="status" aria-live="polite" aria-label={`Switching to ${target.name}`} className="flex flex-col items-center gap-5">
-          <Seal size={88} pulse title="OpenAgentd" className="text-(--color-text)" />
+          <Seal size={88} pulse title="Rafiq" className="text-(--color-text)" />
           <BackendSwitchMessage target={target} />
         </div>
         {back}

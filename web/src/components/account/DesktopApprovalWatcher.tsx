@@ -67,7 +67,7 @@ export function DesktopApprovalWatcher() {
     void sendDesktopNotification({
       kind: 'device_approval',
       notificationId: `approval-${newest.enrollment_id}`,
-      title: 'OpenAgentd',
+      title: 'Rafiq',
       body: APPROVAL_TEXT,
     })
   }, [pendingQ.data, asking])

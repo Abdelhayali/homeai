@@ -10,7 +10,8 @@
 import { memo, useCallback, useId, useMemo, useState, type ReactNode } from 'react'
 import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
-import { Check, Copy, FileDiff, type LucideIcon } from 'lucide-react'
+import { Check, Copy, FileDiff, Square, Volume2, type LucideIcon } from 'lucide-react'
+import { isSpeaking, speak, stopSpeaking } from '@/lib/fork-voice'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Collapsible } from '@/components/ui/collapsible'
 import { Term } from '@/components/ui/term'
@@ -137,6 +138,13 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
   const { textContent, timestamp, responseDurationMs, model, thinkingLevel, account, outputTokens, inputTokens, cachedTokens, costUsd, speed } = footerData
 
   const handleCopy = useCallback(() => copy(textContent), [copy, textContent])
+  // Fork: read this reply aloud (tap again to stop).
+  const [speaking, setSpeaking] = useState(false)
+  const handleSpeak = useCallback(() => {
+    if (speaking) { stopSpeaking(); setSpeaking(false); return }
+    speak(textContent, undefined, () => setSpeaking(false))
+    setSpeaking(isSpeaking())
+  }, [speaking, textContent])
 
   const openInUsage = useCallback(() => {
     const session = useAgentStore.getState().sessionId
@@ -199,6 +207,14 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
               label="Copy response"
               hint="Copy response"
               onClick={handleCopy}
+            />
+          )}
+          {textContent && (
+            <FooterAction
+              icon={speaking ? Square : Volume2}
+              label={speaking ? 'Stop reading' : 'Read aloud'}
+              hint={speaking ? 'Stop reading' : 'Read aloud'}
+              onClick={handleSpeak}
             />
           )}
           {changedFiles.length > 0 && (

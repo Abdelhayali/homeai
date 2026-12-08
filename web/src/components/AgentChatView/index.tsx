@@ -28,6 +28,8 @@ import { startNewSession } from '@/lib/new-session'
 import { Sidebar } from '../Sidebar'
 import { useForkReadAloud } from '../composer/ForkVoice'
 import { ForkComputerDialogHost } from '../composer/ForkComputerDialog'
+import { ForkMemoryDialogHost } from '../composer/ForkMemoryDialog'
+import { ForkAssistantDialogHost } from '../composer/ForkAssistantDialog'
 import { useHealthQuery } from '@/queries'
 import { isChatWorkspacePath, useChatWorkspace, useCheckoutLabel, useWorkspaceHasGit } from '@/queries/useChatWorkspace'
 import { useAgentStore } from '@/stores/useAgentStore'
@@ -632,6 +634,8 @@ export function AgentChatView({ sessionId, workspace = null, sessionLoading = fa
           />
         )}
         <ForkComputerDialogHost />
+        <ForkMemoryDialogHost />
+        <ForkAssistantDialogHost />
         {sessionId && workspace && folderMissing && (
           <MissingFolderBanner workspace={workspace} onOpenFolder={handleOpenWorkspaceDialog} />
         )}

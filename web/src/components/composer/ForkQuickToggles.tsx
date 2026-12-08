@@ -4,7 +4,7 @@
  * the server's `fork.yaml` (the same values as Settings → Blocked files).
  */
 import { useEffect, useState } from 'react'
-import { Brain, Cpu, Folder, Globe, Languages, ShieldCheck, Volume2 } from 'lucide-react'
+import { BookUser, Brain, Mail, Cpu, Folder, Globe, Languages, ShieldCheck, Volume2 } from 'lucide-react'
 
 import { MENU_ITEM_CLASS, MENU_SEPARATOR_CLASS } from '@/components/ui/menu-styles'
 import { forkPolicyCall, type ForkPolicy, type Mode } from '@/components/settings/ForkPolicySection'
@@ -70,6 +70,16 @@ export function ForkQuickToggles({ touch, workspace }: { touch: boolean; workspa
         <Cpu size={14} aria-hidden="true" />
         Models &amp; computer
         <span className="ml-auto text-meta text-(--color-text-muted)">GPU · RAM · CPU</span>
+      </button>
+      <button type="button" className={row} data-fork-assistant="" onClick={() => { useUIStore.getState().closePlusMenu(); window.dispatchEvent(new Event('fork-open-assistant')) }}>
+        <Mail size={14} aria-hidden="true" />
+        Assistant
+        <span className="ml-auto text-meta text-(--color-text-muted)">email · calendar</span>
+      </button>
+      <button type="button" className={row} data-fork-memory="" onClick={() => { useUIStore.getState().closePlusMenu(); window.dispatchEvent(new Event('fork-open-memory')) }}>
+        <BookUser size={14} aria-hidden="true" />
+        Memory
+        <span className="ml-auto text-meta text-(--color-text-muted)">what it knows about me</span>
       </button>
       <button type="button" className={row} role="switch" aria-checked={memory} onClick={() => save({ memory_update: !memory })}>
         <Brain size={14} aria-hidden="true" />

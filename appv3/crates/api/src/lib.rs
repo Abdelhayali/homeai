@@ -6,6 +6,7 @@ pub mod cloud;
 pub mod config_watch;
 pub mod error;
 pub mod fileresp;
+pub mod fork_assistant;
 pub mod gallery;
 pub mod middleware;
 pub mod modules;

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { Plug, RefreshCw, WifiOff } from 'lucide-react'
-import { Wordmark } from '@/components/brand/Logo'
 import { PET_SETTINGS_EVENT } from '@/lib/pet-setting'
 import { ProviderCard, ProviderSkeleton } from './ProviderCard'
 import { ServerPicker } from './ServerPicker'
@@ -308,7 +307,7 @@ export function TrayPopup() {
     <div ref={rootRef} className="tray" data-entering="">
       <header className="tray-head">
         <span className="brand">
-          <Wordmark height={14} title="OpenAgentd" />
+          <span className="text-sm font-semibold">Rafiq</span>
         </span>
         {!noServer && serverLabel && <span className="head-server">{serverLabel}</span>}
       </header>

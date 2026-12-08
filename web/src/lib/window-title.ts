@@ -2,7 +2,7 @@ import { workspaceLabel } from '@/utils/workspace'
 import { getPlatform } from '@/hooks/use-platform'
 import { isDesktopShell } from '@/lib/desktop-shell'
 
-const APP_NAME = 'OpenAgentd'
+const APP_NAME = 'Rafiq'
 
 /** Longest session title kept in a window title (the Window menu and taskbar get unwieldy past this). */
 const MAX_SESSION_TITLE_LEN = 60

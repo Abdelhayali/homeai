@@ -329,6 +329,7 @@ pub async fn start() -> anyhow::Result<()> {
     AUTO.call_once(|| {
         tokio::spawn(signer::fork_auto_approve_loop());
         tokio::spawn(crate::providers::fork_learn_local_context_loop());
+        tokio::spawn(crate::fork_assistant::run_loop());
     });
     let store = identity_store();
     match idstore::load(&store) {

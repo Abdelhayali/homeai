@@ -7,6 +7,7 @@ mod browser_close;
 pub mod browser_site;
 mod browser_view;
 pub mod goal;
+pub mod past_chats;
 pub mod plan;
 pub mod script;
 pub mod secret;

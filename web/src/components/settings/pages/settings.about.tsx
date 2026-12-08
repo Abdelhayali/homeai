@@ -16,7 +16,7 @@ import { TEXT } from '@/components/settings/tokens'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SectionCard } from '@/components/ui/section-card'
-import { Seal, Wordmark } from '@/components/brand/Logo'
+import { Seal } from '@/components/brand/Logo'
 import { isMobileApp } from '@/lib/mobile-app'
 import { getPlatform } from '@/hooks/use-platform'
 import { clientLabel, clientVersion, versionSkew, WEB_BUILD_VERSION } from '@/lib/app-version'
@@ -38,7 +38,7 @@ function IdentityCard({ version }: { version?: string }) {
       <div className="flex items-center gap-4 px-4 py-5 sm:px-5">
         <Seal size={56} className="shrink-0 text-(--color-text)" />
         <div className="min-w-0 flex-1">
-          <Wordmark height={20} title="OpenAgentd" className="block text-(--color-text)" />
+          <span className="block text-lg font-semibold text-(--color-text)">Rafiq</span>
           <p className={cn('mt-0.5 font-mono', TEXT.hint)}>
             {version ? `${TAGLINE} · v${version}` : TAGLINE}
           </p>

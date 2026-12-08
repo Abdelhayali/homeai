@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "OpenAgentd Fork",
+  "productName": "Rafiq",
   "mainBinaryName": "OpenAgentd",
-  "version": "3.67.3",
+  "version": "3.67.4",
   "identifier": "dev.abdelhay.openagentd.fork",
   "build": {
     "devUrl": "http://localhost:5173",
@@ -18,7 +18,7 @@
       {
         "create": false,
         "label": "main",
-        "title": "OpenAgentd",
+        "title": "Rafiq",
         "width": 1280,
         "height": 820,
         "minWidth": 820,
@@ -96,6 +96,7 @@
       "digestAlgorithm": "sha256",
       "timestampUrl": "http://timestamp.digicert.com",
       "wix": {
+        "upgradeCode": "69b32ab1-79c1-54d5-b200-26b5bd838603",
         "language": "en-US",
         "fragmentPaths": [
           "windows/firewall.wxs"

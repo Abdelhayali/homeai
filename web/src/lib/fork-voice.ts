@@ -69,21 +69,26 @@ export function stopSpeaking() {
 }
 
 /** Read `markdown` aloud; long text is split so engines don't cut it off. */
-export function speak(markdown: string, langSetting: VoiceLang = voiceSettings().lang) {
+export function isSpeaking(): boolean {
+  return Boolean(window.speechSynthesis?.speaking || window.speechSynthesis?.pending)
+}
+
+export function speak(markdown: string, langSetting: VoiceLang = voiceSettings().lang, onEnd?: () => void) {
   const synth = window.speechSynthesis
   if (!synth) return
   const text = speakableText(markdown)
   if (!text) return
   synth.cancel()
   const chunks = text.match(/[^.!?؟\n]{1,220}[.!?؟]?/g) ?? [text]
-  for (const chunk of chunks) {
+  chunks.forEach((chunk, i) => {
     const lang = langSetting === 'auto' ? detectLang(chunk) : langSetting
     const u = new SpeechSynthesisUtterance(chunk.trim())
     u.lang = lang === 'ar' ? 'ar-EG' : 'en-US'
     const v = pickVoice(lang)
     if (v) u.voice = v
+    if (i === chunks.length - 1 && onEnd) { u.onend = onEnd; u.onerror = onEnd }
     synth.speak(u)
-  }
+  })
 }
 
 function bcp47(lang: VoiceLang): string | undefined {

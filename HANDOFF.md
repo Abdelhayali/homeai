@@ -60,6 +60,19 @@ A private fork of [lthoangg/openagentd](https://github.com/lthoangg/openagentd) 
 | Memory updates itself after every reply: `user.md` (about the user) and `projects/<folder>.md` (how the project runs). Switch: `memory_update` in `fork.yaml` and the + menu | `agent/src/hooks/fork_memory.rs`, wired in `agent/src/session/turn.rs` |
 | Models & computer (+ menu): load / stop DualGPU launcher models and see GPU, RAM, CPU, from the phone too | `api/src/routes/fork.rs` (`/api/fork/launcher/*`, `FORK_LAUNCHER_URL`, default `http://127.0.0.1:7860`), `web/src/components/composer/ForkComputerDialog.tsx` |
 
+## 3.67.4 features (2026-12-09) — app renamed **Rafiq** (رفيق)
+
+Name shown: `productName`/window title in both `tauri.conf.json`, Android `strings.xml`, `web/index.html`, `web/src/lib/window-title.ts`. The bundle identifiers and the config folder (`~/.config/openagentd-fork`) are unchanged so data and upgrades carry over; the MSI `upgradeCode` is pinned to the old one (`69b32ab1-…`) so the Rafiq MSI replaces OpenAgentd Fork.
+
+| feature | where |
+|---|---|
+| Read-aloud speaker button next to Copy under every reply | `web/src/components/AssistantTurnFooter.tsx`, `web/src/lib/fork-voice.ts` (`speak(..., onEnd)`, `isSpeaking`) |
+| Memory used in the same chat: the `<openagentd_memory>` block is rebuilt every turn; more eager memory prompt; + menu → Memory (edit About me / Preferences / pages) | `agent/src/session.rs` (`memory_context`), `agent/src/hooks/fork_memory.rs`, `api/src/routes/fork.rs` (`/api/fork/memory`), `web/src/components/composer/ForkMemoryDialog.tsx` |
+| `past_chats` tool: list / search / read earlier chats (sub-agent chats left out) | `agent/src/tools/past_chats.rs`, added in `agent/src/agent.rs` |
+| Proactive email + calendar assistant ("dot"): + menu → Assistant. IMAP with app password (Gmail/Outlook/Yahoo/iCloud auto host) and private iCal link. Briefings at set times (default 07:30, 13:00, 18:30) and a heads-up N min before each meeting, as scheduled tasks named "Assistant" → one Assistant chat with notifications. Tools `email_list`, `email_read`, `email_draft` (saves to Drafts, never sends), `calendar_events`. Secrets stay in `~/.config/openagentd-fork/assistant.json`; GET returns flags only | config `core/src/fork_assistant.rs`; IMAP `tools/src/fork_mail.rs`; iCal `tools/src/fork_calendar.rs`; tools `tools/src/fork_assistant_tools.rs`; engine `api/src/fork_assistant.rs` (`run_loop` started in `api/src/cloud/mod.rs`); routes `/api/fork/assistant` (GET/PUT), `/assistant/test`, `/assistant/brief`; UI `web/src/components/composer/ForkAssistantDialog.tsx` |
+
+Not verified yet: a real IMAP login and iCal feed (needs the user's app password and link), on-device voice.
+
 ## Relay (running on the PC)
 
 - **Folder:** `D:\openagentd-relay`. It holds `openagentd-relay.exe`, `cloudflared.exe`, `admin-password.txt` (secret: never print it in logs, commits or web requests), `relay-state.json` (accounts, devices, pending requests), `tunnel.log` and `relay-url.txt`.
