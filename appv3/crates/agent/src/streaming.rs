@@ -621,6 +621,7 @@ pub async fn stream_and_assemble(a: StreamArgs<'_>) -> Result<(AssistantMessage,
     let mut items: Vec<EncryptedReasoningItem> = Vec::new();
     let mut buf: BTreeMap<i64, TcBuf> = BTreeMap::new();
     let mut last_usage: Option<Usage> = None;
+    let mut server_speed: Option<appv3_providers::types::ServerSpeed> = None;
     let mut finish: Option<String> = None;
     let mut stop_details: Option<Value> = None;
     // (request issued, first output chunk) and the last output chunk.
@@ -691,6 +692,9 @@ pub async fn stream_and_assemble(a: StreamArgs<'_>) -> Result<(AssistantMessage,
         }
         if chunk.usage.is_some() {
             last_usage = chunk.usage.clone();
+        }
+        if chunk.server_speed.is_some() {
+            server_speed = chunk.server_speed;
         }
         let Some(choice) = chunk.choices.into_iter().next() else {
             continue;
@@ -827,6 +831,18 @@ pub async fn stream_and_assemble(a: StreamArgs<'_>) -> Result<(AssistantMessage,
             }
             if ttft_s > 0.01 && fresh > 0 {
                 sp.insert("prefill_tps".into(), json!((fresh as f64 / ttft_s).round()));
+            }
+            // Fork: the server's own numbers win: the wait before the first
+            // token also holds queueing and fixed overhead, and a cached
+            // prompt leaves few fresh tokens, so the estimate reads low.
+            if let Some(s) = server_speed {
+                if s.gen_tps > 0.0 {
+                    sp.insert("gen_tps".into(), json!((s.gen_tps * 10.0).round() / 10.0));
+                }
+                if s.prefill_tps > 0.0 && s.prompt_n > 0 {
+                    sp.insert("prefill_tps".into(), json!(s.prefill_tps.round()));
+                    sp.insert("prefill_tokens".into(), json!(s.prompt_n));
+                }
             }
             if !sp.is_empty() {
                 e.insert("speed".into(), Value::Object(sp));

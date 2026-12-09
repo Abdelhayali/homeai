@@ -24,6 +24,7 @@ import { turnAccount, turnModel } from '@/utils/turns'
 import type { ContentBlock } from '@/api/types'
 import { useQuestionAwaitsUser } from '@/components/AskUser'
 import { WorkSummaryRow } from '@/components/ReaderTurn'
+import { SendFileResult, parseSentFile } from '@/components/ToolResult/SendFileResult'
 import { readerSegments, toolRunSegments, turnChangedFiles } from '@/components/ReaderTurn/segments'
 import { useIsPhone } from '@/hooks/use-is-phone'
 import type { ChangedFileInfo } from '@/components/WorkspacePanel/diff-helpers'
@@ -402,6 +403,10 @@ export const AssistantTurn = memo(function AssistantTurn({
   )
   // Both transcript styles list the files a finished turn edited.
   const changedFiles = useMemo(() => (turnIsOpen ? NO_FILES : turnChangedFiles(blocks)), [turnIsOpen, blocks])
+  const sentFiles = useMemo(
+    () => blocks.filter((b) => b.type === 'tool' && b.toolName === 'send_file' && b.toolDone && !!b.toolResult && parseSentFile(b.toolResult) !== null),
+    [blocks],
+  )
   // A compaction divider ends the fold before it (see ``readerSegments``), so
   // only a fold after the turn's last divider can still be working.
   const lastCompaction = useMemo(() => {
@@ -458,6 +463,10 @@ export const AssistantTurn = memo(function AssistantTurn({
     <div className="space-y-2">
       {/* Keyed by each piece's first block, so a fold's toggle survives new steps. */}
       <WindowedList keys={pieceKeys} cacheKey={`turn-${blocks[0]?.id ?? startIndex}`} className="space-y-2" renderRow={renderPiece} />
+      {/* Fork: files the agent sent, at the end of the reply where they are seen. */}
+      {sentFiles.map((b, i) => (
+        <SendFileResult key={b.toolCallId ?? `sent-${i}`} result={b.toolResult ?? ''} />
+      ))}
       {!turnIsOpen && (
         <AssistantTurnFooter
           turnBlocks={blocks}

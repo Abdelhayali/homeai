@@ -292,14 +292,24 @@ pub struct ChatCompletionChunk {
     pub choices: Vec<ChunkChoice>,
     pub usage: Option<Usage>,
     pub agent_name: Option<String>,
+    /// Fork: the server's own speed for this reply (llama.cpp-style
+    /// `timings`: prompt tokens processed, prefill and generation tok/s).
+    pub server_speed: Option<ServerSpeed>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ServerSpeed {
+    pub prompt_n: i64,
+    pub prefill_tps: f64,
+    pub gen_tps: f64,
 }
 
 impl ChatCompletionChunk {
     pub fn delta(id: &str, model: &str, delta: ChatCompletionDelta, finish_reason: Option<String>, usage: Option<Usage>) -> Self {
-        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![ChunkChoice { index: 0, delta, finish_reason }], usage, agent_name: None }
+        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![ChunkChoice { index: 0, delta, finish_reason }], usage, agent_name: None, server_speed: None }
     }
     pub fn usage_only(id: &str, model: &str, usage: Usage) -> Self {
-        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![], usage: Some(usage), agent_name: None }
+        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![], usage: Some(usage), agent_name: None, server_speed: None }
     }
 }
 

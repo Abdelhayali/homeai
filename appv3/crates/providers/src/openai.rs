@@ -525,8 +525,17 @@ pub fn parse_stream_chunk_ext(data: &Value, copilot_usage: bool) -> Option<ChatC
     let created = data.get("created").and_then(|v| v.as_i64()).unwrap_or(0);
     let model = data.get("model").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let usage = data.get("usage").filter(|u| u.is_object()).map(|u| usage_from_openai_ext(u, copilot_usage));
+    // Fork: llama.cpp-style servers (Strata, llama-server) add `timings`.
+    let server_speed = data.get("timings").filter(|t| t.is_object()).map(|t| crate::types::ServerSpeed {
+        prompt_n: t.get("prompt_n").and_then(|v| v.as_i64()).unwrap_or(0),
+        prefill_tps: t.get("prompt_per_second").and_then(|v| v.as_f64()).unwrap_or(0.0),
+        gen_tps: t.get("predicted_per_second").and_then(|v| v.as_f64()).unwrap_or(0.0),
+    });
     let Some(choice) = data.get("choices").and_then(|c| c.as_array()).and_then(|c| c.first()) else {
-        return usage.map(|u| ChatCompletionChunk { id, created, model, choices: vec![], usage: Some(u), agent_name: None });
+        if usage.is_none() && server_speed.is_none() {
+            return None;
+        }
+        return Some(ChatCompletionChunk { id, created, model, choices: vec![], usage, agent_name: None, server_speed });
     };
     let d = &choice["delta"];
     let tcs: Vec<ToolCallDelta> = d
@@ -565,6 +574,7 @@ pub fn parse_stream_chunk_ext(data: &Value, copilot_usage: bool) -> Option<ChatC
         }],
         usage,
         agent_name: None,
+        server_speed,
     })
 }
 
