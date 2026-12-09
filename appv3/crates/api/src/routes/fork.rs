@@ -82,16 +82,24 @@ async fn launcher_models() -> ApiResult<Response> {
         .filter(|m| !m.get("hidden").and_then(Value::as_bool).unwrap_or(false))
         .map(|m| {
             let id = m.get("id").cloned().unwrap_or(Value::Null);
-            let installed = id.as_str().and_then(|i| status.get(i)).and_then(|s| s.get("files")).and_then(Value::as_array).map(|f| f.iter().all(|x| x.get("have").and_then(Value::as_bool).unwrap_or(false))).unwrap_or(true);
+            let st = id.as_str().and_then(|i| status.get(i));
+            // The launcher says which presets can start now (a Strata setup runs from its own files); an older
+            // launcher only lists the model's files.
+            let ready: Option<Vec<&str>> = st.and_then(|s| s.get("ready_presets")).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).collect());
+            let all_files = id.as_str().and_then(|i| status.get(i)).and_then(|s| s.get("files")).and_then(Value::as_array).map(|f| f.iter().all(|x| x.get("have").and_then(Value::as_bool).unwrap_or(false))).unwrap_or(true);
+            let installed = ready.as_ref().map_or(all_files, |r| !r.is_empty());
             let presets: Vec<Value> = m
                 .get("presets")
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
+                .filter(|p| ready.as_ref().is_none_or(|r| p.get("id").and_then(Value::as_str).is_some_and(|i| r.contains(&i))))
                 .map(|p| json!({"id": p.get("id"), "name": p.get("name"), "kernel": p.get("kernel"), "bench": p.get("bench")}))
                 .collect();
             json!({"id": id, "name": m.get("name"), "desc": m.get("desc"), "installed": installed, "presets": presets})
         })
+        // Fork: only models that can start are listed (downloading stays in the launcher).
+        .filter(|m| m.get("installed").and_then(Value::as_bool).unwrap_or(false))
         .collect();
     Ok(json(json!({"models": models, "default_model": v.pointer("/catalog/default_model")})))
 }
