@@ -313,6 +313,40 @@ async fn app_move_to_background(app: AppHandle) -> Result<(), String> {
     }
 }
 
+/// Fork: Android text-to-speech (the WebView has no speechSynthesis).
+/// Resolves when the text was spoken or stopped.
+#[tauri::command]
+async fn fork_speak(app: AppHandle, text: String, lang: Option<String>, flush: Option<bool>) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        use tauri_plugin_openagentd_android::AndroidShellExt;
+        tauri::async_runtime::spawn_blocking(move || app.android_shell().speak(&text, lang.as_deref(), flush.unwrap_or(false)))
+            .await
+            .map_err(|e| format!("Speak task failed: {e}"))?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, text, lang, flush);
+        Err("Native speech is only on Android".into())
+    }
+}
+
+#[tauri::command]
+async fn fork_stop_speaking(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        use tauri_plugin_openagentd_android::AndroidShellExt;
+        tauri::async_runtime::spawn_blocking(move || app.android_shell().stop_speaking())
+            .await
+            .map_err(|e| format!("Stop task failed: {e}"))?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(())
+    }
+}
+
 /// Fork: Android speech-to-text through the system recognizer (Google's
 /// voice dialog); `lang` is a BCP-47 tag such as "ar-EG" or "en-US".
 /// Elsewhere it errors: the desktop records audio instead.
@@ -824,6 +858,8 @@ pub fn run() {
             widget_update_snapshot,
             app_move_to_background,
             fork_listen,
+            fork_speak,
+            fork_stop_speaking,
             theme::set_app_theme,
             cloud::cloud_status,
             cloud::fork_relay_get,

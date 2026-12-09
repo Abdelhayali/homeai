@@ -20,6 +20,8 @@ fn main() {
                 "widget_update_snapshot",
                 "app_move_to_background",
                 "fork_listen",
+                "fork_speak",
+                "fork_stop_speaking",
                 "set_app_theme",
                 "cloud_status",
                 "fork_relay_get",

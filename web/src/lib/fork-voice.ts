@@ -10,6 +10,7 @@
 import { apiBaseUrl } from '@/api/base-url'
 import { getPlatform } from '@/hooks/use-platform'
 import { isMobileApp } from '@/lib/mobile-app'
+import { useToastStore } from '@/stores/useToastStore'
 
 const isTauri = () => getPlatform().isTauri
 const isTauriMobile = () => isMobileApp()
@@ -64,22 +65,58 @@ function pickVoice(lang: 'ar' | 'en'): SpeechSynthesisVoice | undefined {
     ?? voices.find((v) => v.lang.toLowerCase().startsWith(lang))
 }
 
+// Android: the WebView has no speechSynthesis, so the app speaks with the
+// phone engine (`fork_speak`), one chunk after another.
+let nativeRun = 0
+let nativeSpeaking = false
+
+async function nativeInvoke(cmd: string, args?: Record<string, unknown>): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke(cmd, args)
+}
+
 export function stopSpeaking() {
+  if (isTauriMobile()) {
+    nativeRun += 1
+    nativeSpeaking = false
+    void nativeInvoke('fork_stop_speaking').catch(() => {})
+    return
+  }
   window.speechSynthesis?.cancel()
 }
 
-/** Read `markdown` aloud; long text is split so engines don't cut it off. */
 export function isSpeaking(): boolean {
+  if (isTauriMobile()) return nativeSpeaking
   return Boolean(window.speechSynthesis?.speaking || window.speechSynthesis?.pending)
 }
 
+/** Read `markdown` aloud; long text is split so engines don't cut it off. */
 export function speak(markdown: string, langSetting: VoiceLang = voiceSettings().lang, onEnd?: () => void) {
-  const synth = window.speechSynthesis
-  if (!synth) return
   const text = speakableText(markdown)
-  if (!text) return
-  synth.cancel()
+  if (!text) { onEnd?.(); return }
   const chunks = text.match(/[^.!?؟\n]{1,220}[.!?؟]?/g) ?? [text]
+  if (isTauriMobile()) {
+    const run = ++nativeRun
+    nativeSpeaking = true
+    void (async () => {
+      try {
+        for (const [i, chunk] of chunks.entries()) {
+          if (run !== nativeRun) return
+          const lang = langSetting === 'auto' ? detectLang(chunk) : langSetting
+          await nativeInvoke('fork_speak', { text: chunk.trim(), lang: lang === 'ar' ? 'ar-EG' : 'en-US', flush: i === 0 })
+        }
+      } catch (e) {
+        console.error('[fork-voice] speak failed:', e)
+        useToastStore.getState().push({ tone: 'error', title: "Couldn't read aloud", description: e instanceof Error ? e.message : String(e) })
+      } finally {
+        if (run === nativeRun) { nativeSpeaking = false; onEnd?.() }
+      }
+    })()
+    return
+  }
+  const synth = window.speechSynthesis
+  if (!synth) { onEnd?.(); return }
+  synth.cancel()
   chunks.forEach((chunk, i) => {
     const lang = langSetting === 'auto' ? detectLang(chunk) : langSetting
     const u = new SpeechSynthesisUtterance(chunk.trim())

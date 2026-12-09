@@ -33,6 +33,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Fork: Android 11+ hides other apps unless declared: the phone's
+         text-to-speech engine (read aloud) and speech recognizer (mic). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
     <application android:networkSecurityConfig="@xml/openagentd_network_security_config">
         <provider
             android:name="app.openagentd.shell.ShellFileProvider"

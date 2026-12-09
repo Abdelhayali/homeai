@@ -132,6 +132,29 @@ impl<R: Runtime> AndroidShell<R> {
             .map_err(|e| format!("Share file: {e}"))
     }
 
+    /// Fork: speak `text` with the phone TTS engine; returns when it was
+    /// spoken (or stopped). Blocks: call it off the async runtime.
+    pub fn speak(&self, text: &str, lang: Option<&str>, flush: bool) -> Result<(), String> {
+        #[derive(serde::Serialize)]
+        struct SpeakPayload<'a> {
+            text: &'a str,
+            lang: Option<&'a str>,
+            flush: bool,
+        }
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("speak", SpeakPayload { text, lang, flush })
+            .map(|_| ())
+            .map_err(|e| format!("Speak: {e}"))
+    }
+
+    /// Fork: stop speaking and drop the queue.
+    pub fn stop_speaking(&self) -> Result<(), String> {
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("stopSpeaking", ())
+            .map(|_| ())
+            .map_err(|e| format!("Stop speaking: {e}"))
+    }
+
     /// Fork: speech to text with the system recognizer. Blocks until the
     /// voice dialog closes; call it off the async runtime.
     pub fn listen(&self, lang: Option<&str>) -> Result<String, String> {

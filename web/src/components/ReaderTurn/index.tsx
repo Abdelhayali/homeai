@@ -33,6 +33,7 @@ import { getToolDisplay } from '../ToolCall/display'
 import { isAgentReport } from '@/utils/turns'
 import { commandExit, commandOutcome } from '@/utils/command-report'
 import { summarizeWork, workSummaryDetail } from './segments'
+import { SendFileResult, parseSentFile } from '../ToolResult/SendFileResult'
 
 /** What a running step is doing, as its tool row names it. */
 function stepLabel(block: ContentBlock): string {
@@ -100,6 +101,11 @@ export function WorkSummaryRow({ foldKey, blocks, live, startedAt, currentStep, 
   const elapsed = live && !isPhone && startedAt !== undefined && Number.isFinite(startedAt) ? formatElapsed(now - startedAt) : null
   // Memoized so the clock's tick does not re-parse the step's arguments.
   const doing = useMemo(() => (currentStep ? stepLabel(currentStep) : detail), [currentStep, detail])
+  // Fork: files the agent sent show as cards under the row, not hidden in the fold.
+  const sentFiles = useMemo(
+    () => blocks.filter((b) => b.type === 'tool' && b.toolName === 'send_file' && b.toolDone && b.toolResult && parseSentFile(b.toolResult)),
+    [blocks],
+  )
 
   return (
     <div className="my-2 min-w-0">
@@ -150,6 +156,9 @@ export function WorkSummaryRow({ foldKey, blocks, live, startedAt, currentStep, 
           </button>
         </div>
       </Collapsible>
+      {!open && sentFiles.map((b, i) => (
+        <div key={b.toolCallId ?? i} className="mt-1"><SendFileResult result={b.toolResult ?? ''} /></div>
+      ))}
     </div>
   )
 }

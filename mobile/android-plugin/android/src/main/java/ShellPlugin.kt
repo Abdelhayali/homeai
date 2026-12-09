@@ -11,6 +11,9 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.util.Locale
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import android.webkit.MimeTypeMap
@@ -60,6 +63,13 @@ class PushContextArgs {
 class WidgetArgs {
     /** Snapshot JSON, validated by the shell's `widgets.rs`. */
     lateinit var snapshot: String
+}
+
+@InvokeArg
+class SpeakArgs {
+    var text: String = ""
+    var lang: String? = null
+    var flush: Boolean = false
 }
 
 @InvokeArg
@@ -254,9 +264,84 @@ class ShellPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     override fun onDestroy() {
+        tts?.shutdown()
+        tts = null
+        ttsReady = false
         webViewLoaded = false
         webView = null
         super.onDestroy()
+    }
+
+    // Fork: text to speech with the phone engine (the WebView has no
+    // speechSynthesis). Each `speak` resolves when its text was spoken or
+    // stopped, so the page reads chunk after chunk and knows when it ends.
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private val ttsWaiting = mutableListOf<() -> Unit>()
+    private val ttsPending = java.util.concurrent.ConcurrentHashMap<String, Invoke>()
+    private var ttsSeq = 0
+
+    private fun withTts(block: () -> Unit) {
+        if (ttsReady) { block(); return }
+        ttsWaiting.add(block)
+        if (tts != null) return
+        tts = TextToSpeech(activity.applicationContext) { status ->
+            activity.runOnUiThread {
+                ttsReady = status == TextToSpeech.SUCCESS
+                val run = ttsWaiting.toList()
+                ttsWaiting.clear()
+                if (ttsReady) {
+                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {}
+                        override fun onDone(utteranceId: String?) { utteranceId?.let { ttsPending.remove(it)?.resolve(JSObject()) } }
+                        @Deprecated("old API")
+                        override fun onError(utteranceId: String?) { utteranceId?.let { ttsPending.remove(it)?.resolve(JSObject()) } }
+                        override fun onStop(utteranceId: String?, interrupted: Boolean) { utteranceId?.let { ttsPending.remove(it)?.resolve(JSObject()) } }
+                    })
+                } else {
+                    tts = null
+                }
+                run.forEach { it() }
+            }
+        }
+    }
+
+    @Command
+    fun speak(invoke: Invoke) {
+        val args = invoke.parseArgs(SpeakArgs::class.java)
+        activity.runOnUiThread {
+            withTts {
+                val engine = tts
+                if (!ttsReady || engine == null) {
+                    invoke.reject("No text-to-speech engine on this phone (install Speech Services by Google)")
+                } else {
+                    val locale = args.lang?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
+                    if (engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) engine.language = locale
+                    if (args.flush) {
+                        engine.stop()
+                        ttsPending.values.forEach { it.resolve(JSObject()) }
+                        ttsPending.clear()
+                    }
+                    val id = "fork-${ttsSeq++}"
+                    ttsPending[id] = invoke
+                    val text = args.text.take(TextToSpeech.getMaxSpeechInputLength() - 1)
+                    if (engine.speak(text, TextToSpeech.QUEUE_ADD, null, id) != TextToSpeech.SUCCESS) {
+                        ttsPending.remove(id)
+                        invoke.reject("Could not speak")
+                    }
+                }
+            }
+        }
+    }
+
+    @Command
+    fun stopSpeaking(invoke: Invoke) {
+        activity.runOnUiThread {
+            tts?.stop()
+            ttsPending.values.forEach { it.resolve(JSObject()) }
+            ttsPending.clear()
+            invoke.resolve()
+        }
     }
 
     /** Fork: speech to text through the system voice dialog (no mic permission needed here). */

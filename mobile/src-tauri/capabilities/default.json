@@ -35,6 +35,8 @@
     "allow-fork-relay-get",
     "allow-fork-relay-set",
     "allow-fork-listen",
+    "allow-fork-speak",
+    "allow-fork-stop-speaking",
     "allow-cloud-sign-in",
     "allow-cloud-pick-number",
     "allow-cloud-recover",
