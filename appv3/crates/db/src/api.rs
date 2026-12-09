@@ -116,6 +116,8 @@ pub fn result_rides_inline(tool: &str, content: &str) -> bool {
         // Cards that are the answer: `AskUser`, `PlanReviewCard` (and a plan's
         // "Started a new plan"), `GoalClaimCard`.
         "ask_user" | "plan" | "submit_plan" | "update_goal" => true,
+        // Fork: `SendFileResult`, the download card at the end of the reply.
+        "send_file" => text.starts_with("SENT_FILE "),
         // `isPreviewOpenSuccess`: the Open link and auto-open.
         "browser" | "preview" => content.starts_with("Opening "),
         // `parseSendResult`: the link to the session a send reached.
