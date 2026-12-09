@@ -147,6 +147,27 @@ impl<R: Runtime> AndroidShell<R> {
             .map_err(|e| format!("Speak: {e}"))
     }
 
+    /// Fork: download `url` natively into Downloads and open it. Returns
+    /// where it was saved. Blocks: call it off the async runtime.
+    pub fn download_url(&self, url: &str, filename: &str, authorization: Option<&str>, origin: Option<&str>) -> Result<String, String> {
+        #[derive(serde::Serialize)]
+        struct DownloadPayload<'a> {
+            url: &'a str,
+            filename: &'a str,
+            authorization: Option<&'a str>,
+            origin: Option<&'a str>,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Saved {
+            saved_to: String,
+        }
+        self.0
+            .run_mobile_plugin::<Saved>("downloadUrl", DownloadPayload { url, filename, authorization, origin })
+            .map(|s| s.saved_to)
+            .map_err(|e| format!("{e}"))
+    }
+
     /// Fork: stop speaking and drop the queue.
     pub fn stop_speaking(&self) -> Result<(), String> {
         self.0

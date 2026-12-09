@@ -8,6 +8,7 @@ import { Download, ExternalLink, FileText, Loader2 } from 'lucide-react'
 
 import { apiAuthHeaders } from '@/api/auth'
 import { workspaceMediaUrl } from '@/api/client/agent'
+import { isMobileApp } from '@/lib/mobile-app'
 import { tauriDownload } from '@/lib/tauri-download'
 import { useAgentStore } from '@/stores/useAgentStore'
 import { GenericResult } from './GenericResult'
@@ -37,11 +38,29 @@ export function SendFileResult({ result }: { result: string }) {
   const card = parseSentFile(result)
   const sessionId = useAgentStore((s) => s.sessionId)
   const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
   if (!card || !sessionId) return <GenericResult result={result} />
   const view = workspaceMediaUrl(sessionId, card.path)
   const dl = workspaceMediaUrl(sessionId, card.path, { download: true })
   const download = async () => {
     setBusy(true)
+    setStatus(null)
+    // Android: the app downloads it natively into Downloads and opens it.
+    if (isMobileApp()) {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core')
+        const url = new URL(dl, window.location.href).toString()
+        const savedTo = await invoke<string>('fork_download', {
+          url, filename: card.name, authorization: apiAuthHeaders(url).Authorization ?? null, origin: window.location.origin,
+        })
+        setStatus({ ok: true, text: `Saved to ${savedTo}` })
+      } catch (e) {
+        setStatus({ ok: false, text: e instanceof Error ? e.message : String(e) })
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     try {
       const res = await fetch(dl, { headers: apiAuthHeaders(dl) })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -70,6 +89,7 @@ export function SendFileResult({ result }: { result: string }) {
           {busy ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Download
         </button>
       </div>
+      {status && <div className={status.ok ? 'text-meta text-green-600' : 'text-meta text-red-500'}>{status.text}</div>}
     </div>
   )
 }

@@ -21,6 +21,7 @@ fn main() {
                 "app_move_to_background",
                 "fork_listen",
                 "fork_speak",
+                "fork_download",
                 "fork_stop_speaking",
                 "set_app_theme",
                 "cloud_status",

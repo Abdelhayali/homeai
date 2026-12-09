@@ -49,3 +49,35 @@ export async function cancelQrScan(): Promise<void> {
   const scanner = await import('@tauri-apps/plugin-barcode-scanner')
   await scanner.cancel().catch(() => {})
 }
+
+/**
+ * Fork: read a QR code from a picture (a screenshot or photo of the
+ * computer's connect code), for when the camera is not handy.
+ */
+export async function scanQrFromImage(file: Blob): Promise<ScanOutcome> {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const Detector = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => { detect: (s: ImageBitmap) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector
+    if (Detector) {
+      try {
+        const found = await new Detector({ formats: ['qr_code'] }).detect(bitmap)
+        if (found[0]?.rawValue) return { kind: 'scanned', text: found[0].rawValue }
+      } catch { /* fall back to jsQR */ }
+    }
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+    const w = Math.round(bitmap.width * scale)
+    const h = Math.round(bitmap.height * scale)
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return { kind: 'cancelled' }
+    ctx.drawImage(bitmap, 0, 0, w, h)
+    const { default: jsQR } = await import('jsqr')
+    const data = ctx.getImageData(0, 0, w, h)
+    const code = jsQR(data.data, w, h, { inversionAttempts: 'attemptBoth' })
+    return code?.data ? { kind: 'scanned', text: code.data } : { kind: 'cancelled' }
+  } finally {
+    bitmap.close()
+  }
+}

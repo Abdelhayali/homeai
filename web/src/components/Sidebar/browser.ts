@@ -7,6 +7,8 @@ export interface WorkspaceBrowserState {
   path: string
   parent: string | null
   directories: Array<{ name: string; path: string }>
+  /** Fork: the computer's drives (Windows), to leave C:. */
+  drives: string[]
 }
 
 /** The OS folder picker of the desktop app; null when the user cancels. */
@@ -28,6 +30,7 @@ export async function loadWorkspaceBrowser(
     path: result.path,
     parent: result.parent,
     directories: result.directories,
+    drives: (result as { drives?: string[] }).drives ?? [],
   }
 }
 

@@ -66,6 +66,14 @@ class WidgetArgs {
 }
 
 @InvokeArg
+class DownloadArgs {
+    var url: String = ""
+    var filename: String = "download"
+    var authorization: String? = null
+    var origin: String? = null
+}
+
+@InvokeArg
 class SpeakArgs {
     var text: String = ""
     var lang: String? = null
@@ -373,6 +381,77 @@ class ShellPlugin(private val activity: Activity) : Plugin(activity) {
         val out = JSObject()
         out.put("text", text)
         invoke.resolve(out)
+    }
+
+    /**
+     * Fork: download a file from the computer natively (no big transfer
+     * through the webview bridge), keep a copy in Downloads, then open it
+     * (an APK opens the installer) or fall back to the share sheet.
+     */
+    @Command
+    fun downloadUrl(invoke: Invoke) {
+        val args = invoke.parseArgs(DownloadArgs::class.java)
+        Thread {
+            try {
+                val name = File(args.filename).name.ifBlank { "download" }
+                val dir = File(activity.cacheDir, "fork-downloads").apply { mkdirs() }
+                val file = File(dir, name)
+                val conn = java.net.URL(args.url).openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 20000
+                conn.readTimeout = 120000
+                args.authorization?.let { conn.setRequestProperty("Authorization", it) }
+                args.origin?.let { conn.setRequestProperty("Origin", it) }
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    val body = try { conn.errorStream?.bufferedReader()?.readText()?.take(200) } catch (_: Exception) { null }
+                    throw Exception("HTTP $code ${body ?: ""}".trim())
+                }
+                conn.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+                var savedTo = "app cache"
+                if (Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        val values = android.content.ContentValues().apply {
+                            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+                            put(android.provider.MediaStore.Downloads.MIME_TYPE, mime)
+                        }
+                        val resolver = activity.contentResolver
+                        val dest = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        if (dest != null) {
+                            resolver.openOutputStream(dest)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+                            savedTo = "Downloads"
+                        }
+                    } catch (_: Exception) {}
+                }
+                val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.openagentd.fileprovider", file)
+                activity.runOnUiThread {
+                    try {
+                        val view = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, mime)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        try {
+                            activity.startActivity(view)
+                        } catch (_: Exception) {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = mime
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                clipData = ClipData.newRawUri(name, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            activity.startActivity(Intent.createChooser(send, name))
+                        }
+                        val out = JSObject()
+                        out.put("savedTo", savedTo)
+                        invoke.resolve(out)
+                    } catch (ex: Exception) {
+                        invoke.reject("Saved to $savedTo, but could not open it: ${ex.message}")
+                    }
+                }
+            } catch (ex: Exception) {
+                invoke.reject("Download failed: ${ex.message ?: ex.javaClass.simpleName}")
+            }
+        }.start()
     }
 
     /** Share a file from the app cache directory through the system chooser. */

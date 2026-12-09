@@ -31,8 +31,8 @@
  * back up to its session list, and a tap on a row uses it; ⋯ holds the rest.
  */
 import { Fragment, useEffect, useImperativeHandle, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
-import { ChevronRight, Info, Pencil, Plus, ScanQrCode, Trash2 } from 'lucide-react'
-import { cancelQrScan, canScanQr, scanQrCode } from '@/lib/qr-scan'
+import { ChevronRight, ImageUp, Info, Pencil, Plus, ScanQrCode, Trash2 } from 'lucide-react'
+import { cancelQrScan, canScanQr, scanQrCode, scanQrFromImage, type ScanOutcome } from '@/lib/qr-scan'
 import { QrScanOverlay } from '@/components/phone/QrScanOverlay'
 import { parseConnectLink } from '@/lib/connect-link'
 import { pickReachableUrl } from '@/hooks/useConnectLink'
@@ -358,6 +358,23 @@ export function AppBackendPanel({ active, prefill = null, showNetworkAccess = fa
     const id = startAction({ type: 'scan' })
     if (id === null) return
     const outcome = await scanQrCode().finally(() => sendPanel({ type: 'settle', id }))
+    await applyScanOutcome(outcome)
+  }
+
+  /** Fork: Upload QR image — read the connect code from a screenshot or photo. */
+  async function scanConnectImage(file: File | undefined) {
+    if (!file) return
+    setListError(null)
+    let outcome: ScanOutcome
+    try { outcome = await scanQrFromImage(file) } catch { outcome = { kind: 'cancelled' } }
+    if (outcome.kind !== 'scanned') {
+      setListError('No QR code found in that picture. Use a clear screenshot of the code under Local network on your computer (Settings → Devices).')
+      return
+    }
+    await applyScanOutcome(outcome)
+  }
+
+  async function applyScanOutcome(outcome: ScanOutcome) {
     if (outcome.kind === 'denied') {
       setListError('Camera access is off. Turn it on for OpenAgentd in Settings to scan a code.')
     } else if (outcome.kind === 'scanned') {
@@ -739,6 +756,11 @@ export function AppBackendPanel({ active, prefill = null, showNetworkAccess = fa
                 Scan QR code
               </Button>
             )}
+            <label className={cn('inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-xs h-8 hover:bg-(--bg-key)', pending && 'pointer-events-none opacity-50')}>
+              <ImageUp size={ICON_SIZE_INLINE} aria-hidden="true" />
+              Upload QR image
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void scanConnectImage(f) }} />
+            </label>
           </div>
         )}
       </ComputersList>

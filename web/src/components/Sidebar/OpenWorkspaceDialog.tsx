@@ -56,6 +56,7 @@ export function useOpenWorkspaceDialog({
   const [browserPath, setBrowserPath] = useState<string | null>(null)
   const [parentPath, setParentPath] = useState<string | null>(null)
   const [dirs, setDirs] = useState<Array<{ name: string; path: string }>>([])
+  const [drives, setDrives] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [trustWorkspace, setTrustWorkspace] = useState<string | null>(null)
 
@@ -67,6 +68,7 @@ export function useOpenWorkspaceDialog({
       setBrowserPath(result.path)
       setParentPath(result.parent)
       setDirs(result.directories)
+      setDrives(result.drives)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't read directory")
     } finally {
@@ -159,6 +161,7 @@ export function useOpenWorkspaceDialog({
     loadBrowser,
     openSelectedFolder,
     confirmTrustedWorkspace,
+    drives,
   }
 }
 
@@ -186,6 +189,7 @@ export function OpenWorkspaceDialog({
     loadBrowser,
     openSelectedFolder,
     confirmTrustedWorkspace,
+    drives,
   } = state
   return (
     <Dialog
@@ -246,11 +250,7 @@ export function OpenWorkspaceDialog({
               <DialogDescription>Choose a workspace folder on the server.</DialogDescription>
             </DialogHeader>
             <div className="min-w-0 space-y-2">
-              <div className="min-w-0 rounded-sm border border-(--color-border) bg-(--bg-card) px-3 py-2">
-                <p className="min-w-0 font-mono text-xs text-(--color-text-muted) [overflow-wrap:anywhere]" title={browserPath ?? undefined}>
-                  {browserPath ?? 'Loading folders…'}
-                </p>
-              </div>
+              <ForkPathBar browserPath={browserPath} drives={drives} onGo={(p) => void loadBrowser(p)} />
               <div className="max-h-64 space-y-1 scroll-y rounded-sm border border-(--color-border) bg-(--bg-card) p-1">
                 {parentPath && (
                   <button
@@ -293,5 +293,46 @@ export function OpenWorkspaceDialog({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Fork: type or paste a folder path, or jump to another drive (D:, E: …). */
+function ForkPathBar({ browserPath, drives, onGo }: { browserPath: string | null; drives: string[]; onGo: (path: string) => void }) {
+  const [text, setText] = useState(browserPath ?? '')
+  useEffect(() => { setText(browserPath ?? '') }, [browserPath])
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <form
+        className="flex min-w-0 gap-1.5"
+        onSubmit={(e) => { e.preventDefault(); if (text.trim()) onGo(text.trim()) }}
+      >
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Type a folder path, e.g. D:\Projects"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          className="min-w-0 flex-1 rounded-sm border border-(--color-border) bg-(--bg-card) px-2 py-1.5 font-mono text-xs"
+        />
+        <Button type="submit" variant="default" size="sm">Go</Button>
+      </form>
+      {drives.length > 1 && (
+        <div className="flex flex-wrap gap-1">
+          {drives.map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => onGo(d)}
+              className={browserPath?.toUpperCase().startsWith(d.slice(0, 2).toUpperCase())
+                ? 'rounded-xs bg-(--bg-key) px-2 py-0.5 font-mono text-xs'
+                : 'rounded-xs px-2 py-0.5 font-mono text-xs text-(--color-text-muted) hover:bg-(--bg-key)'}
+            >
+              {d.slice(0, 2)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

@@ -331,6 +331,24 @@ async fn fork_speak(app: AppHandle, text: String, lang: Option<String>, flush: O
     }
 }
 
+/// Fork: download a file from the computer natively and open it (see
+/// `ShellPlugin.downloadUrl`); returns where it was saved.
+#[tauri::command]
+async fn fork_download(app: AppHandle, url: String, filename: String, authorization: Option<String>, origin: Option<String>) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        use tauri_plugin_openagentd_android::AndroidShellExt;
+        tauri::async_runtime::spawn_blocking(move || app.android_shell().download_url(&url, &filename, authorization.as_deref(), origin.as_deref()))
+            .await
+            .map_err(|e| format!("Download task failed: {e}"))?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, url, filename, authorization, origin);
+        Err("Native download is only on Android".into())
+    }
+}
+
 #[tauri::command]
 async fn fork_stop_speaking(app: AppHandle) -> Result<(), String> {
     #[cfg(target_os = "android")]
@@ -859,6 +877,7 @@ pub fn run() {
             app_move_to_background,
             fork_listen,
             fork_speak,
+            fork_download,
             fork_stop_speaking,
             theme::set_app_theme,
             cloud::cloud_status,

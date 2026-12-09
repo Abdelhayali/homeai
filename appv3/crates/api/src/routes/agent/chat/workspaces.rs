@@ -46,7 +46,13 @@ pub(super) async fn browse_workspace(q: Qs) -> ApiResult<Response> {
             }
         }
         let parent = root.parent().filter(|p| *p != root.as_path()).map(|p| p.display().to_string());
-        Ok(json(json!({"path": root.display().to_string(), "parent": parent, "directories": dirs})))
+        // Fork: every drive, so the picker can leave C: (Windows only).
+        let drives: Vec<String> = if cfg!(windows) {
+            (b'A'..=b'Z').map(|c| format!("{}:\\", c as char)).filter(|d| std::path::Path::new(d).is_dir()).collect()
+        } else {
+            vec![]
+        };
+        Ok(json(json!({"path": root.display().to_string(), "parent": parent, "directories": dirs, "drives": drives})))
     })
     .await
 }
