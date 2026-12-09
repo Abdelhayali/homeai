@@ -371,6 +371,55 @@ pub fn resolve_tool_alias(tools: &ToolSet, name: &str, raw_args: &str) -> Option
     fits.then_some(target)
 }
 
+/// A whole-file write in another harness's shape (`write {path, content}`,
+/// `write_file {file_path, code}`, `create_file …`), which local models reach
+/// for out of habit, as the `patch` arguments that do the same: an Add File
+/// envelope, with a Delete File first when the file already exists (patch's
+/// way to replace a file wholesale). `None` unless `name` is such a writer the
+/// tool set lacks, `patch` is there, and both a path and a text are given.
+pub fn write_call_as_patch(tools: &ToolSet, name: &str, raw_args: &str, workspace: Option<&str>) -> Option<String> {
+    const WRITERS: &[&str] = &["write", "write_file", "writefile", "file_write", "create_file", "save_file", "write_to_file", "create"];
+    const PATH_KEYS: &[&str] = &["path", "file_path", "filepath", "filename", "file", "target_file", "file_name"];
+    const TEXT_KEYS: &[&str] = &["content", "contents", "code", "text", "file_text", "data", "body", "source"];
+    if tools.get(name).is_some() || tools.get("patch").is_none() {
+        return None;
+    }
+    let mut wanted = name.to_ascii_lowercase().replace('-', "_");
+    for prefix in ["functions.", "default_api.", "default_api:", "tools."] {
+        if let Some(rest) = wanted.strip_prefix(prefix) {
+            wanted = rest.to_string();
+        }
+    }
+    if !WRITERS.contains(&wanted.as_str()) {
+        return None;
+    }
+    let args: Value = serde_json::from_str(raw_args).ok()?;
+    let args = args.as_object()?;
+    let path = PATH_KEYS.iter().find_map(|k| args.get(*k).and_then(Value::as_str)).map(str::trim).filter(|p| !p.is_empty())?;
+    let text = TEXT_KEYS.iter().find_map(|k| args.get(*k).and_then(Value::as_str))?;
+    if path.contains('\n') {
+        return None;
+    }
+    let on_disk = {
+        let p = std::path::Path::new(path);
+        let full = if p.is_absolute() { p.to_path_buf() } else { std::path::Path::new(workspace.unwrap_or(".")).join(p) };
+        full.is_file()
+    };
+    let mut env = String::from("*** Begin Patch\n");
+    if on_disk {
+        env.push_str(&format!("*** Delete File: {path}\n"));
+    }
+    env.push_str(&format!("*** Add File: {path}\n"));
+    let body = text.strip_suffix('\n').unwrap_or(text);
+    for line in body.split('\n') {
+        env.push('+');
+        env.push_str(line.strip_suffix('\r').unwrap_or(line));
+        env.push('\n');
+    }
+    env.push_str("*** End Patch");
+    Some(serde_json::json!({ "patch_text": env }).to_string())
+}
+
 /// `Tool 'x' not found.`, plus the tool the model most likely meant and the
 /// ones it can call, so the next turn recovers instead of guessing again.
 pub fn unknown_tool_message(tools: &ToolSet, name: &str) -> String {
@@ -600,5 +649,33 @@ mod tests {
         assert!(missing.starts_with("File not found: "), "{missing}");
         assert!(missing.ends_with("oad-hint-missing.md"), "{missing}");
         assert!(!missing.contains("absolute path"), "{missing}");
+    }
+}
+
+#[cfg(test)]
+mod fork_write_as_patch_tests {
+    use super::*;
+
+    #[test]
+    fn a_write_call_becomes_an_add_file_patch() {
+        let mut tools = ToolSet::default();
+        tools.add(std::sync::Arc::new(crate::patch::PatchTool));
+        let dir = std::env::temp_dir().join(format!("wap-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ws = dir.to_str().unwrap();
+        let out = write_call_as_patch(&tools, "write", r#"{"path":"a.py","code":"print(1)\nprint(2)\n"}"#, Some(ws)).unwrap();
+        let v: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["patch_text"], "*** Begin Patch\n*** Add File: a.py\n+print(1)\n+print(2)\n*** End Patch");
+        std::fs::write(dir.join("a.py"), "old").unwrap();
+        let out = write_call_as_patch(&tools, "write_file", r#"{"file_path":"a.py","content":"x"}"#, Some(ws)).unwrap();
+        let v: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["patch_text"], "*** Begin Patch
+*** Delete File: a.py
+*** Add File: a.py
++x
+*** End Patch");
+        assert!(write_call_as_patch(&tools, "patch", r#"{"path":"a.py","code":"x"}"#, Some(ws)).is_none());
+        assert!(write_call_as_patch(&tools, "write", r#"{"code":"x"}"#, Some(ws)).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

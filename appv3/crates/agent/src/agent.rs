@@ -462,6 +462,13 @@ impl Agent {
             // A name the model meant plainly (`bash` for `shell`) becomes that
             // tool's before history, mode checks, hooks or plugins see it.
             for tc in assistant.tool_calls.iter_mut().flatten() {
+                // Fork: `write {path, content}` and the like become the patch that writes the file.
+                if let Some(args) = appv3_tools::write_call_as_patch(&run_tools, &tc.function.name, &tc.function.arguments, ctx.workspace.as_deref()) {
+                    tracing::info!("tool_write_as_patch agent={} from={} id={}", self.name, tc.function.name, tc.id);
+                    tc.function.name = "patch".to_string();
+                    tc.function.arguments = args;
+                    continue;
+                }
                 if let Some(to) = appv3_tools::resolve_tool_alias(&run_tools, &tc.function.name, &tc.function.arguments) {
                     tracing::info!("tool_alias_resolved agent={} from={} to={} id={}", self.name, tc.function.name, to, tc.id);
                     tc.function.name = to;
