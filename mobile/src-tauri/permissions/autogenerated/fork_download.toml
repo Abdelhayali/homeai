@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fork-download"
+description = "Enables the fork_download command without any pre-configured scope."
+commands.allow = ["fork_download"]
+
+[[permission]]
+identifier = "deny-fork-download"
+description = "Denies the fork_download command without any pre-configured scope."
+commands.deny = ["fork_download"]

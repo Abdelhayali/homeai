@@ -4,45 +4,36 @@
  * version and its update sit on its row in Settings → Devices.
  */
 import { useEffect, useState } from 'react'
-import { AlertTriangle, ExternalLink, Globe, MessageSquare, Shield, Users, type LucideIcon } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 
-import { PRIVACY_URL } from '@/components/AiDataConsent'
 
-import { ReleaseNotesButton } from '@/components/ReleaseNotesDialog'
 import { SettingsPage } from '@/components/settings/SettingsPage'
 import { PanelRow } from '@/components/ui/panel-row'
 import { PanelSection } from '@/components/ui/panel-section'
 import { TEXT } from '@/components/settings/tokens'
-import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SectionCard } from '@/components/ui/section-card'
-import { Seal } from '@/components/brand/Logo'
-import { isMobileApp } from '@/lib/mobile-app'
 import { getPlatform } from '@/hooks/use-platform'
 import { clientLabel, clientVersion, versionSkew, WEB_BUILD_VERSION } from '@/lib/app-version'
-import { checkForUpdates, downloadUpdate, hasInAppUpdates, installUpdate, updatesByPackage, type UpdateStatus } from '@/lib/updater'
-import { openExternalUrl } from '@/lib/open-external'
+import { updatesByPackage } from '@/lib/updater'
 import { cn } from '@/lib/utils'
 import { useHealthQuery } from '@/queries/useHealthQuery'
-import { errorMessage } from '@/utils/errors'
 
 // ── Identity ──────────────────────────────────────────────────────────────
 
-const TAGLINE = 'The coding agent that shows its work'
-const WEBSITE_URL = 'https://openagentd.dev'
-const RELEASES_URL = 'https://github.com/lthoangg/openagentd/releases/latest'
+const TAGLINE = 'Your assistant on your own computer'
 
 function IdentityCard({ version }: { version?: string }) {
   return (
     <SectionCard>
       <div className="flex items-center gap-4 px-4 py-5 sm:px-5">
-        <Seal size={56} className="shrink-0 text-(--color-text)" />
+        <span aria-hidden="true" className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-[#1a1714] text-2xl font-bold text-[#faf6ec]">
+          R<span className="absolute right-2.5 bottom-3 size-2 rounded-full bg-[#4b88b5]" />
+        </span>
         <div className="min-w-0 flex-1">
           <span className="block text-lg font-semibold text-(--color-text)">Rafiq</span>
           <p className={cn('mt-0.5 font-mono', TEXT.hint)}>
             {version ? `${TAGLINE} · v${version}` : TAGLINE}
           </p>
-          {version && <ReleaseNotesButton className="mt-2" version={version} />}
         </div>
       </div>
     </SectionCard>
@@ -117,210 +108,6 @@ function VersionSection({ client, server }: { client?: string; server?: string }
   )
 }
 
-// ── Updates ───────────────────────────────────────────────────────────────
-
-/** Linux: the app is a .deb, which nothing inside the app can replace. */
-function PackageUpdatesSection() {
-  return (
-    <PanelSection title="Updates" flush>
-      <PanelRow
-        label={clientLabel()}
-        description="To update, install the newer .deb from the releases page, or run the install command again."
-      >
-        <Button size="sm" variant="default" onClick={() => void openExternalUrl(RELEASES_URL)}>
-          Open releases page
-        </Button>
-      </PanelRow>
-    </PanelSection>
-  )
-}
-
-function UpdatesSection() {
-  const [status, setStatus] = useState<UpdateStatus | null>(null)
-  const [pending, setPending] = useState(false)
-  const [confirmRestart, setConfirmRestart] = useState(false)
-  const mobile = isMobileApp()
-
-  async function onCheck() {
-    setPending(true)
-    setStatus({ status: 'checking' })
-    try {
-      const found = await checkForUpdates(false)
-      // The desktop's one decision is the restart, as in the update notice:
-      // a found update downloads without a second button. Android asks first
-      // (an APK, on what may be mobile data).
-      if (found.status === 'available' && !mobile) {
-        setStatus({ ...found, status: 'downloading' })
-        setStatus(await downloadUpdate())
-      } else {
-        setStatus(found)
-      }
-    } catch (error) {
-      setStatus({ status: 'error', message: errorMessage(error) })
-    } finally {
-      setPending(false)
-    }
-  }
-
-  async function onDownload() {
-    setPending(true)
-    try {
-      setStatus(await downloadUpdate())
-    } catch (error) {
-      setStatus({ status: 'error', message: errorMessage(error) })
-    } finally {
-      setPending(false)
-    }
-  }
-
-  async function onInstall() {
-    setPending(true)
-    setStatus((current) => current ? { ...current, status: 'installing' } : { status: 'installing' })
-    if (mobile) {
-      // Android hands off to the system installer and returns; the system
-      // replaces the app if the user confirms.
-      try {
-        await installUpdate()
-        setStatus((current) => current ? { ...current, status: 'downloaded' } : null)
-      } catch (error) {
-        setStatus({ status: 'error', message: errorMessage(error) })
-      } finally {
-        setPending(false)
-      }
-      return
-    }
-    try {
-      const RESTART_TIMEOUT_MS = 60_000
-      await Promise.race([
-        installUpdate(),
-        new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error('Restart timed out. Quit and reopen OpenAgentd.')),
-            RESTART_TIMEOUT_MS,
-          ),
-        ),
-      ])
-    } catch (error) {
-      setStatus({ status: 'error', message: errorMessage(error) })
-      setPending(false)
-    }
-  }
-
-  const showNotes = status?.version && (status.status === 'available' || status.status === 'downloaded')
-
-  return (
-    <PanelSection title="Updates" flush>
-      <PanelRow
-        label={
-          <span className="flex items-center gap-2">
-            {clientLabel()}
-            <span className="rounded-xs border border-(--color-border) bg-(--bg-key) px-1.5 py-0.5 text-meta font-semibold text-(--color-text-muted) select-none">
-              {statusTitle(status)}
-            </span>
-          </span>
-        }
-        description={
-          <>
-            <span role="status">{statusDescription(status, mobile)}</span>
-            {showNotes ? (
-              <ReleaseNotesButton className="mt-1.5 block" version={status.version!} fallbackNotes={status.notes} />
-            ) : null}
-          </>
-        }
-      >
-        <Button size="sm" variant="default" disabled={pending} onClick={() => void onCheck()}>
-          Check for updates
-        </Button>
-        {status?.status === 'available' && mobile ? (
-          <Button size="sm" variant="primary" disabled={pending} onClick={() => void onDownload()}>
-            Download
-          </Button>
-        ) : null}
-        {status?.status === 'downloaded' ? (
-          <Button size="sm" variant="primary" disabled={pending} onClick={() => setConfirmRestart(true)}>
-            {mobile ? 'Install…' : 'Restart to update…'}
-          </Button>
-        ) : null}
-      </PanelRow>
-      <ConfirmDialog
-        open={confirmRestart}
-        onOpenChange={setConfirmRestart}
-        tone="default"
-        title={mobile ? 'Install the update?' : 'Restart OpenAgentd to update?'}
-        description={mobile
-          ? 'Android asks you to confirm. OpenAgentd closes while it updates; agents keep running on the server.'
-          : 'OpenAgentd restarts to finish the update. Running agents stop for the restart and resume when it is back.'}
-        confirmLabel={mobile ? 'Install' : 'Restart to update'}
-        onConfirm={() => { void onInstall() }}
-      />
-    </PanelSection>
-  )
-}
-
-function statusTitle(status: UpdateStatus | null): string {
-  if (!status) return 'not checked'
-  if (status.status === 'checking') return 'checking'
-  if (status.status === 'available') return 'update available'
-  if (status.status === 'downloading') return 'downloading'
-  if (status.status === 'downloaded') return 'ready'
-  if (status.status === 'installing') return 'installing'
-  if (status.status === 'up_to_date') return 'up to date'
-  if (status.status === 'error') return 'error'
-  return 'not checked'
-}
-
-function statusDescription(status: UpdateStatus | null, mobile = false): string {
-  if (!status) return 'Check for app updates from here. Automatic checks also run in the background.'
-  if (status.message) return status.message
-  if (status.status === 'checking') return 'Checking for updates…'
-  if (status.status === 'available') {
-    return `OpenAgentd ${status.version} is available. Current version: ${status.current_version}.`
-  }
-  if (status.status === 'downloading') return `Downloading OpenAgentd ${status.version}…`
-  if (status.status === 'downloaded') {
-    return mobile ? `OpenAgentd ${status.version} is ready to install.` : `OpenAgentd ${status.version} is ready. It installs when the app restarts.`
-  }
-  if (status.status === 'installing') {
-    return mobile ? 'Opening the installer…' : 'Installing the update. OpenAgentd will restart when installation completes.'
-  }
-  if (status.status === 'up_to_date') return `OpenAgentd ${status.current_version} is the latest version.`
-  if (status.status === 'error') return "Couldn't check for updates."
-  return 'Check for app updates from here.'
-}
-
-// ── Community ─────────────────────────────────────────────────────────────
-
-const COMMUNITY_LINKS: readonly { href: string; icon: LucideIcon; title: string; body: string }[] = [
-  { href: WEBSITE_URL, icon: Globe, title: 'Website', body: 'Features, downloads, and setup guides at openagentd.dev.' },
-  { href: 'https://discord.gg/cz6GQHQUMg', icon: MessageSquare, title: 'Discord server', body: 'Join the chat, ask questions, and get help from the community.' },
-  { href: 'https://www.facebook.com/groups/1256361676707935', icon: Users, title: 'Facebook group', body: 'Connect with other OpenAgentd users and maintainers on Facebook.' },
-  { href: PRIVACY_URL, icon: Shield, title: 'Privacy policy', body: 'What the apps send to your server and the AI providers it uses.' },
-]
-
-/** One link of Community and support: a row like every other settings row. */
-function CommunityLink({ href, icon: Icon, title, body }: (typeof COMMUNITY_LINKS)[number]) {
-  return (
-    <button
-      type="button"
-      onClick={() => void openExternalUrl(href)}
-      className={cn(
-        'flex w-full items-start gap-3 px-4 py-3 text-left sm:px-5',
-        'transition-colors duration-(--motion-instant) pointer-fine:hover:bg-(--bg-key)/40',
-        'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--focus-ring)',
-      )}
-    >
-      <Icon size={16} className="mt-0.5 shrink-0 text-(--color-text-2)" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className={cn('flex items-center gap-1.5', TEXT.label)}>
-          <span>{title}</span>
-          <ExternalLink size={12} className="text-(--color-text-subtle)" aria-hidden="true" />
-        </span>
-        <span className={cn('mt-0.5 block', TEXT.hint)}>{body}</span>
-      </span>
-    </button>
-  )
-}
-
 // ── Page ──────────────────────────────────────────────────────────────────
 
 export function AboutSettingsPage() {
@@ -328,22 +115,11 @@ export function AboutSettingsPage() {
   const client = useClientVersion()
 
   return (
-    <SettingsPage title="About OpenAgentd">
+    <SettingsPage title="About Rafiq">
       <IdentityCard version={client ?? serverVersion} />
 
       <VersionSection client={client} server={serverVersion} />
 
-      {/* Updates come from the desktop and mobile shells; the browser build has none. */}
-      {hasInAppUpdates() && <UpdatesSection />}
-      {updatesByPackage() && <PackageUpdatesSection />}
-
-      <PanelSection
-        title="Community and support"
-        description="Ask questions, share what you built, and follow along."
-        flush
-      >
-        {COMMUNITY_LINKS.map((link) => <CommunityLink key={link.href} {...link} />)}
-      </PanelSection>
     </SettingsPage>
   )
 }
