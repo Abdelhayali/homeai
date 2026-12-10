@@ -480,6 +480,10 @@ pub fn earliest_recovery(provider_id: &str, enabled: &[&Credential], except: Opt
 /// A non-empty value the user exported before starting the server (values
 /// a `.env` file put into the environment are not counted).
 pub fn env_override(name: &str) -> Option<String> {
+    // Fork: on an Online-access computer the local model is the main PC's (fork.yaml `role: online`).
+    if let Some(v) = crate::fork_policy::online_value(name) {
+        return Some(v);
+    }
     crate::env::os_environ(name).filter(|v| !v.is_empty())
 }
 

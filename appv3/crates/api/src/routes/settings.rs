@@ -153,6 +153,12 @@ fn fork_policy_body(p: &appv3_core::fork_policy::ForkPolicy) -> Value {
         "memory_update": p.memory_update,
         "relay_url": openagentd_cloud::endpoints::relay_override(),
         "relay_default": openagentd_cloud::endpoints::API,
+        // Computer role (Settings > Computer). Main: the address and key a laptop types in.
+        "role": if p.online { "online" } else { "main" },
+        "main_url": p.main_url,
+        "main_key_set": !p.main_key.is_empty(),
+        "online_address": openagentd_cloud::endpoints::relay_override(),
+        "online_key": if p.online { None } else { appv3_core::fork_policy::online_key(false).ok() },
     })
 }
 
@@ -179,13 +185,33 @@ async fn put_fork_policy(raw: Bytes) -> ApiResult<Response> {
     if let Some(l) = v.get("folder_lock") {
         p.folder_lock = l.as_bool().ok_or_else(|| ApiError::unprocessable("folder_lock must be true or false".to_string()))?;
     }
+    if let Some(r) = v.get("role") {
+        p.online = match r.as_str() {
+            Some("online") => true,
+            Some("main") => false,
+            _ => return Err(ApiError::unprocessable("role must be main or online".to_string())),
+        };
+    }
+    if let Some(u) = v.get("main_url") {
+        let u = u.as_str().ok_or_else(|| ApiError::unprocessable("main_url must be text".to_string()))?.trim().trim_end_matches('/');
+        if !u.is_empty() && !(u.starts_with("http://") || u.starts_with("https://")) {
+            return Err(ApiError::unprocessable("main_url must start with https:// or http://".to_string()));
+        }
+        p.main_url = u.to_string();
+    }
+    if let Some(k) = v.get("main_key") {
+        p.main_key = k.as_str().ok_or_else(|| ApiError::unprocessable("main_key must be text".to_string()))?.trim().to_string();
+    }
+    if v.get("renew_online_key").and_then(Value::as_bool) == Some(true) {
+        appv3_core::fork_policy::online_key(true).map_err(internal)?;
+    }
     if let Some(r) = v.get("relay_url") {
         crate::cloud::fork_relay_file();
         let r = if r.is_null() { None } else { Some(r.as_str().ok_or_else(|| ApiError::unprocessable("relay_url must be text".to_string()))?) };
         openagentd_cloud::endpoints::save_relay_override(r).map_err(|e| ApiError::unprocessable(e.to_string()))?;
     }
     save(&p).map_err(internal)?;
-    tracing::info!("fork_policy_saved approvals={} folder_lock={}", p.approvals.as_str(), p.folder_lock);
+    tracing::info!("fork_policy_saved approvals={} folder_lock={} online={}", p.approvals.as_str(), p.folder_lock, p.online);
     Ok(json(fork_policy_body(&p)))
 }
 

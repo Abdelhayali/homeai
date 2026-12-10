@@ -20,6 +20,12 @@ export interface ForkPolicy {
   auto_approve?: boolean
   relay_url?: string | null
   relay_default?: string
+  role?: 'main' | 'online'
+  main_url?: string
+  main_key?: string
+  main_key_set?: boolean
+  online_address?: string | null
+  online_key?: string | null
 }
 
 export const MODES: { id: Mode; label: string; body: string }[] = [

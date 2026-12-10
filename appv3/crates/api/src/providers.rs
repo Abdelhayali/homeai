@@ -270,7 +270,9 @@ pub async fn fork_learn_local_context_loop() {
     loop {
         let base = resolve(&HashMap::new(), "LOCALAI_BASE_URL", "", false);
         if !base.is_empty() {
-            if let Ok(v) = get_json(&format!("{}/models", base.trim_end_matches('/')), &[]).await {
+            let key = resolve(&HashMap::new(), "LOCALAI_API_KEY", "", false);
+            let headers = if key.is_empty() { vec![] } else { vec![("Authorization", format!("Bearer {key}"))] };
+            if let Ok(v) = get_json(&format!("{}/models", base.trim_end_matches('/')), &headers).await {
                 let models: Vec<&serde_json::Value> = v.get("data").and_then(|d| d.as_array()).into_iter().flatten().collect();
                 let single = models.len() == 1;
                 for m in models {

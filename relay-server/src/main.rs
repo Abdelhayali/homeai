@@ -6,11 +6,13 @@
 //! - `RELAY_ADMIN_PASSWORD` (required, 12+ characters): approves sign-ins on /device.
 //! - `RELAY_BIND` (default `0.0.0.0:8787`).
 //! - `RELAY_STATE` (default `relay-state.json`): accounts, devices and rosters.
+//! - `RELAY_ONLINE_KEY_FILE` (fork): key for `/llm` and `/launcher`, see `online.rs`.
 //!
 //! Traffic between devices stays end-to-end encrypted (Noise, keyed to the
 //! account's signed device list); this server only forwards it.
 
 mod cloud;
+mod online;
 mod relay;
 
 use axum::extract::{Form, Query, State};
@@ -137,7 +139,7 @@ async fn main() {
         });
     }
     let admin = Router::new().route("/", get(home)).route("/device", get(device_page).post(device_post)).with_state(Admin { fake: fake.clone(), password });
-    let app = fake.router().merge(admin).layer(tower_http::catch_panic::CatchPanicLayer::new());
+    let app = fake.router().merge(admin).merge(online::router()).layer(tower_http::catch_panic::CatchPanicLayer::new());
     let listener = tokio::net::TcpListener::bind(&bind).await.unwrap_or_else(|e| {
         eprintln!("cannot listen on {bind}: {e}");
         std::process::exit(1)

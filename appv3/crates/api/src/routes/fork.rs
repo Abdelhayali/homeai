@@ -33,6 +33,10 @@ pub fn router() -> Router<AppState> {
 }
 
 fn launcher_url() -> String {
+    // Online access: the main PC's launcher behind its relay.
+    if let Some((url, _)) = appv3_core::fork_policy::online_main() {
+        return format!("{url}/launcher");
+    }
     std::env::var("FORK_LAUNCHER_URL").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "http://127.0.0.1:7860".into()).trim_end_matches('/').to_string()
 }
 
@@ -44,13 +48,21 @@ fn unreachable(e: impl std::fmt::Display) -> ApiError {
     ApiError::new(502, format!("The DualGPU launcher is not running on this computer (start START-GUI.bat): {e}"))
 }
 
+/// The main PC's key on an Online-access computer.
+fn launcher_auth(req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    match appv3_core::fork_policy::online_main() {
+        Some((_, key)) if !key.is_empty() => req.bearer_auth(key),
+        _ => req,
+    }
+}
+
 async fn launcher_get(path: &str) -> ApiResult<Value> {
-    let r = crate::providers::reqwest_client().get(format!("{}{path}", launcher_url())).timeout(Duration::from_secs(15)).send().await.map_err(unreachable)?;
+    let r = launcher_auth(crate::providers::reqwest_client().get(format!("{}{path}", launcher_url()))).timeout(Duration::from_secs(15)).send().await.map_err(unreachable)?;
     r.json::<Value>().await.map_err(unreachable)
 }
 
 async fn launcher_post(path: &str, body: Value) -> ApiResult<Value> {
-    let r = crate::providers::reqwest_client().post(format!("{}{path}", launcher_url())).json(&body).timeout(Duration::from_secs(60)).send().await.map_err(unreachable)?;
+    let r = launcher_auth(crate::providers::reqwest_client().post(format!("{}{path}", launcher_url()))).json(&body).timeout(Duration::from_secs(60)).send().await.map_err(unreachable)?;
     let status = r.status().as_u16();
     let v = r.json::<Value>().await.unwrap_or(Value::Null);
     if status >= 400 || v.get("ok") == Some(&Value::Bool(false)) {
