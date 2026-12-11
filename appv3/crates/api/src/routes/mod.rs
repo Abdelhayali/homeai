@@ -12,6 +12,7 @@ pub mod mcp;
 pub mod mcp_gallery;
 pub mod mcp_sign_in;
 pub mod misc;
+pub mod online_api;
 pub mod modules;
 pub mod plugins;
 pub mod preview;
@@ -39,6 +40,7 @@ pub fn router() -> Router<AppState> {
         .nest("/api/scheduler", scheduler::router())
         .nest("/api/settings", settings::router())
         .nest("/api/fork", fork::router())
+        .merge(online_api::router())
         .nest("/api/secrets", secrets::router())
         .nest("/api/mcp", mcp::router())
         .nest("/api/plugins", plugins::router())

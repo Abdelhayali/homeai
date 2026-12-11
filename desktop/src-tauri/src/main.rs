@@ -18,6 +18,7 @@ mod watchdog;
 mod remote_update;
 mod network_access;
 mod tunnel;
+mod launcher;
 mod preview_relay;
 mod browser_cookies;
 mod browser_view;
@@ -849,6 +850,7 @@ fn main() {
             island::start(app.handle());
             agent_pages::start(app.handle());
             pet::start(app.handle());
+            launcher::start(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())

@@ -232,6 +232,7 @@ pub fn install_desktop_menus(app: &tauri::App) -> Result<()> {
     // The last terminal, or a new shell. No key: the palette and the Review
     // panel's "+" menu open one too, and a terminal keeps Ctrl+` for its shell.
     let view_terminal = MenuItem::with_id(app, MENU_TERMINAL, "Open Terminal", true, None::<&str>)?;
+    let view_model_launcher = MenuItem::with_id(app, crate::launcher::MENU_LAUNCHER, "Model Launcher", true, None::<&str>)?;
     let view_maximize_review_panel = MenuItem::with_id(
         app,
         MENU_MAXIMIZE_REVIEW_PANEL,
@@ -375,6 +376,7 @@ pub fn install_desktop_menus(app: &tauri::App) -> Result<()> {
         .item(&view_terminal)
         .item(&view_maximize_review_panel)
         .separator()
+        .item(&view_model_launcher)
         .item(&view_agent_capabilities)
         .item(&view_scheduler)
         .separator()
@@ -774,6 +776,7 @@ pub fn handle_desktop_menu(app: &AppHandle, id: &str) {
         }
         MENU_USAGE_MANAGE => emit_frontend_command(app, "settings_providers"),
         crate::pet::MENU_TOGGLE_PET => crate::pet::toggle(app),
+        crate::launcher::MENU_LAUNCHER => crate::launcher::open(app),
         MENU_QUIT => crate::quit_app(app),
         _ => {}
     }

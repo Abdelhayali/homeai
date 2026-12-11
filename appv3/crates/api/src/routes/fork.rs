@@ -45,7 +45,7 @@ fn stt_url() -> String {
 }
 
 fn unreachable(e: impl std::fmt::Display) -> ApiError {
-    ApiError::new(502, format!("The DualGPU launcher is not running on this computer (start START-GUI.bat): {e}"))
+    ApiError::new(502, format!("The DualGPU launcher is not running on this computer (Rafiq starts it from D:\\DualGPU; or run START-GUI.bat): {e}"))
 }
 
 /// The main PC's key on an Online-access computer.

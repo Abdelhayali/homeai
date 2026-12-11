@@ -3,6 +3,8 @@
  * - Main: this PC runs the model (DualGPU launcher). A laptop types this PC's address and key to use it.
  * - Online access: Rafiq runs here (agents, terminal, files on this computer) but the model and the
  *   model list come from the main PC, through its relay (`/llm`, `/launcher`, see relay-server/src/online.rs).
+ * Main also serves the model as an OpenAI-compatible API on Rafiq's own tunnel address (`/llm/v1`, same key;
+ * appv3/crates/api/src/routes/online_api.rs), so no separate relay is needed.
  * Saved in `fork.yaml` (`role`, `main_url`, `main_key`) through GET/PUT /settings/fork-policy.
  */
 import { useEffect, useState } from 'react'
@@ -12,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PanelSection } from '@/components/ui/panel-section'
 import { errorMessage } from '@/utils/errors'
+import { getNetworkAccessStatus } from '@/lib/app-network-access'
 
 export function ForkComputerSection() {
   const [policy, setPolicy] = useState<ForkPolicy | null>(null)
@@ -20,6 +23,24 @@ export function ForkComputerSection() {
   const [key, setKey] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
   const [showKey, setShowKey] = useState(false)
+  const [tunnel, setTunnel] = useState<string | null>(null)
+
+  // Rafiq's own Cloudflare address (desktop app); it comes a few seconds after start.
+  useEffect(() => {
+    let stop = false
+    const poll = () =>
+      getNetworkAccessStatus()
+        .then((st) => {
+          if (stop) return
+          if (st?.public_url) setTunnel(st.public_url.replace(/\/+$/, ''))
+          else setTimeout(poll, 3000)
+        })
+        .catch(() => {})
+    poll()
+    return () => {
+      stop = true
+    }
+  }, [])
 
   useEffect(() => {
     forkPolicyCall('GET').then(
@@ -50,6 +71,8 @@ export function ForkComputerSection() {
   }
 
   const online = policy?.role === 'online'
+  const address = policy?.online_address || tunnel || ''
+  const apiBase = address ? `${address.replace(/\/+$/, '')}/llm/v1` : ''
 
   return (
     <PanelSection
@@ -80,9 +103,9 @@ export function ForkComputerSection() {
               <div className="text-sm">
                 <span className="font-medium">Address</span>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate">{policy.online_address || 'No relay address yet (start the relay: START-RELAY.bat)'}</code>
-                  {policy.online_address ? (
-                    <Button size="sm" variant="subtle" onClick={() => copy(policy.online_address ?? '', 'Address')}>
+                  <code className="min-w-0 flex-1 truncate">{address || 'No address yet (the Cloudflare tunnel starts a few seconds after Rafiq)'}</code>
+                  {address ? (
+                    <Button size="sm" variant="subtle" onClick={() => copy(address, 'Address')}>
                       Copy
                     </Button>
                   ) : null}
@@ -101,9 +124,30 @@ export function ForkComputerSection() {
                 </div>
               </div>
               <div>
-                <Button size="sm" variant="subtle" onClick={() => save({ renew_online_key: true }, 'New key made. Laptops need the new key.')}>
+                <Button size="sm" variant="subtle" onClick={() => save({ renew_online_key: true }, 'New key made. Laptops and API apps need the new key.')}>
                   New key
                 </Button>
+              </div>
+              <div className="mt-2 border-t pt-2 text-sm">
+                <span className="font-medium">OpenAI-compatible API</span>
+                <span className="block opacity-70">Any app that takes an OpenAI base URL and API key can use the model running on this PC. The key is the same one as above.</span>
+                <div className="mt-1 flex items-center gap-2">
+                  <code className="min-w-0 flex-1 truncate">{apiBase || 'Waiting for the Cloudflare address…'}</code>
+                  {apiBase ? (
+                    <Button size="sm" variant="subtle" onClick={() => copy(apiBase, 'API URL')}>
+                      Copy
+                    </Button>
+                  ) : null}
+                </div>
+                {apiBase ? (
+                  <div className="mt-1 flex items-center gap-2">
+                    <code className="min-w-0 flex-1 truncate opacity-70">{`curl ${apiBase}/models -H "Authorization: Bearer <key>"`}</code>
+                    <Button size="sm" variant="subtle" onClick={() => copy(`curl ${apiBase}/chat/completions -H "Authorization: Bearer ${policy.online_key ?? ''}" -H "Content-Type: application/json" -d '{"model":"local","messages":[{"role":"user","content":"Hello"}]}'`, 'Test command')}>
+                      Copy test
+                    </Button>
+                  </div>
+                ) : null}
+                <span className="mt-1 block text-xs opacity-60">The Cloudflare address changes each time Rafiq restarts.</span>
               </div>
             </div>
           ) : (
