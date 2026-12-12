@@ -34,7 +34,7 @@ Both apps update themselves: when a new release is published here, Rafiq downloa
 
 <img src="documents/assets/rafiq/launcher.webp" alt="Model launcher: model, preset, engine, files and live GPU use">
 
-The launcher picks a model, downloads its files and engine, and starts it on your GPUs. It works with any local model and engine that serves an OpenAI-compatible API, such as llama.cpp, Ollama, LM Studio or vLLM. You can also point Rafiq at a model server you already run.
+The built-in launcher picks a model, downloads its files and engine (llama.cpp-based), and starts it on your GPUs. Rafiq also works with any local model server you already run that speaks the OpenAI API, such as llama.cpp, Ollama, LM Studio or vLLM.
 
 ## Using the API
 
