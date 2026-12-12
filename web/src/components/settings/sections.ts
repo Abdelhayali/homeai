@@ -22,6 +22,7 @@ import {
   Sparkles,
   Waypoints,
   Wrench,
+  Cable,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -103,6 +104,7 @@ const SECTION_DEFS = {
   // Devices
   // One home: the computers, Remote control (the account) and the local network.
   switch_computer: { label: 'Devices', description: 'Which computer this app uses, and which devices can reach it', keywords: ['computers', 'server', 'connection', 'backend', 'switch computer', 'remote control', 'account', 'cloud', 'sign in', 'connect your phone'], icon: MonitorSmartphone, group: 'devices' },
+  model_api: { label: 'Model API', description: 'URL and key to use the PC\'s model from any app', keywords: ['api', 'openai', 'url', 'key', 'cloudflare', 'llm', 'computer', 'main', 'online access', 'laptop'], icon: Cable, group: 'devices' },
   // Footer
   about: { label: 'About', description: 'Version, updates and community', keywords: ['about openagentd'], icon: Info, group: 'footer' },
 } satisfies Record<TopLevelSection, Omit<SettingsSectionDef, 'id'>>

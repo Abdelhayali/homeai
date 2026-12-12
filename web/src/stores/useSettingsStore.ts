@@ -39,6 +39,7 @@ export const SETTINGS_SECTION_IDS = [
   'browser',
   'secrets',
   'switch_computer',
+  'model_api',
   'about',
 ] as const
 

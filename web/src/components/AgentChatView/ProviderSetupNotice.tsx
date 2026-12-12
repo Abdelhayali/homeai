@@ -1,5 +1,13 @@
 import { Button } from '@/components/ui/button'
 import { Callout } from '@/components/ui/callout'
+import { isDesktopShell } from '@/lib/desktop-shell'
+
+/** Fork: on the desktop a local model's notice opens the DualGPU model launcher (launcher.rs). */
+function openLauncher(fallback: () => void) {
+  import('@tauri-apps/api/core')
+    .then((core) => core.invoke('fork_open_launcher'))
+    .catch(fallback)
+}
 
 const DEFAULT_MESSAGE = 'Sign in or add a key once, and every session can use it.'
 
@@ -33,6 +41,7 @@ export function ProviderSetupNotice({
 }) {
   if (setupMessage === null && hasConfiguredProvider) return null
   const dismissible = setupMessage !== null && hasConfiguredProvider
+  const localModel = isDesktopShell() && !!missingProvider?.model.startsWith('local:')
   const named = !hasConfiguredProvider ? missingProvider : null
   const title = named ? `Connect ${named.label} to keep chatting` : 'Connect a model to start chatting'
   // A model reads `provider:model` in mono wherever it appears.
@@ -48,7 +57,12 @@ export function ProviderSetupNotice({
         title={title}
         action={
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={onOpenProviders}>Open Models</Button>
+            <Button
+              size="sm"
+              onClick={localModel ? () => openLauncher(onOpenProviders) : onOpenProviders}
+            >
+              {localModel ? 'Open model launcher' : 'Open Models'}
+            </Button>
             {named && onChooseModel && (
               <Button type="button" variant="ghost" size="sm" onClick={onChooseModel}>Choose model</Button>
             )}

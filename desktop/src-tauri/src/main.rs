@@ -699,6 +699,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             notifications::show_desktop_notification,
+            launcher::fork_open_launcher,
             commands::secure_get_access_key,
             commands::secure_set_access_key,
             commands::secure_delete_access_key,

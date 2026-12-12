@@ -114,6 +114,12 @@ pub fn start(app: &AppHandle) {
     });
 }
 
+/// The chat's "Open Models" on a local model: the same launcher window.
+#[tauri::command]
+pub fn fork_open_launcher(app: AppHandle) {
+    open(&app);
+}
+
 /// View > Model Launcher: the launcher's page in a Rafiq window.
 pub fn open(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(LABEL) {
