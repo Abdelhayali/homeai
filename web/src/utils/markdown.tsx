@@ -7,7 +7,7 @@
  * across all views.
  */
 
-import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, createElement, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Markdown } from '@tanstack/markdown/react'
 import { parseMarkdown } from '@tanstack/markdown'
 import { streamingMarkdownExtension } from '@tanstack/markdown/extensions/streaming'
@@ -826,11 +826,11 @@ function MarkdownCode({ children, ...props }: React.HTMLAttributes<HTMLElement>)
 }
 
 function MarkdownTd({ children, ...props }: React.HTMLAttributes<HTMLTableCellElement>) {
-  return <td {...props}>{renderCellWithBr(children)}</td>
+  return <td dir="auto" {...props}>{renderCellWithBr(children)}</td>
 }
 
 function MarkdownTh({ children, ...props }: React.HTMLAttributes<HTMLTableCellElement>) {
-  return <th {...props}>{renderCellWithBr(children)}</th>
+  return <th dir="auto" {...props}>{renderCellWithBr(children)}</th>
 }
 
 function MarkdownImg({ src, alt, title }: React.ImgHTMLAttributes<HTMLImageElement>) {
@@ -885,6 +885,14 @@ function MarkdownDetails(props: { 'data-summary'?: string; 'data-open'?: string;
   )
 }
 
+// Fork: Arabic and English mixed in one answer. `dir="auto"` gives each block the direction of its first
+// strong letter, so an Arabic line reads right to left (bullets on the right) and an English one left to right.
+function autoDir<T extends keyof React.JSX.IntrinsicElements>(Tag: T) {
+  const C = (props: React.HTMLAttributes<HTMLElement>) => createElement(Tag, { dir: 'auto', ...props })
+  C.displayName = `AutoDir(${String(Tag)})`
+  return C
+}
+
 const MARKDOWN_COMPONENTS = {
   pre: MarkdownPre,
   'math-block': MarkdownMathBlock,
@@ -899,6 +907,17 @@ const MARKDOWN_COMPONENTS = {
   'oa-html-inline': MarkdownHtml,
   'oa-html-wrap': MarkdownHtmlWrap,
   'oa-details': MarkdownDetails,
+  p: autoDir('p'),
+  li: autoDir('li'),
+  ul: autoDir('ul'),
+  ol: autoDir('ol'),
+  blockquote: autoDir('blockquote'),
+  h1: autoDir('h1'),
+  h2: autoDir('h2'),
+  h3: autoDir('h3'),
+  h4: autoDir('h4'),
+  h5: autoDir('h5'),
+  h6: autoDir('h6'),
 }
 
 // Me: module-level constant so every ``MarkdownBlock`` instance shares one

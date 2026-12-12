@@ -559,13 +559,13 @@ pub async fn fetch_release_notes(version: &str) -> Result<ReleaseNotesResponse, 
     } else {
         format!("v{version}")
     };
-    let url = format!("https://api.github.com/repos/lthoangg/openagentd/releases/tags/{tag}");
+    let url = format!("https://api.github.com/repos/Abdelhayali/rafiq/releases/tags/{tag}");
     // Shared process-wide client (see `usage::shared_client`) — reuses the
     // warm connection pool and, unlike a bare `Client::new()`, carries a
     // 10s total timeout so a stalled GitHub API call can't pend forever.
     let release = crate::usage::shared_client()
         .get(&url)
-        .header(reqwest::header::USER_AGENT, "OpenAgentd updater")
+        .header(reqwest::header::USER_AGENT, "Rafiq updater")
         .send()
         .await
         .map_err(|e| format!("Fetch release notes: {e}"))?

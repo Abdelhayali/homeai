@@ -20,10 +20,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-const REPO: &str = "lthoangg/openagentd";
+const REPO: &str = "Abdelhayali/rafiq";
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 const ANDROID_FEED: &str =
-    "https://github.com/lthoangg/openagentd/releases/download/latest-android/latest.json";
+    "https://github.com/Abdelhayali/rafiq/releases/latest/download/latest-android.json";
 /// Build-time override of the Android feed, for testing an update end to
 /// end against a local server. Release builds never set it; when set, the
 /// APK URL check only requires an `.apk` path.
@@ -556,15 +556,15 @@ mod tests {
     #[test]
     fn only_this_repositorys_release_apks_are_accepted() {
         assert!(validate_apk_url(
-            "https://github.com/lthoangg/openagentd/releases/download/v3.49.0/OpenAgentd_3.49.0_Android.apk"
+            "https://github.com/Abdelhayali/rafiq/releases/download/v3.49.0/OpenAgentd_3.49.0_Android.apk"
         )
         .is_ok());
         assert!(validate_apk_url("https://evil.example/OpenAgentd.apk").is_err());
         assert!(validate_apk_url(
-            "https://github.com/lthoangg/openagentd/releases/download/latest-android/x.apk"
+            "https://github.com/Abdelhayali/rafiq/releases/download/latest-android/x.apk"
         )
         .is_err());
-        assert!(validate_apk_url("http://github.com/lthoangg/openagentd/releases/download/v1/a.apk").is_err());
+        assert!(validate_apk_url("http://github.com/Abdelhayali/rafiq/releases/download/v1/a.apk").is_err());
     }
 
     #[test]

@@ -130,7 +130,7 @@ export function UpdateCard() {
       // The desktop's one decision is the restart: fetch the update now.
       const version = next.version ?? ''
       if (asked) {
-        pushToast({ tone: 'info', title: `Downloading OpenAgentd ${version}`, description: 'It asks to restart when it is ready.' })
+        pushToast({ tone: 'info', title: `Downloading Rafiq ${version}`, description: 'It asks to restart when it is ready.' })
       }
       void invokeDownloadUpdate()
         .then((downloaded) => { if (mountedRef.current) move({ type: 'downloaded', status: downloaded }) })
@@ -144,7 +144,7 @@ export function UpdateCard() {
     if (next.status === 'up_to_date' && asked) {
       pushToast({
         tone: 'success',
-        title: 'OpenAgentd is up to date',
+        title: 'Rafiq is up to date',
         description: next.message ?? (next.current_version ? `${next.current_version} is the latest version.` : undefined),
       })
     }
@@ -310,7 +310,7 @@ export function UpdateCard() {
           {line === 'installing' && <NoticeLine busy text={mobile ? 'Opening the installer…' : 'Installing update…'} />}
           {line === 'downloading' && <NoticeLine busy text={downloadingText(status)} />}
           {line === 'available' && (
-            <NoticeLine text={`OpenAgentd ${status.version} is available`}>
+            <NoticeLine text={`Rafiq ${status.version} is available`}>
               <Button type="button" variant="ghost" size="xs" onClick={handleLater}>Later</Button>
               <Button type="button" variant="primary" size="xs" onClick={() => void downloadUpdate()}>Download</Button>
             </NoticeLine>
@@ -321,7 +321,7 @@ export function UpdateCard() {
               <Button type="button" variant="default" size="xs" onClick={() => void installUpdate()}>Restart now</Button>
             </NoticeLine>
           ) : (
-            <NoticeLine text={`OpenAgentd ${status.version} is ready`}>
+            <NoticeLine text={`Rafiq ${status.version} is ready`}>
               <Button type="button" variant="ghost" size="xs" onClick={handleLater}>Later</Button>
               {mobile ? (
                 // Mobile agents run on the server, so installing interrupts nothing.

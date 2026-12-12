@@ -67,9 +67,9 @@ pub const MENU_USAGE_REFRESH: &str = "usage_refresh";
 pub const MENU_USAGE_MANAGE: &str = "usage_manage";
 
 const WEBSITE_URL: &str = "https://openagentd.dev";
-const REPO_URL: &str = "https://github.com/lthoangg/openagentd";
-const RELEASE_NOTES_URL: &str = "https://github.com/lthoangg/openagentd/releases";
-const REPORT_ISSUE_URL: &str = "https://github.com/lthoangg/openagentd/issues/new";
+const REPO_URL: &str = "https://github.com/Abdelhayali/rafiq";
+const RELEASE_NOTES_URL: &str = "https://github.com/Abdelhayali/rafiq/releases";
+const REPORT_ISSUE_URL: &str = "https://github.com/Abdelhayali/rafiq/issues/new";
 /// Prefix for informational (disabled) usage rows. Never actually
 /// dispatched — they exist purely so every dynamically inserted
 /// `MenuItem` has a stable, unique id.
