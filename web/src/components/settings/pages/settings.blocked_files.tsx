@@ -110,7 +110,7 @@ export function BlockedFilesSettingsPage() {
       description="Files and folders agents cannot read or change. OpenAgentd's own database, state and cache are always blocked."
     >
       <ForkPolicySection />
-      {isMobileApp() ? null : <ForkComputerSection />}
+      <ForkComputerSection />
       <PanelSection title="Blocked" actions={patterns.length > 0 ? blockFolderButton : null}>
         {patterns.length === 0 ? (
           <EmptyState

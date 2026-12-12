@@ -15,6 +15,8 @@ import { Input } from '@/components/ui/input'
 import { PanelSection } from '@/components/ui/panel-section'
 import { errorMessage } from '@/utils/errors'
 import { getNetworkAccessStatus } from '@/lib/app-network-access'
+import { isMobileApp } from '@/lib/mobile-app'
+import { apiBaseUrl } from '@/api/base-url'
 
 export function ForkComputerSection() {
   const [policy, setPolicy] = useState<ForkPolicy | null>(null)
@@ -25,8 +27,16 @@ export function ForkComputerSection() {
   const [showKey, setShowKey] = useState(false)
   const [tunnel, setTunnel] = useState<string | null>(null)
 
+  const phone = isMobileApp()
+
   // Rafiq's own Cloudflare address (desktop app); it comes a few seconds after start.
+  // On the phone it is the PC address the phone is connected to.
   useEffect(() => {
+    if (phone) {
+      const base = apiBaseUrl()
+      if (/^https?:\/\//.test(base)) setTunnel(base.replace(/\/api\/?$/, '').replace(/\/+$/, ''))
+      return
+    }
     let stop = false
     const poll = () =>
       getNetworkAccessStatus()
@@ -40,7 +50,7 @@ export function ForkComputerSection() {
     return () => {
       stop = true
     }
-  }, [])
+  }, [phone])
 
   useEffect(() => {
     forkPolicyCall('GET').then(
@@ -73,6 +83,45 @@ export function ForkComputerSection() {
   const online = policy?.role === 'online'
   const address = policy?.online_address || tunnel || ''
   const apiBase = address ? `${address.replace(/\/+$/, '')}/llm/v1` : ''
+
+  if (phone) {
+    return (
+      <PanelSection title="Model API" description="Use the model running on your PC from any app that takes an OpenAI base URL and API key.">
+        {policy === null && !error ? <p className="text-sm opacity-70">Loading…</p> : null}
+        {policy && online ? <p className="text-sm opacity-70">This PC is set to Online access; open this on the main PC.</p> : null}
+        {policy && !online ? (
+          <div className="flex flex-col gap-2 text-sm">
+            <div>
+              <span className="font-medium">API URL</span>
+              <div className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 break-all">{apiBase || 'Not connected to the PC through its Cloudflare address'}</code>
+                {apiBase ? (
+                  <Button size="sm" variant="subtle" onClick={() => copy(apiBase, 'API URL')}>
+                    Copy
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+            <div>
+              <span className="font-medium">API key</span>
+              <div className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 break-all">{showKey ? policy.online_key : '••••••••••••••••'}</code>
+                <Button size="sm" variant="subtle" onClick={() => setShowKey((v) => !v)}>
+                  {showKey ? 'Hide' : 'Show'}
+                </Button>
+                <Button size="sm" variant="subtle" onClick={() => copy(policy.online_key ?? '', 'API key')}>
+                  Copy
+                </Button>
+              </div>
+            </div>
+            <span className="text-xs opacity-60">The address changes each time Rafiq restarts on the PC.</span>
+          </div>
+        ) : null}
+        {saved ? <p className="text-sm text-green-700">{saved}</p> : null}
+        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      </PanelSection>
+    )
+  }
 
   return (
     <PanelSection
