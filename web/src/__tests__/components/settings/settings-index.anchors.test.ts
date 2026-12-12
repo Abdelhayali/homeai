@@ -34,6 +34,7 @@ const PAGE_SOURCES: Record<TopLevelSection, readonly string[]> = {
   secrets: [`${P}/settings.secrets.tsx`],
   model_api: [`${P}/settings.model_api.tsx`, 'components/settings/ForkComputerSection.tsx'],
   switch_computer: [`${P}/settings.switch_computer.tsx`, 'components/AppBackendPanel.tsx', 'components/computers/ComputersList.tsx', 'components/NetworkAccessCard.tsx', 'components/DirectSessionsCard.tsx', `${P}/settings.remote.tsx`, 'components/account/DeviceRows.tsx'],
+  duo_chat: [`${P}/settings.duo_chat.tsx`],
   about: [`${P}/settings.about.tsx`],
 }
 

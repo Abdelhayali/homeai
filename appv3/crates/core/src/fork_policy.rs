@@ -63,11 +63,14 @@ pub struct ForkPolicy {
     pub online: bool,
     pub main_url: String,
     pub main_key: String,
+    /// Helper agents (the `team` tool's delegated sessions) run on this model, e.g. a second local model, so the
+    /// lead and its helpers work at the same time on two models. Empty: the helpers use the lead's model.
+    pub helper_model: String,
 }
 
 impl Default for ForkPolicy {
     fn default() -> Self {
-        Self { approvals: ApprovalMode::Ask, folder_lock: true, auto_approve: true, web_access: true, memory_update: true, online: false, main_url: String::new(), main_key: String::new() }
+        Self { approvals: ApprovalMode::Ask, folder_lock: true, auto_approve: true, web_access: true, memory_update: true, online: false, main_url: String::new(), main_key: String::new(), helper_model: String::new() }
     }
 }
 
@@ -112,6 +115,9 @@ pub fn parse(text: &str) -> ForkPolicy {
     }
     if let Some(k) = v.get("main_key").and_then(|x| x.as_str()) {
         p.main_key = k.trim().to_string();
+    }
+    if let Some(m) = v.get("helper_model").and_then(|x| x.as_str()) {
+        p.helper_model = m.trim().to_string();
     }
     p
 }
@@ -169,12 +175,16 @@ pub fn policy() -> ForkPolicy {
 /// Write `fork.yaml` (used by the settings route).
 pub fn save(p: &ForkPolicy) -> std::io::Result<()> {
     let text = format!(
-        "# Fork policy (see appv3/crates/core/src/fork_policy.rs)\n# approvals: ask | partial | auto\napprovals: {}\nfolder_lock: {}\nauto_approve: {}\nweb_access: {}\nmemory_update: {}\n",
+        "# Fork policy (see appv3/crates/core/src/fork_policy.rs)\n# approvals: ask | partial | auto\napprovals: {}\nfolder_lock: {}\nauto_approve: {}\nweb_access: {}\nmemory_update: {}\nrole: {}\nmain_url: {}\nmain_key: {}\nhelper_model: {}\n",
         p.approvals.as_str(),
         p.folder_lock,
         p.auto_approve,
         p.web_access,
-        p.memory_update
+        p.memory_update,
+        if p.online { "online" } else { "main" },
+        serde_json::to_string(&p.main_url).unwrap_or_default(),
+        serde_json::to_string(&p.main_key).unwrap_or_default(),
+        serde_json::to_string(&p.helper_model).unwrap_or_default()
     );
     if let Some(dir) = path().parent() {
         std::fs::create_dir_all(dir)?;
@@ -195,5 +205,13 @@ mod tests {
         assert_eq!(parse("approvals: nonsense"), ForkPolicy::default());
         assert_eq!(parse(""), ForkPolicy::default());
         assert_eq!(parse(": : :"), ForkPolicy::default());
+    }
+
+    #[test]
+    fn saved_fields_read_back() {
+        let p = ForkPolicy { online: true, main_url: "https://a.b".into(), main_key: "k\"1".into(), helper_model: "local:qwen4:a4500".into(), ..Default::default() };
+        let q = |v: &str| serde_json::to_string(v).unwrap();
+        let text = format!("role: online\nmain_url: {}\nmain_key: {}\nhelper_model: {}\n", q(&p.main_url), q(&p.main_key), q(&p.helper_model));
+        assert_eq!(parse(&text), p);
     }
 }

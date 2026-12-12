@@ -31,7 +31,8 @@ pub async fn create_session(pool: &DbPool, sender: &str, workspace: &str, task: 
             id: Some(id),
             parent_session_id: Some(sender.to_string()),
             workspace: workspace.to_string(),
-            model: nonempty(sender_row.as_ref().and_then(|r| r.model.clone())),
+            // Fork: a helper model (Settings > Model API) lets helpers run on a second model while the lead works.
+            model: nonempty(Some(appv3_core::fork_policy::policy().helper_model)).or_else(|| nonempty(sender_row.as_ref().and_then(|r| r.model.clone()))),
             thinking_level: nonempty(sender_row.as_ref().and_then(|r| r.thinking_level.clone())),
             // A sender in Plan mode hands out read-only work: Plan mode
             // without the plan tools (`interaction_mode::follow_lead`).

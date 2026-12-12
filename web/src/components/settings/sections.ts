@@ -23,6 +23,7 @@ import {
   Waypoints,
   Wrench,
   Cable,
+  MessagesSquare,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -105,6 +106,7 @@ const SECTION_DEFS = {
   // One home: the computers, Remote control (the account) and the local network.
   switch_computer: { label: 'Devices', description: 'Which computer this app uses, and which devices can reach it', keywords: ['computers', 'server', 'connection', 'backend', 'switch computer', 'remote control', 'account', 'cloud', 'sign in', 'connect your phone'], icon: MonitorSmartphone, group: 'devices' },
   model_api: { label: 'Model API', description: 'URL and key to use the PC\'s model from any app', keywords: ['api', 'openai', 'url', 'key', 'cloudflare', 'llm', 'computer', 'main', 'online access', 'laptop'], icon: Cable, group: 'devices' },
+  duo_chat: { label: 'Duo chat', description: 'You and two models in one chat: one answers, the other checks', keywords: ['two models', 'group chat', 'review', 'second opinion', 'debate', 'duo'], icon: MessagesSquare, group: 'devices' },
   // Footer
   about: { label: 'About', description: 'Version, updates and community', keywords: ['about openagentd'], icon: Info, group: 'footer' },
 } satisfies Record<TopLevelSection, Omit<SettingsSectionDef, 'id'>>

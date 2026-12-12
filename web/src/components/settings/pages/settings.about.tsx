@@ -14,7 +14,8 @@ import { TEXT } from '@/components/settings/tokens'
 import { SectionCard } from '@/components/ui/section-card'
 import { getPlatform } from '@/hooks/use-platform'
 import { clientLabel, clientVersion, versionSkew, WEB_BUILD_VERSION } from '@/lib/app-version'
-import { updatesByPackage } from '@/lib/updater'
+import { hasInAppUpdates, updatesByPackage } from '@/lib/updater'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useHealthQuery } from '@/queries/useHealthQuery'
 
@@ -108,6 +109,32 @@ function VersionSection({ client, server }: { client?: string; server?: string }
   )
 }
 
+// ── Updates ───────────────────────────────────────────────────────────────
+
+/** Windows and Android: ask the update notice to check now; it reports "up to date" or offers the new version. */
+function UpdatesSection() {
+  const [busy, setBusy] = useState(false)
+  if (!hasInAppUpdates()) return null
+  const check = async () => {
+    setBusy(true)
+    try {
+      const { emit } = await import('@tauri-apps/api/event')
+      await emit('updater-check-requested')
+    } finally {
+      setTimeout(() => setBusy(false), 3000)
+    }
+  }
+  return (
+    <PanelSection title="Updates" flush>
+      <PanelRow label="New version" description="Looks for a newer Rafiq on GitHub. Rafiq also checks by itself every few hours.">
+        <Button type="button" variant="primary" size="xs" disabled={busy} onClick={() => void check()}>
+          {busy ? 'Checking…' : 'Check for updates'}
+        </Button>
+      </PanelRow>
+    </PanelSection>
+  )
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────
 
 export function AboutSettingsPage() {
@@ -119,6 +146,8 @@ export function AboutSettingsPage() {
       <IdentityCard version={client ?? serverVersion} />
 
       <VersionSection client={client} server={serverVersion} />
+
+      <UpdatesSection />
 
     </SettingsPage>
   )

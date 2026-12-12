@@ -20,7 +20,8 @@ const LABEL: &str = "model-launcher";
 /// The installed launcher folder (set once at app start from the resource dir).
 static BUNDLED: OnceLock<PathBuf> = OnceLock::new();
 
-/// The launcher code: Rafiq's own copy, else (a dev build) the DualGPU folder.
+/// The launcher code, model list and configs: Rafiq's own copy (updated with Rafiq), else (a dev build) the DualGPU
+/// folder. The data folder only holds models and engines.
 fn code_dir() -> PathBuf {
     if let Some(dir) = BUNDLED.get().filter(|d| d.join(r"gui\launcher.py").is_file()) {
         return dir.clone();
@@ -55,9 +56,20 @@ fn up() -> bool {
     TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], PORT)), Duration::from_millis(400)).is_ok()
 }
 
+/// A launcher already running can be slow to accept (busy PC, app start): ask a few times before starting another.
+/// (The launcher itself also refuses to share its port, so a second one exits.)
+fn up_patient() -> bool {
+    (0..5).any(|i| {
+        if i > 0 {
+            std::thread::sleep(Duration::from_millis(600));
+        }
+        TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], PORT)), Duration::from_secs(2)).is_ok()
+    })
+}
+
 /// Start the launcher unless it already runs; waits up to 30 s for it to answer. Blocking.
 pub fn ensure() -> Result<(), String> {
-    if up() {
+    if up_patient() {
         return Ok(());
     }
     let code = code_dir();

@@ -267,7 +267,7 @@ fn truncate_chars(s: &str, n: usize) -> String {
 /// Sanitise an uploaded filename.
 pub fn sanitize_upload_filename(raw: &str, category: &str) -> String {
     let leaf = py_name(if raw.is_empty() { "upload" } else { raw });
-    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"[\x00-\x1f\x7f/\\]+").unwrap());
+    static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r#"[\x00-\x1f\x7f/\\:*?"<>|]+"#).unwrap());
     let mut cleaned = RE.replace_all(&leaf, "_").trim().trim_matches('.').to_string();
     if cleaned.is_empty() {
         cleaned = format!("upload{}", default_ext(category));
@@ -350,7 +350,16 @@ async fn persist_attachment(att: &RawAttachment, category: &str, dir: &Path, ses
     if mime.is_empty() {
         mime = "application/octet-stream".into();
     }
-    let original = if att.filename.is_empty() { "upload".to_string() } else { att.filename.clone() };
+    let mut original = if att.filename.is_empty() { "upload".to_string() } else { att.filename.clone() };
+    // Fork: phones send files with no type and names like "document:91764" (Android). A ':' on Windows writes the
+    // bytes to a hidden stream and leaves an empty file, so it is cleaned below; a PDF without its type is told by
+    // its first bytes and saved as .pdf (not .bin), so the agent can read it.
+    if data.starts_with(b"%PDF-") && (mime == "application/octet-stream" || mime.is_empty()) {
+        mime = "application/pdf".into();
+        if !original.to_ascii_lowercase().ends_with(".pdf") {
+            original = format!("{}.pdf", original.trim_end_matches(".bin"));
+        }
+    }
     let safe_storage = sanitize_upload_filename(&original, category);
     let safe_original = html_escape(&safe_storage);
     if !validate_magic(data, &mime) {
@@ -529,6 +538,7 @@ mod tests {
         assert_eq!(sanitize_upload_filename("../../etc/passwd", "text"), "passwd.txt");
         assert_eq!(sanitize_upload_filename("", "image"), "upload.jpg");
         assert_eq!(sanitize_upload_filename("main.py#L10-20", "text"), "main.py");
+        assert!(!sanitize_upload_filename("document:91764.pdf", "document").contains(':'));
         assert_eq!(categorize("x.PNG", None), Some("image"));
         assert_eq!(categorize("index.astro", None), Some("text"));
         assert_eq!(categorize("x.bin", Some("image/png; q=1")), Some("image"));

@@ -26,6 +26,8 @@ export interface ForkPolicy {
   main_key_set?: boolean
   online_address?: string | null
   online_key?: string | null
+  /** Helper agents run on this model (empty: the lead's model). */
+  helper_model?: string
 }
 
 export const MODES: { id: Mode; label: string; body: string }[] = [

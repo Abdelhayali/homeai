@@ -40,6 +40,7 @@ export const SETTINGS_SECTION_IDS = [
   'secrets',
   'switch_computer',
   'model_api',
+  'duo_chat',
   'about',
 ] as const
 

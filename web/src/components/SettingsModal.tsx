@@ -63,6 +63,7 @@ import { MemorySettingsPage } from '@/components/settings/pages/settings.memory'
 import { ModelsSettingsPage } from '@/components/settings/pages/settings.models'
 import { BlockedFilesSettingsPage } from '@/components/settings/pages/settings.blocked_files'
 import { ModelApiSettingsPage } from '@/components/settings/pages/settings.model_api'
+import { DuoChatSettingsPage } from '@/components/settings/pages/settings.duo_chat'
 import { BrowserSettingsPage } from '@/components/settings/pages/settings.browser'
 import { SecretsSettingsPage } from '@/components/settings/pages/settings.secrets'
 import { WorkspacesSettingsPage } from '@/components/settings/pages/settings.workspaces'
@@ -309,6 +310,7 @@ function SectionContent({
     case 'models':        return <ModelsSettingsPage />
     case 'blocked_files': return <BlockedFilesSettingsPage />
     case 'model_api': return <ModelApiSettingsPage />
+    case 'duo_chat': return <DuoChatSettingsPage />
     case 'browser': return <BrowserSettingsPage />
     case 'secrets': return <SecretsSettingsPage />
     case 'workspaces':   return <WorkspacesSettingsPage />
