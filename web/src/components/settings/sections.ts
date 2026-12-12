@@ -23,7 +23,6 @@ import {
   Waypoints,
   Wrench,
   Cable,
-  MessagesSquare,
   type LucideIcon,
 } from 'lucide-react'
 
