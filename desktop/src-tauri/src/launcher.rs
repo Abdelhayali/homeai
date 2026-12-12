@@ -1,12 +1,15 @@
-//! Fork: Rafiq runs the DualGPU model launcher itself, so one app starts everything.
+//! Fork: Rafiq carries the DualGPU model launcher, so one app starts everything on any PC.
 //!
-//! At startup, if nothing answers on the launcher's port (7860), Rafiq starts `gui\launcher.py --no-browser`
-//! from the DualGPU folder (`FORK_LAUNCHER_DIR`, default `D:\DualGPU`) with the same Python `START-GUI.bat`
-//! picks. The launcher keeps running when Rafiq quits, so a loaded model is not cut off.
-//! View > Model Launcher opens the launcher's page in a Rafiq window.
+//! The launcher (its Python code, catalog, configs and a portable Python) is installed with Rafiq in
+//! `sidecar\launcher`. Models and engines are not: they live in a data folder and download on first use from the
+//! launcher's page. Data folder: `FORK_LAUNCHER_DATA`, else `D:\DualGPU` where it exists (the main PC), else
+//! `D:\RafiqData` when there is a D: drive, else `C:\RafiqData`.
+//! At startup, if nothing answers on the launcher's port (7860), Rafiq starts it. The launcher keeps running when
+//! Rafiq quits, so a loaded model is not cut off. View > Model Launcher opens its page in a Rafiq window.
 
 use std::net::{SocketAddr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -14,12 +17,35 @@ pub const MENU_LAUNCHER: &str = "fork_model_launcher";
 const PORT: u16 = 7860;
 const LABEL: &str = "model-launcher";
 
-fn root() -> PathBuf {
+/// The installed launcher folder (set once at app start from the resource dir).
+static BUNDLED: OnceLock<PathBuf> = OnceLock::new();
+
+/// The launcher code: Rafiq's own copy, else (a dev build) the DualGPU folder.
+fn code_dir() -> PathBuf {
+    if let Some(dir) = BUNDLED.get().filter(|d| d.join(r"gui\launcher.py").is_file()) {
+        return dir.clone();
+    }
     std::env::var_os("FORK_LAUNCHER_DIR").filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"D:\DualGPU"))
 }
 
-fn python(root: &std::path::Path) -> PathBuf {
-    [root.join(r"runtime\python\python.exe"), PathBuf::from(r"D:\V100-LLM\runtime\python\python.exe")]
+/// Where models and engines go.
+pub fn data_dir() -> PathBuf {
+    if let Some(d) = std::env::var_os("FORK_LAUNCHER_DATA").filter(|s| !s.is_empty()) {
+        return PathBuf::from(d);
+    }
+    let main = PathBuf::from(r"D:\DualGPU");
+    if main.join("models").is_dir() {
+        return main;
+    }
+    if Path::new(r"D:\").is_dir() {
+        PathBuf::from(r"D:\RafiqData")
+    } else {
+        PathBuf::from(r"C:\RafiqData")
+    }
+}
+
+fn python(code: &Path) -> PathBuf {
+    [code.join(r"runtime\python\python.exe"), PathBuf::from(r"D:\V100-LLM\runtime\python\python.exe")]
         .into_iter()
         .find(|p| p.is_file())
         .unwrap_or_else(|| PathBuf::from("python"))
@@ -34,14 +60,16 @@ pub fn ensure() -> Result<(), String> {
     if up() {
         return Ok(());
     }
-    let root = root();
-    let script = root.join(r"gui\launcher.py");
+    let code = code_dir();
+    let script = code.join(r"gui\launcher.py");
     if !script.is_file() {
         return Err(format!("no launcher at {}", script.display()));
     }
-    let py = python(&root);
+    let data = data_dir();
+    let _ = std::fs::create_dir_all(&data);
+    let py = python(&code);
     let mut cmd = std::process::Command::new(&py);
-    cmd.arg(&script).arg("--no-browser").current_dir(&root).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    cmd.arg(&script).arg("--no-browser").current_dir(&data).env("DUALGPU_DATA", &data).env("PYTHONIOENCODING", "utf-8").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -64,7 +92,7 @@ pub fn ensure() -> Result<(), String> {
         Err(e)
     });
     let child = spawned.map_err(|e| format!("could not start {} {}: {e}", py.display(), script.display()))?;
-    log::info!("launcher: started pid={} python={}", child.id(), py.display());
+    log::info!("launcher: started pid={} python={} data={}", child.id(), py.display(), data.display());
     let t = Instant::now();
     while t.elapsed() < Duration::from_secs(30) {
         if up() {
@@ -76,7 +104,10 @@ pub fn ensure() -> Result<(), String> {
 }
 
 /// At app start, in the background.
-pub fn start(_app: &AppHandle) {
+pub fn start(app: &AppHandle) {
+    if let Ok(res) = app.path().resource_dir() {
+        let _ = BUNDLED.set(res.join("sidecar").join("launcher"));
+    }
     std::thread::spawn(|| match ensure() {
         Ok(()) => log::info!("launcher: ready on 127.0.0.1:{PORT}"),
         Err(e) => log::warn!("launcher: {e}"),
