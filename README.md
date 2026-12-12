@@ -1,6 +1,6 @@
 # Rafiq
 
-**Rafiq is an AI agent app for Windows and Android that runs on your own local models.** It plans, reads and edits files, runs commands and shows every step, with the model on your own PC instead of a cloud service. The phone app connects to the PC from anywhere, and other apps can use the same model through an OpenAI-compatible API.
+**Rafiq is an AI agent app for Windows and Android that runs on any local LLM.** It plans, reads and edits files, runs commands and shows every step, with the model on your own PC instead of a cloud service. The phone app connects to the PC from anywhere, and other apps can use the same model through an OpenAI-compatible API.
 
 <p align="center">
   <a href="https://github.com/Abdelhayali/rafiq/releases/latest"><img src="https://img.shields.io/github/v/release/Abdelhayali/rafiq?label=release&color=5AA8E2" alt="Latest release"></a>
@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="documents/assets/rafiq/android-chat.jpg" alt="Rafiq on Android: an answer in Arabic and English from the local Qwen4 model" width="300">
+  <img src="documents/assets/rafiq/android-chat.jpg" alt="Rafiq on Android: an answer in Arabic and English from a local model" width="300">
 </p>
 
 ## Download
@@ -23,7 +23,7 @@ Both apps update themselves: when a new release is published here, Rafiq downloa
 ## What it does
 
 - **Agent on your own PC:** chats, files, terminal, project folder lock, and edit approvals before changes land.
-- **Local models, with a built-in launcher:** the [DualGPU launcher](https://github.com/Abdelhayali/DualGPU-V100-A4500) ships inside Rafiq and starts the model. Models stay in their own folder, and a new PC downloads them on first use.
+- **Any local model, with a built-in launcher:** the launcher ships inside Rafiq and starts the model on your GPUs. Models stay in their own folder, and a new PC downloads them on first use.
 - **Phone app:** scan the QR code once, then use the PC's agent and model from anywhere.
 - **Fixed address:** Rafiq keeps one address that stays the same after restarts. A free Cloudflare Worker forwards it to the PC's current tunnel.
 - **OpenAI-compatible API:** **Settings > Model API** shows the URL (ending in `/llm/v1`) and the key, for any app that speaks the OpenAI API.
@@ -32,16 +32,9 @@ Both apps update themselves: when a new release is published here, Rafiq downloa
 
 ## The model launcher
 
-<img src="documents/assets/rafiq/launcher.webp" alt="DualGPU launcher: model, preset, engine, files and live GPU use">
+<img src="documents/assets/rafiq/launcher.webp" alt="Model launcher: model, preset, engine, files and live GPU use">
 
-Measured on a Tesla V100 16 GB and an RTX A4500 20 GB with Qwen4-35B-A3B (GSQ IQ3_XXS), 1M context, pictures on:
-
-| Setup | Benchmark | Writing speed |
-|---|---|---|
-| V100 alone, Strata + DFlash2 | 96.1 (coding 93.8) | 95–194 tok/s, 178 average |
-| A4500, Strata + MTP | 94.9 (coding 93.8) | 156–242 tok/s, 208 average |
-
-Full results and configs are in the [DualGPU repository](https://github.com/Abdelhayali/DualGPU-V100-A4500).
+The launcher picks a model, downloads its files and engine, and starts it on your GPUs. It works with any local model and engine that serves an OpenAI-compatible API, such as llama.cpp, Ollama, LM Studio or vLLM. You can also point Rafiq at a model server you already run.
 
 ## Using the API
 
