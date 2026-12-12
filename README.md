@@ -7,10 +7,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3F3429" alt="Apache 2.0"></a>
 </p>
 
-<p align="center">
-  <img src="documents/assets/rafiq/android-chat.jpg" alt="Rafiq on Android: an answer in Arabic and English from a local model" width="300">
-</p>
-
 ## Download
 
 From the [latest release](https://github.com/Abdelhayali/rafiq/releases/latest):
