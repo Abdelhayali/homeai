@@ -59,7 +59,7 @@ export function DuoChatSettingsPage() {
         if (stop) return
         setModels(ids)
         setSeat(([a, b]) => [ids.includes(a) ? a : ids[0] ?? '', ids.includes(b) ? b : ids[1] ?? ids[0] ?? ''])
-        setError(ids.length ? null : 'No model is loaded on the PC. Load one (or two) in the launcher.')
+        setError(ids.length ? null : 'No model is loaded on the PC. Load one in Settings → Model API → Two models.')
       } catch (e) {
         if (!stop) setError(`Cannot reach the PC's models: ${e instanceof Error ? e.message : String(e)}`)
       }
@@ -72,7 +72,9 @@ export function DuoChatSettingsPage() {
     }
   }, [])
 
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [msgs])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [msgs])
 
   const show = () => setMsgs(history.current.map((m) => ({ ...m })))
 
@@ -191,7 +193,7 @@ export function DuoChatSettingsPage() {
           </label>
           <Button type="button" size="xs" variant="subtle" onClick={() => void stopNow().then(() => { history.current = []; show() })}>New chat</Button>
         </div>
-        {models.length === 1 ? <p className="text-(--color-text-muted)">Only one model is loaded: both seats use it. Load a second model in the launcher (Model 2) for a real second opinion.</p> : null}
+        {models.length === 1 ? <p className="text-(--color-text-muted)">Only one model is loaded: both seats use it. Load a second model in Settings → Model API → Two models (Model 2) for a real second opinion.</p> : null}
         {error ? <p role="alert" className="text-(--accent-orange-text)">{error}</p> : null}
       </div>
 
