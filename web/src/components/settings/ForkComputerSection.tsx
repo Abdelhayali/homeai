@@ -81,7 +81,7 @@ export function ForkComputerSection() {
   }
 
   const online = policy?.role === 'online'
-  const address = policy?.online_address || tunnel || ''
+  const address = tunnel || policy?.online_address || ''   // the live tunnel first: online_address is an old relay override (relay-url.txt)
   const apiBase = address ? `${address.replace(/\/+$/, '')}/llm/v1` : ''
 
   if (phone) {
@@ -114,7 +114,7 @@ export function ForkComputerSection() {
                 </Button>
               </div>
             </div>
-            <span className="text-xs opacity-60">The address changes each time Rafiq restarts on the PC.</span>
+            {address.includes('trycloudflare.com') ? <span className="text-xs opacity-60">The address changes each time Rafiq restarts on the PC.</span> : <span className="text-xs opacity-60">Fixed address: it stays the same after restarts.</span>}
           </div>
         ) : null}
         {saved ? <p className="text-sm text-green-700">{saved}</p> : null}
@@ -196,7 +196,7 @@ export function ForkComputerSection() {
                     </Button>
                   </div>
                 ) : null}
-                <span className="mt-1 block text-xs opacity-60">The Cloudflare address changes each time Rafiq restarts.</span>
+                {address.includes('trycloudflare.com') ? <span className="mt-1 block text-xs opacity-60">The Cloudflare address changes each time Rafiq restarts.</span> : <span className="mt-1 block text-xs opacity-60">Fixed address: it stays the same after restarts.</span>}
               </div>
             </div>
           ) : (

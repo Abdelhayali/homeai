@@ -119,7 +119,10 @@ pub fn ensure(app: &AppHandle, port: u16) {
             while let Ok(Some(line)) = lines.next_line().await {
                 if let Some(url) = find_url(&line) {
                     log::info!("tunnel_ready url={url}");
-                    *PUBLIC_URL.lock().unwrap_or_else(|e| e.into_inner()) = Some(url);
+                    *PUBLIC_URL.lock().unwrap_or_else(|e| e.into_inner()) = Some(url.clone());
+                    if let Some((fixed, secret)) = fixed_address() {
+                        tauri::async_runtime::spawn(register_fixed(fixed, secret, url));
+                    }
                 }
             }
         });
@@ -144,6 +147,44 @@ pub fn ensure(app: &AppHandle, port: u16) {
             }
         }
     });
+}
+
+/// Fork: an optional fixed address (a free Cloudflare Worker on workers.dev, see D:\\rafiq-fixed-url)
+/// that forwards to the current quick tunnel. `fixed-url.txt` holds its address and
+/// `fixed-url-secret.txt` the secret it accepts, both in `~/.config/openagentd-fork`.
+fn fixed_address() -> Option<(String, String)> {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
+    let dir = PathBuf::from(home).join(".config").join("openagentd-fork");
+    let url = std::fs::read_to_string(dir.join("fixed-url.txt")).ok()?.trim().trim_end_matches('/').to_string();
+    let secret = std::fs::read_to_string(dir.join("fixed-url-secret.txt")).ok()?.trim().to_string();
+    (url.starts_with("https://") && !secret.is_empty()).then_some((url, secret))
+}
+
+/// Points the fixed address at the new tunnel; once it answers, the fixed address is the one shown and put in the QR code.
+async fn register_fixed(fixed: String, secret: String, tunnel: String) {
+    let client = reqwest::Client::new();
+    for attempt in 0..10u64 {
+        let res = client
+            .post(format!("{fixed}/_rafiq/target"))
+            .header("x-rafiq-secret", &secret)
+            .json(&serde_json::json!({ "url": tunnel }))
+            .timeout(Duration::from_secs(20))
+            .send()
+            .await;
+        match res {
+            Ok(r) if r.status().is_success() => {
+                let mut g = PUBLIC_URL.lock().unwrap_or_else(|e| e.into_inner());
+                if g.as_deref() == Some(tunnel.as_str()) {
+                    *g = Some(fixed.clone());
+                }
+                log::info!("tunnel_fixed_address url={fixed}");
+                return;
+            }
+            Ok(r) => log::warn!("tunnel_fixed_address_refused status={}", r.status()),
+            Err(e) => log::warn!("tunnel_fixed_address_failed error={e}"),
+        }
+        tokio::time::sleep(Duration::from_secs(5 + attempt * 5)).await;
+    }
 }
 
 fn find_url(line: &str) -> Option<String> {

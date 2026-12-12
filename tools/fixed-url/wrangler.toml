@@ -1,0 +1,8 @@
+name = "rafiq"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "KV"
+id = "89667716902d4d95ab4c7d1b4419a90b"
