@@ -72,8 +72,13 @@ export function DuoChatSettingsPage() {
     }
   }, [])
 
+  // Keep the newest message in view. Only the nearest scroller that scrolls up and down moves: scrollIntoView
+  // would also slide the phone's settings sheet sideways (its list and page sit side by side) and leave it blank.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    if (!msgs.length) return
+    let p = end.current?.parentElement ?? null
+    while (p && !(p.scrollHeight > p.clientHeight && /(auto|scroll)/.test(getComputedStyle(p).overflowY))) p = p.parentElement
+    if (p) p.scrollTop = p.scrollHeight
   }, [msgs])
 
   const show = () => setMsgs(history.current.map((m) => ({ ...m })))
