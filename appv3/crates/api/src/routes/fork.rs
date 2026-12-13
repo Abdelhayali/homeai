@@ -120,14 +120,17 @@ async fn launcher_start(raw: Bytes) -> ApiResult<Response> {
     let b: Value = serde_json::from_slice(&raw).map_err(|e| ApiError::bad_request(e.to_string()))?;
     let field = |k: &str| b.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(String::from).ok_or_else(|| ApiError::unprocessable(format!("{k} is required")));
     let (id, preset, kernel) = (field("id")?, field("preset")?, field("kernel")?);
-    tracing::info!("fork_launcher_start model={id} preset={preset} kernel={kernel}");
+    // Model 1 (slot 0) or Model 2 (slot 1): the launcher runs two models at once.
+    let slot = b.get("slot").and_then(Value::as_u64).unwrap_or(0).min(1);
+    tracing::info!("fork_launcher_start model={id} preset={preset} kernel={kernel} slot={slot}");
     // No params: the launcher uses the preset's own settings.
-    let v = launcher_post("/api/start", json!({"id": id, "preset": preset, "kernel": kernel, "params": []})).await?;
+    let v = launcher_post("/api/start", json!({"id": id, "preset": preset, "kernel": kernel, "params": [], "slot": slot})).await?;
     Ok(json(v))
 }
 
-async fn launcher_stop() -> ApiResult<Response> {
-    Ok(json(launcher_post("/api/stop", json!({})).await?))
+async fn launcher_stop(raw: Bytes) -> ApiResult<Response> {
+    let slot = serde_json::from_slice::<Value>(&raw).ok().and_then(|b| b.get("slot").and_then(Value::as_u64)).unwrap_or(0).min(1);
+    Ok(json(launcher_post("/api/stop", json!({"slot": slot})).await?))
 }
 
 /// Voice input on the desktop: the recording goes to the speech server.

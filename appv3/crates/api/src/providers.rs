@@ -275,6 +275,21 @@ pub async fn fork_learn_local_context_loop() {
             if let Ok(v) = get_json(&format!("{}/models", base.trim_end_matches('/')), &headers).await {
                 let models: Vec<&serde_json::Value> = v.get("data").and_then(|d| d.as_array()).into_iter().flatten().collect();
                 let single = models.len() == 1;
+                // Fork: the model picker lists what the launcher runs now (Model 1 and Model 2), not models that
+                // were loaded before: a model swapped out of a slot leaves the list within 30 s.
+                let mut live: Vec<String> = models.iter().filter_map(|m| m.get("id").and_then(|x| x.as_str()).map(String::from)).collect();
+                live.sort();
+                live.dedup();
+                if !live.is_empty() {
+                    let ui = appv3_core::runtime_settings::provider_ui("local");
+                    let mut cached = ui.cached_models.clone();
+                    cached.sort();
+                    if cached != live {
+                        let _ = appv3_core::runtime_settings::set_provider_cached_models("local", &live);
+                        let _ = appv3_core::runtime_settings::set_provider_visible_models("local", &live);
+                        tracing::info!("fork_local_models_live models={}", live.join(","));
+                    }
+                }
                 for m in models {
                     let Some(id) = m.get("id").and_then(|x| x.as_str()) else { continue };
                     let ctx = [m.get("context_length"), m.get("max_model_len"), m.pointer("/meta/n_ctx"), m.pointer("/limit/context")]

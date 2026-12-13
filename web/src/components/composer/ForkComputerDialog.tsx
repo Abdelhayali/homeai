@@ -12,7 +12,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/lib/utils'
 
 interface Gpu { name: string; used: number; total: number; util: number; temp: number | null; power: number | null; power_limit: number | null }
+interface SlotState { slot: number; model: string | null; preset: string | null; health: string | null }
 interface Status {
+  slots?: SlotState[]
   model: string | null
   preset: string | null
   kernel: string | null
@@ -59,6 +61,7 @@ export function ForkComputerDialog({ open, onOpenChange }: { open: boolean; onOp
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [pick, setPick] = useState<Record<string, string>>({})
+  const [slot, setSlot] = useState(0)
 
   const refresh = useCallback(() => {
     call<Status>('status').then((s) => { setStatus(s); setError(null) }, (e: Error) => setError(e.message))
@@ -76,7 +79,7 @@ export function ForkComputerDialog({ open, onOpenChange }: { open: boolean; onOp
     if (!p) return
     setBusy(m.id)
     try {
-      await call('start', { id: m.id, preset: p.id, kernel: p.kernel })
+      await call('start', { id: m.id, preset: p.id, kernel: p.kernel, slot })
       refresh()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -84,11 +87,13 @@ export function ForkComputerDialog({ open, onOpenChange }: { open: boolean; onOp
       setBusy(null)
     }
   }
-  const stop = async () => {
+  const stop = async (n: number) => {
     setBusy('stop')
-    try { await call('stop', {}); refresh() } catch (e) { setError(e instanceof Error ? e.message : String(e)) } finally { setBusy(null) }
+    try { await call('stop', { slot: n }); refresh() } catch (e) { setError(e instanceof Error ? e.message : String(e)) } finally { setBusy(null) }
   }
 
+  const slots: SlotState[] = status?.slots ?? [{ slot: 0, model: status?.model ?? null, preset: status?.preset ?? null, health: status?.health ?? null }]
+  const inSlot = slots.find((x) => x.slot === slot)
   const sys = status?.sys
   const gpus = status?.gpu?.gpus ?? []
   return (
@@ -96,19 +101,30 @@ export function ForkComputerDialog({ open, onOpenChange }: { open: boolean; onOp
       <DialogContent className="max-h-[85vh] min-w-0 overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Models &amp; computer</DialogTitle>
-          <DialogDescription>The DualGPU launcher on this computer. Loading a model stops the one running.</DialogDescription>
+          <DialogDescription>Two models can run at once (Model 1 and Model 2). Loading a model replaces the one in the slot you pick.</DialogDescription>
         </DialogHeader>
         {error && <p className="rounded-sm bg-red-500/10 px-3 py-2 text-xs text-red-500">{error}</p>}
 
         <section className="flex flex-col gap-3" data-fork-status="">
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="min-w-0 truncate">
-              {status?.model ? <><b>{status.model}</b> <span className="text-(--color-text-muted)">{status.preset}</span></> : 'No model loaded'}
-            </span>
-            <span className={cn('shrink-0 rounded px-2 py-0.5 text-meta', status?.health === 'ready' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-(--bg-key) text-(--color-text-muted)')}>
-              {status?.health ?? '…'}
-            </span>
-          </div>
+          {[0, 1].map((n) => {
+            const x = slots.find((y) => y.slot === n)
+            return (
+              <div key={n} className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate">
+                  <span className="font-medium">Model {n + 1}: </span>
+                  {x?.model ? <><b>{x.model}</b> <span className="text-(--color-text-muted)">{x.preset}</span></> : <span className="text-(--color-text-muted)">nothing loaded</span>}
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  {x?.model ? <span className={cn('rounded px-2 py-0.5 text-meta', x.health === 'ready' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-(--bg-key) text-(--color-text-muted)')}>{x.health ?? '…'}</span> : null}
+                  {x?.model ? (
+                    <Button type="button" size="xs" variant="subtle" onClick={() => { void stop(n) }} disabled={busy !== null} aria-label={`Stop Model ${n + 1}`}>
+                      <Square size={12} />
+                    </Button>
+                  ) : null}
+                </span>
+              </div>
+            )
+          })}
           {status?.download?.active && <p className="text-xs text-(--color-text-muted)">Downloading: {status.download.text ?? ''}</p>}
           {gpus.map((g, i) => (
             <Bar
@@ -123,18 +139,24 @@ export function ForkComputerDialog({ open, onOpenChange }: { open: boolean; onOp
             <Bar label="RAM" value={sys.ram_used ?? 0} max={sys.ram_total} sub={`${gb(sys.ram_used)}/${gb(sys.ram_total)} GB${sys.model_ram ? ` · model ${gb(sys.model_ram)} GB` : ''}`} />
           ) : null}
           {sys?.cpu !== undefined && <Bar label="CPU" value={sys.cpu} max={100} sub={`${sys.cpu}% · ${sys.cpu_threads ?? ''} threads`} />}
-          {status?.model && (
-            <Button type="button" variant="default" onClick={() => { void stop() }} disabled={busy !== null}>
-              {busy === 'stop' ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />} Stop model (free the GPUs)
-            </Button>
-          )}
         </section>
 
         <section className="mt-2 flex flex-col gap-2" data-fork-models="">
-          <h3 className="flex items-center gap-1.5 text-sm font-medium"><Cpu size={14} /> Models</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-medium"><Cpu size={14} /> Models</h3>
+            <div className="flex items-center gap-1 text-xs" role="radiogroup" aria-label="Load into">
+              <span className="text-(--color-text-muted)">Load into</span>
+              {[0, 1].map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={slot === n} onClick={() => setSlot(n)}
+                  className={cn('rounded px-2 py-0.5', slot === n ? 'bg-(--color-text) text-(--bg-page)' : 'bg-(--bg-key)')}>
+                  Model {n + 1}
+                </button>
+              ))}
+            </div>
+          </div>
           {!models && !error && <p className="text-xs text-(--color-text-muted)"><Loader2 size={12} className="inline animate-spin" /> Loading…</p>}
           {models?.map((m) => {
-            const running = status?.model === m.id
+            const running = inSlot?.model === m.id
             return (
               <div key={m.id} className={cn('flex flex-col gap-1.5 rounded-sm border border-(--color-border) px-3 py-2', running && 'border-emerald-500/60')}>
                 <div className="flex items-center justify-between gap-2">
@@ -144,7 +166,7 @@ export function ForkComputerDialog({ open, onOpenChange }: { open: boolean; onOp
                 <div className="flex items-center gap-2">
                   <select
                     className="min-w-0 flex-1 rounded-sm border border-(--color-border) bg-(--bg-page) px-2 py-1 text-xs"
-                    value={pick[m.id] ?? (running && status?.preset ? status.preset : m.presets[0]?.id) ?? ''}
+                    value={pick[m.id] ?? (running && inSlot?.preset ? inSlot.preset : m.presets[0]?.id) ?? ''}
                     onChange={(e) => setPick({ ...pick, [m.id]: e.target.value })}
                   >
                     {m.presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
