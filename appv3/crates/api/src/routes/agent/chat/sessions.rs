@@ -75,6 +75,9 @@ pub(super) async fn list_sessions(State(st): State<AppState>, q: Qs) -> ApiResul
         }
         page
     };
+    // Fork: temporary chats stay out of every list (the chat that has one open keeps it by id).
+    let mut sessions = sessions;
+    sessions.retain(|s| !appv3_core::fork_temporary::is_temporary(&s.id));
     let ids: Vec<String> = sessions.iter().map(|s| s.id.clone()).collect();
     let children = db::list_child_sessions(&st.pool, &ids).await?;
     // v3 addition: sessions other workspaces ran for these (`linked_sessions`)
@@ -403,6 +406,7 @@ pub(crate) async fn delete_session(pool: &DbPool, session_id: &str) -> ApiResult
         })
         .await;
     }
+    appv3_core::fork_temporary::unmark(session_id);
     tracing::info!("session_deleted session_id={}", session_id);
     Ok(true)
 }

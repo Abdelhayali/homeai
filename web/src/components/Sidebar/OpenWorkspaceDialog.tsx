@@ -8,8 +8,9 @@
  * user has trusted it ("Let agents work in …?").
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Folder } from 'lucide-react'
+import { Folder, FolderPlus } from 'lucide-react'
 import { workspaceLabel } from '@/utils/workspace'
+import { createProject } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -138,6 +139,18 @@ export function useOpenWorkspaceDialog({
     }
   }
 
+  // Fork: New project makes its folder on the server, then asks to trust it like any folder.
+  const createNewProject = async (name: string) => {
+    setError(null)
+    try {
+      const made = await createProject(name)
+      setDialogOpen(true)
+      setTrustWorkspace(await validateTrustedWorkspace(made.path))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't make the project")
+    }
+  }
+
   const confirmTrustedWorkspace = () => {
     const nextState = consumeTrustedWorkspace(trustWorkspace)
     if (!nextState.workspaceToOpen) return
@@ -161,6 +174,7 @@ export function useOpenWorkspaceDialog({
     loadBrowser,
     openSelectedFolder,
     confirmTrustedWorkspace,
+    createNewProject,
     drives,
   }
 }
@@ -189,6 +203,7 @@ export function OpenWorkspaceDialog({
     loadBrowser,
     openSelectedFolder,
     confirmTrustedWorkspace,
+    createNewProject,
     drives,
   } = state
   return (
@@ -221,12 +236,13 @@ export function OpenWorkspaceDialog({
         ) : nativeFolderPickerEnabled && !isTauriMobile ? (
           <>
             <DialogHeader>
-              <DialogTitle>Open workspace</DialogTitle>
+              <DialogTitle>Open project</DialogTitle>
               <DialogDescription>
-                Use the desktop folder picker to choose a workspace.
+                Start a new project, or use the desktop folder picker to choose a folder.
               </DialogDescription>
             </DialogHeader>
             <div className="min-w-0 space-y-2">
+              <NewProjectRow onCreate={createNewProject} />
               {selectedWorkspace && (
                 <div className="min-w-0 rounded-sm border border-(--color-border) bg-(--bg-card) px-3 py-2">
                   <p className="min-w-0 font-mono text-xs text-(--color-text-muted) [overflow-wrap:anywhere]" title={selectedWorkspace}>
@@ -246,10 +262,11 @@ export function OpenWorkspaceDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Open workspace</DialogTitle>
-              <DialogDescription>Choose a workspace folder on the server.</DialogDescription>
+              <DialogTitle>Open project</DialogTitle>
+              <DialogDescription>Start a new project, or choose a folder on the computer.</DialogDescription>
             </DialogHeader>
             <div className="min-w-0 space-y-2">
+              <NewProjectRow onCreate={createNewProject} />
               <ForkPathBar browserPath={browserPath} drives={drives} onGo={(p) => void loadBrowser(p)} />
               <div className="max-h-64 space-y-1 scroll-y rounded-sm border border-(--color-border) bg-(--bg-card) p-1">
                 {parentPath && (
@@ -334,5 +351,36 @@ function ForkPathBar({ browserPath, drives, onGo }: { browserPath: string | null
         </div>
       )}
     </div>
+  )
+}
+
+/** Fork: New project: a name becomes a folder under "Rafiq Projects" on the computer. */
+function NewProjectRow({ onCreate }: { onCreate: (name: string) => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <form
+      className="flex min-w-0 items-center gap-1.5 rounded-sm border border-(--color-border) bg-(--bg-card) p-1.5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const n = name.trim()
+        if (!n || busy) return
+        setBusy(true)
+        void onCreate(n).finally(() => setBusy(false))
+      }}
+    >
+      <FolderPlus size={16} className="ml-1 shrink-0 text-(--color-text-muted)" aria-hidden="true" />
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="New project name"
+        aria-label="New project name"
+        maxLength={80}
+        className="min-w-0 flex-1 bg-transparent px-1 py-1 text-sm outline-none"
+      />
+      <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || busy}>
+        {busy ? 'Making…' : 'New project'}
+      </Button>
+    </form>
   )
 }

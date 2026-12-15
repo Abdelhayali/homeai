@@ -1,4 +1,5 @@
 import { windowScopedKey } from './desktop-window-identity'
+import { isTemporarySession } from './temporary-chat'
 
 export const LAST_ROUTE_KEY = 'oa-last-route'
 
@@ -31,6 +32,8 @@ const HANDOFF_PATHS = new Set(['/telemetry', '/scheduler'])
 
 /** Whether the root saves this path as the one to reopen at the next launch. */
 export function shouldRememberRoute(pathname: string): boolean {
+  // Fork: a temporary chat is deleted once left, so it is never the place to come back to.
+  if (isTemporarySession(pathname.slice(1))) return false
   return pathname !== '/' && pathname !== '/index.html' && !HANDOFF_PATHS.has(pathname)
 }
 

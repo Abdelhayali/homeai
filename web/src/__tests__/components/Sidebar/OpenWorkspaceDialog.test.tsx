@@ -119,7 +119,7 @@ describe('Sidebar workspace trust flow', () => {
     expect(await screen.findByRole('heading', { name: 'Let agents work in project?' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /^back$/i }))
 
-    expect(screen.getByText('Open workspace')).toBeTruthy()
+    expect(screen.getByText('Open project')).toBeTruthy()
     expect(navigate).not.toHaveBeenCalled()
     expect(loadLastWorkspace()).toBeNull()
   })

@@ -33,6 +33,7 @@ import { useIsPhone } from '@/hooks/use-is-phone'
 import { deliveryForKey, type SendDelivery } from './deliveries'
 import { SendButton } from './sendButton'
 import { SessionModeToggle } from '../SessionModeToggle'
+import { TemporaryChatToggle } from '../TemporaryChatToggle'
 import type { ComposerActions } from '../composer/PlusMenu'
 import { useComposerActions } from './plusActions'
 import type { StopKind } from '@/stores/useAgentStore/run-state'
@@ -767,6 +768,7 @@ export const InputComposer = forwardRef<InputComposerHandle, InputComposerProps>
               disabled={interactionModeDisabled}
             />
           )}
+          {onInteractionModeChange && <TemporaryChatToggle />}
         </div>
         {deck}
         {/* A phone keeps the context ring with the run controls, away from

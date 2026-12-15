@@ -25,7 +25,7 @@ use sessions::{
     command_output, delete_session_route, list_sessions, resolve_session, save_run_settings, session_detail, session_team, session_waiting, stop_command, update_session,
 };
 use std::path::{Path, PathBuf};
-use workspaces::{browse_workspace, register_session_workspace, relocate_workspace, update_visibility, validate_workspace, workspace_tree};
+use workspaces::{browse_workspace, create_project, register_session_workspace, relocate_workspace, update_visibility, validate_workspace, workspace_tree};
 
 mod history;
 mod sessions;
@@ -39,6 +39,43 @@ pub async fn delete_session(pool: &DbPool, session_id: &str) -> anyhow::Result<b
     sessions::delete_session(pool, session_id).await.map_err(|e| anyhow::anyhow!("{e:?}"))
 }
 
+/// Fork: deletes temporary chats nobody has open any more. At start every one
+/// left from before goes (no turn survives a restart); after that, every
+/// 5 minutes, the ones idle for 30 minutes that are not running.
+pub async fn fork_temporary_sweep_loop() {
+    // Chats made after this started are this run's: only idleness deletes them.
+    let started = chrono::Utc::now();
+    tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+    let mut first = true;
+    loop {
+        let pool = manager::pool();
+        let running: std::collections::HashSet<String> = store().running_session_ids().into_iter().map(|s| s.replace('-', "").to_lowercase()).collect();
+        let cutoff = chrono::Utc::now() - chrono::Duration::minutes(30);
+        for id in appv3_core::fork_temporary::all() {
+            match db::get_session(&pool, &id).await {
+                Ok(None) => appv3_core::fork_temporary::unmark(&id),
+                Ok(Some(s)) => {
+                    if running.contains(&id.replace('-', "").to_lowercase()) {
+                        continue;
+                    }
+                    let last = s.last_message_at.as_deref().unwrap_or(&s.updated_at);
+                    let idle = db::codec::parse_dt(last).map(|t| t < cutoff).unwrap_or(true);
+                    let from_before = db::codec::parse_dt(&s.created_at).map(|t| t < started).unwrap_or(true);
+                    if (first && from_before) || idle {
+                        match sessions::delete_session(&pool, &id).await {
+                            Ok(_) => tracing::info!("temporary_chat_deleted session_id={id}"),
+                            Err(e) => tracing::warn!("temporary_chat_delete_failed session_id={id} error={e:?}"),
+                        }
+                    }
+                }
+                Err(e) => tracing::warn!("temporary_chat_lookup_failed session_id={id} error={e}"),
+            }
+        }
+        first = false;
+        tokio::time::sleep(std::time::Duration::from_secs(300)).await;
+    }
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/chat", post(agent_chat))
@@ -48,6 +85,7 @@ pub fn router() -> Router<AppState> {
         .route("/agents", get(get_agent_registry))
         .route("/workspace/validate", get(validate_workspace))
         .route("/workspace/browse", get(browse_workspace))
+        .route("/workspace/projects", post(create_project))
         .route("/sessions", get(list_sessions))
         .route("/sessions/resolve", post(resolve_session))
         .route("/workspace/visibility", axum::routing::patch(update_visibility))
@@ -140,6 +178,8 @@ async fn agent_chat(State(st): State<AppState>, req: Request) -> ApiResult<Respo
     // v3 addition: `agentd run` sends its prompt here when a server runs.
     // Nobody can answer that turn, so it runs unattended.
     let one_shot_run = form_bool(&form, "one_shot_run", &mut errs);
+    // Fork: a session this message starts is a temporary chat (no memory, hidden, deleted after).
+    let temporary = form_bool(&form, "temporary", &mut errs);
     let workspace = form.opt("workspace");
     if workspace.is_none() {
         errs.insert(0, verr("missing", &loc(&["body", "workspace"]), "Field required", Value::Null));
@@ -230,6 +270,9 @@ async fn agent_chat(State(st): State<AppState>, req: Request) -> ApiResult<Respo
     // new-session draft): make its folder a sidebar workspace like
     // `/sessions/resolve` does, so the new session has a tree row to sit in.
     if resolved.existed_id.is_none() {
+        if temporary {
+            appv3_core::fork_temporary::mark(&sid);
+        }
         if let Some(w) = ws.as_deref() {
             register_session_workspace(&st.pool, w).await?;
         }

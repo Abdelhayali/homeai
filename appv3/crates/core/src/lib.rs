@@ -8,6 +8,7 @@ pub mod env;
 pub mod error;
 pub mod fork_assistant;
 pub mod fork_policy;
+pub mod fork_temporary;
 pub mod home;
 pub mod machine;
 pub mod mimetypes;

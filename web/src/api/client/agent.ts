@@ -50,6 +50,7 @@ import type {
   SessionGoalResponse,
 } from '../types'
 import type { PendingQuestionEnvelope, QuestionResolveResult } from '../question-types'
+import { adoptTemporarySession, takeDraftTemporary } from '@/lib/temporary-chat'
 
 export async function postAgentChat(
   message: string | null,
@@ -105,6 +106,11 @@ export async function postAgentChat(
   if (holdUntilTurnEnd) {
     formData.append('hold_until_turn_end', 'true')
   }
+  // Fork: the new-chat draft was switched to Temporary.
+  const temporary = !sessionId && !interrupt && takeDraftTemporary()
+  if (temporary) {
+    formData.append('temporary', 'true')
+  }
   if (files && files.length > 0) {
     for (const file of files) {
       formData.append('files', file)
@@ -117,7 +123,9 @@ export async function postAgentChat(
     body: formData,
   })
   if (!res.ok) await parseDetailOrThrow(res, 'POST /agent/chat')
-  return res.json()
+  const body: AgentChatResponse = await res.json()
+  if (temporary && body.session_id) adoptTemporarySession(body.session_id)
+  return body
 }
 
 export async function postAgentCommand(
@@ -273,6 +281,17 @@ export async function validateWorkspace(workspace: string): Promise<WorkspaceVal
   const params = new URLSearchParams({ workspace })
   const res = await fetch(`${apiBaseUrl()}/agent/workspace/validate?${params}`)
   if (!res.ok) await parseDetailOrThrow(res, 'validateWorkspace')
+  return res.json()
+}
+
+/** Fork: make a project folder (``D:\\Rafiq Projects\\<name>`` on this PC) and return its path. */
+export async function createProject(name: string): Promise<{ path: string; name: string; root: string }> {
+  const res = await fetch(`${apiBaseUrl()}/agent/workspace/projects`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  if (!res.ok) await parseDetailOrThrow(res, 'createProject')
   return res.json()
 }
 

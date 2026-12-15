@@ -12,6 +12,8 @@ import { initBackgroundThrottle } from './lib/background-throttle'
 import { installDesktopShell } from './lib/desktop-shell'
 import { initTheme } from './lib/theme'
 import { installSessionReadSync } from './stores/useUnreadStore'
+import { useAgentStore } from './stores/useAgentStore'
+import { installTemporaryChatCleanup } from './lib/temporary-chat'
 
 // Install the desktop session token interceptor *before* any other module
 // has a chance to capture a reference to the original `window.fetch`.
@@ -21,6 +23,7 @@ initTheme()
 installDesktopShell()
 installSessionReadSync()
 installAndroidBackButton()
+installTemporaryChatCleanup(useAgentStore)
 if (!backgroundSuspendsSockets()) enableSharedStreams()
 
 createRoot(document.getElementById('root')!).render(

@@ -57,6 +57,65 @@ pub(super) async fn browse_workspace(q: Qs) -> ApiResult<Response> {
     .await
 }
 
+// ── Fork: new project ───────────────────────────────────────────────────────
+
+/// Where "New project" makes its folders: `D:\Rafiq Projects` when the PC has
+/// a D: drive (C: is the small system disk here), else `~/Rafiq Projects`.
+/// `RAFIQ_PROJECTS_DIR` overrides it.
+pub(crate) fn projects_root() -> std::path::PathBuf {
+    if let Ok(p) = std::env::var("RAFIQ_PROJECTS_DIR") {
+        if !p.trim().is_empty() {
+            return std::path::PathBuf::from(p.trim());
+        }
+    }
+    if cfg!(windows) && Path::new("D:\\").is_dir() {
+        return std::path::PathBuf::from("D:\\Rafiq Projects");
+    }
+    home().join("Rafiq Projects")
+}
+
+/// A project name as a folder name: no path separators or characters Windows
+/// refuses, no leading/trailing dots or spaces, at most 80 characters.
+pub(crate) fn project_folder_name(name: &str) -> Option<String> {
+    let cleaned: String = name.chars().map(|c| if matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() { ' ' } else { c }).collect();
+    let cleaned = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cleaned: String = cleaned.trim_matches(|c: char| c == '.' || c == ' ').chars().take(80).collect();
+    let cleaned = cleaned.trim_matches(|c: char| c == '.' || c == ' ').to_string();
+    let reserved = ["CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "LPT1", "LPT2", "LPT3"];
+    (!cleaned.is_empty() && !reserved.contains(&cleaned.to_ascii_uppercase().as_str())).then_some(cleaned)
+}
+
+/// `POST /workspace/projects {name}`: make (or reuse) the project's folder
+/// under [`projects_root`] and return its path; the client then asks the user
+/// to trust it and opens it like any workspace.
+pub(super) async fn create_project(raw: Bytes) -> ApiResult<Response> {
+    let b = body_value(&raw)?;
+    let name = b.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+    let folder = project_folder_name(&name).ok_or_else(|| ApiError::unprocessable("Give the project a name."))?;
+    blocking(move || {
+        let dir = projects_root().join(&folder);
+        std::fs::create_dir_all(&dir).map_err(|e| ApiError::new(500, format!("Couldn't make {}: {e}", dir.display())))?;
+        let path = resolve(&dir).display().to_string();
+        Ok(json_code(201, json!({"path": path, "name": folder, "root": projects_root().display().to_string()})))
+    })
+    .await
+}
+
+#[cfg(test)]
+mod project_tests {
+    use super::project_folder_name;
+
+    #[test]
+    fn project_names_become_safe_folder_names() {
+        assert_eq!(project_folder_name("  My  App ").as_deref(), Some("My App"));
+        assert_eq!(project_folder_name("a/b\\c:d").as_deref(), Some("a b c d"));
+        assert_eq!(project_folder_name("..").as_deref(), None);
+        assert_eq!(project_folder_name("   ").as_deref(), None);
+        assert_eq!(project_folder_name("con").as_deref(), None);
+        assert_eq!(project_folder_name("مشروع").as_deref(), Some("مشروع"));
+    }
+}
+
 pub(super) async fn update_visibility(State(st): State<AppState>, raw: Bytes) -> ApiResult<Response> {
     let b = body_value(&raw)?;
     let mut errs = vec![];
