@@ -536,11 +536,21 @@ fn deepseek_off_peak(at: DateTime<Utc>) -> bool {
     weekend || !matches!(at.hour(), 1..=3 | 6..=9)
 }
 
+/// Effort levels offered for the DualGPU launcher's models (`local:*`) when the
+/// registry lists none. Sent as `reasoning_effort`; Strata's Qwen4 template has
+/// no `medium`, its server puts it on `high`.
+pub const LOCAL_THINKING_LEVELS: [&str; 4] = ["low", "medium", "high", "xhigh"];
+
 pub fn get_model_thinking_levels(model_id: Option<&str>) -> Vec<String> {
-    get_model_entry(model_id)
+    let levels: Vec<String> = get_model_entry(model_id)
         .and_then(|v| v.get("thinking").and_then(|t| t.get("levels")).and_then(|l| l.as_array()).cloned())
         .map(|a| a.into_iter().filter_map(|x| x.as_str().map(String::from)).collect())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let is_local = model_id.and_then(|m| m.split_once(':')).is_some_and(|(p, _)| p.eq_ignore_ascii_case("local"));
+    if levels.is_empty() && is_local {
+        return LOCAL_THINKING_LEVELS.iter().map(|s| s.to_string()).collect();
+    }
+    levels
 }
 
 /// Returns `api_family` when the catalog defines a transport.
@@ -588,6 +598,13 @@ mod tests {
         assert_eq!(g["thinking"]["levels"], json!(["none", "low", "medium", "high"]));
         // codex inherits openai metadata via metadata_source_provider
         assert!(reg.contains_key("codex:gpt-z"));
+    }
+
+    #[test]
+    fn local_models_offer_effort_levels() {
+        assert_eq!(get_model_thinking_levels(Some("local:qwen4-35b-a3b")), vec!["low", "medium", "high", "xhigh"]);
+        assert_eq!(get_model_thinking_levels(Some("local:some-new-model:preset")), vec!["low", "medium", "high", "xhigh"]);
+        assert!(get_model_thinking_levels(Some("someprovider:unknown-model-xyz")).is_empty());
     }
 
     #[test]
