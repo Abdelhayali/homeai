@@ -87,15 +87,15 @@ function dropSavedRoutes(id: string) {
   }
 }
 
+// Passed in by `installTemporaryChatCleanup`: the API client imports this module.
+let deleteOnServer: (id: string) => Promise<unknown> = async () => {}
+
 function forget(id: string) {
   useTemporaryChat.getState().remove(id)
   dropSavedRoutes(id)
-  // Imported here: the API client imports this module.
-  void import('@/api/client')
-    .then(({ deleteSession }) => deleteSession(id))
-    .catch(() => {
-      /* gone already, or the server is away: its own sweep deletes it */
-    })
+  void deleteOnServer(id).catch(() => {
+    /* gone already, or the server is away: its own sweep deletes it */
+  })
 }
 
 /** The part of the agent store this needs (passed in to keep imports one-way). */
@@ -110,9 +110,10 @@ let installed = false
  * Deletes a temporary chat as soon as the user leaves it, and any this device
  * left behind (the app was closed while one was open).
  */
-export function installTemporaryChatCleanup(store: SessionStore) {
+export function installTemporaryChatCleanup(store: SessionStore, deleteSession: (id: string) => Promise<unknown>) {
   if (installed) return
   installed = true
+  deleteOnServer = deleteSession
   const current = store.getState().sessionId
   for (const id of useTemporaryChat.getState().ids) {
     if (!current || bare(current) !== bare(id)) forget(id)
