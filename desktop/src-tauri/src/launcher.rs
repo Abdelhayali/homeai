@@ -4,6 +4,9 @@
 //! `sidecar\launcher`. Models and engines are not: they live in a data folder and download on first use from the
 //! launcher's page. Data folder: `FORK_LAUNCHER_DATA`, else `D:\DualGPU` where it exists (the main PC), else
 //! `D:\RafiqData` when there is a D: drive, else `C:\RafiqData`.
+//! The launcher runs from a copy in the user's folder (`~\.config\openagentd-fork\launcher`), made from the
+//! installed one when Rafiq is installed or updated. That copy can be edited without admin rights or a rebuild
+//! (new presets: catalog.json and configs\ are read on every request; gui\ code needs a launcher restart).
 //! At startup, if nothing answers on the launcher's port (7860), Rafiq starts it. The launcher keeps running when
 //! Rafiq quits, so a loaded model is not cut off. View > Model Launcher opens its page in a Rafiq window.
 
@@ -19,12 +22,63 @@ const LABEL: &str = "model-launcher";
 
 /// The installed launcher folder (set once at app start from the resource dir).
 static BUNDLED: OnceLock<PathBuf> = OnceLock::new();
+/// Rafiq's version: the user's copy is refreshed from the installed one when it changes.
+static VERSION: OnceLock<String> = OnceLock::new();
+
+/// The user's own, writable copy of the launcher.
+fn live_dir() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(|h| PathBuf::from(h).join(".config").join("openagentd-fork").join("launcher"))
+}
+
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)? {
+        let e = e?;
+        let (src, dst) = (e.path(), to.join(e.file_name()));
+        if e.file_type()?.is_dir() {
+            if e.file_name() != "__pycache__" {
+                copy_tree(&src, &dst)?;
+            }
+        } else {
+            std::fs::copy(&src, &dst)?;
+        }
+    }
+    Ok(())
+}
+
+/// Copy the installed launcher (code, catalog, configs, tools; not the Python runtime) to the user's folder once per
+/// Rafiq version. Returns the user's copy when it is usable.
+fn sync_live(bundle: &Path) -> Option<PathBuf> {
+    let live = live_dir()?;
+    let stamp = live.join(".rafiq-version");
+    let ver = VERSION.get().cloned().unwrap_or_default();
+    let fresh = std::fs::read_to_string(&stamp).map(|v| v.trim() == ver).unwrap_or(false) && live.join(r"gui\launcher.py").is_file();
+    if !fresh {
+        let res = (|| -> std::io::Result<()> {
+            for d in ["gui", "configs", "tools"] {
+                if bundle.join(d).is_dir() {
+                    copy_tree(&bundle.join(d), &live.join(d))?;
+                }
+            }
+            std::fs::copy(bundle.join("catalog.json"), live.join("catalog.json"))?;
+            std::fs::write(&stamp, &ver)
+        })();
+        match res {
+            Ok(()) => log::info!("launcher: copied {} to {} ({ver})", bundle.display(), live.display()),
+            Err(e) => {
+                log::warn!("launcher: could not copy to {}: {e}", live.display());
+                return None;
+            }
+        }
+    }
+    live.join(r"gui\launcher.py").is_file().then_some(live)
+}
 
 /// The launcher code, model list and configs: Rafiq's own copy (updated with Rafiq), else (a dev build) the DualGPU
 /// folder. The data folder only holds models and engines.
 fn code_dir() -> PathBuf {
     if let Some(dir) = BUNDLED.get().filter(|d| d.join(r"gui\launcher.py").is_file()) {
-        return dir.clone();
+        return sync_live(dir).unwrap_or_else(|| dir.clone());
     }
     std::env::var_os("FORK_LAUNCHER_DIR").filter(|s| !s.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"D:\DualGPU"))
 }
@@ -79,7 +133,8 @@ pub fn ensure() -> Result<(), String> {
     }
     let data = data_dir();
     let _ = std::fs::create_dir_all(&data);
-    let py = python(&code);
+    // the portable Python stays in the install folder
+    let py = python(BUNDLED.get().filter(|d| d.join("runtime").is_dir()).unwrap_or(&code));
     let mut cmd = std::process::Command::new(&py);
     cmd.arg(&script).arg("--no-browser").current_dir(&data).env("DUALGPU_DATA", &data).env("PYTHONIOENCODING", "utf-8").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     #[cfg(windows)]
@@ -120,6 +175,7 @@ pub fn start(app: &AppHandle) {
     if let Ok(res) = app.path().resource_dir() {
         let _ = BUNDLED.set(res.join("sidecar").join("launcher"));
     }
+    let _ = VERSION.set(app.package_info().version.to_string());
     std::thread::spawn(|| match ensure() {
         Ok(()) => log::info!("launcher: ready on 127.0.0.1:{PORT}"),
         Err(e) => log::warn!("launcher: {e}"),
