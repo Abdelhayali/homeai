@@ -3,13 +3,13 @@
 **Rafiq is an AI agent app for Windows and Android that runs on any local LLM.** It plans, reads and edits files, runs commands and shows every step, with the model on your own PC instead of a cloud service. The phone app connects to the PC from anywhere, and other apps can use the same model through an OpenAI-compatible API.
 
 <p align="center">
-  <a href="https://github.com/Abdelhayali/rafiq/releases/latest"><img src="https://img.shields.io/github/v/release/Abdelhayali/rafiq?label=release&color=5AA8E2" alt="Latest release"></a>
+  <a href="https://github.com/Abdelhayali/homeai/releases/latest"><img src="https://img.shields.io/github/v/release/Abdelhayali/homeai?label=release&color=5AA8E2" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3F3429" alt="Apache 2.0"></a>
 </p>
 
 ## Download
 
-From the [latest release](https://github.com/Abdelhayali/rafiq/releases/latest):
+From the [latest release](https://github.com/Abdelhayali/homeai/releases/latest):
 
 - **Windows:** `Rafiq_X_x64.msi`
 - **Android:** `Rafiq_X_Android.apk` (arm64)

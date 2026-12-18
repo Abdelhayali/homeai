@@ -1,10 +1,10 @@
 #!/bin/bash
-# Publish HomeAI X.Y.Z to github.com/Abdelhayali/rafiq releases, with the files the in-app updaters read:
+# Publish HomeAI X.Y.Z to github.com/Abdelhayali/homeai releases, with the files the in-app updaters read:
 #   latest.json          (Windows, tauri-plugin-updater: signed MSI)
 #   latest-android.json  (Android: APK url + sha256)
 # usage: tools/publish-release.sh 3.68.8 notes.md
 set -euo pipefail
-V=$1; NOTES=$2; R=Abdelhayali/rafiq; cd "$(dirname "$0")/.."
+V=$1; NOTES=$2; R=Abdelhayali/homeai; cd "$(dirname "$0")/.."
 MSI=release/HomeAI_${V}_x64.msi; SIG=desktop/src-tauri/target/release/bundle/msi/HomeAI_${V}_x64_en-US.msi.sig; APK=release/HomeAI_${V}_Android.apk
 test -f "$MSI" && test -f "$SIG" && test -f "$APK"
 cp "$SIG" "release/HomeAI_${V}_x64.msi.sig"

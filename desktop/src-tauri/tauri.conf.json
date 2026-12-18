@@ -125,7 +125,7 @@
     },
     "updater": {
       "endpoints": [
-        "https://github.com/Abdelhayali/rafiq/releases/latest/download/latest.json"
+        "https://github.com/Abdelhayali/homeai/releases/latest/download/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlFQUEwOUY0RjhEMkVBRTAKUldUZzZ0TDQ5QW1xbnZlYnF4MzdlS0hlQlc1K0tZUTZ2emF4eWxBOERFbTd2eFNlOGdtM2s5cXkK",
       "windows": {

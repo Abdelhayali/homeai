@@ -559,7 +559,7 @@ pub async fn fetch_release_notes(version: &str) -> Result<ReleaseNotesResponse, 
     } else {
         format!("v{version}")
     };
-    let url = format!("https://api.github.com/repos/Abdelhayali/rafiq/releases/tags/{tag}");
+    let url = format!("https://api.github.com/repos/Abdelhayali/homeai/releases/tags/{tag}");
     // Shared process-wide client (see `usage::shared_client`) — reuses the
     // warm connection pool and, unlike a bare `Client::new()`, carries a
     // 10s total timeout so a stalled GitHub API call can't pend forever.
