@@ -38,7 +38,7 @@ fn commit(dir: &Path, file: &str) {
     git(dir, &["commit", "-qm", file]);
 }
 
-/// A managed worktree of `repo` on `branch` (OpenAgentd's own name when `None`).
+/// A managed worktree of `repo` on `branch` (HomeAI's own name when `None`).
 async fn worktree(pool: &appv3_db::DbPool, repo: &str, name: &str, branch: Option<&str>) -> PathBuf {
     let info = wt::create_worktree(pool, repo, Some(name), branch, false).await.unwrap();
     PathBuf::from(info.directory)

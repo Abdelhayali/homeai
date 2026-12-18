@@ -1,6 +1,6 @@
 //! Changes the user confirms on a card before they apply.
 //!
-//! A tool that changes OpenAgentd's setup (an MCP server, a repository's
+//! A tool that changes HomeAI's setup (an MCP server, a repository's
 //! workspace groups) does not apply the change itself: it validates it,
 //! stores it on a pending question of kind [`CONFIRM_KIND`] and pauses the
 //! turn. The card is the ordinary question card with **Apply** and

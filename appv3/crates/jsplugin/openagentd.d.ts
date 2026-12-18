@@ -1,4 +1,4 @@
-// Type declarations for OpenAgentd v3 plugins (`import … from "openagentd"`).
+// Type declarations for HomeAI v3 plugins (`import … from "openagentd"`).
 //
 // A plugin is any `*.ts` / `*.js` file in a plugins directory
 // (`{OPENAGENTD_CONFIG_DIR}/plugins`, or `OPENAGENTD_PLUGINS_DIRS`). Files whose
@@ -17,7 +17,7 @@
 // A bundle is a folder with a `plugin.json` manifest; its code (`dev.openagentd/plugin.ts`) is a module whose
 // default export is a `Plugin`. The manifest names the plugin API it is written for:
 // `extensions["dev.openagentd"].api` (this file describes API_VERSION, 1). A plugin that asks for a newer API
-// than the running OpenAgentd supports is refused with a message saying so.
+// than the running HomeAI supports is refused with a message saying so.
 //
 //   import { defineTool } from "openagentd";
 //   export default {
@@ -60,9 +60,9 @@
 // * env: `env.all()` returns only the listed variables that are set.
 // * credentials (`credentialStore`, `tokenPath`, OAuth storage) work only for the provider that the default export
 //   declares (`provider.id`), only after the module has loaded (not while its top level runs), and only while
-//   OpenAgentd has accepted that provider: an id that no built-in provider and no other plugin has, with the
+//   HomeAI has accepted that provider: an id that no built-in provider and no other plugin has, with the
 //   plugin running. For any other id, an id that is not a plain name (1 to 64 letters, digits, "-", "_" or ".",
-//   not starting or ending with "."), or a provider OpenAgentd did not accept, they throw a `PermissionError`.
+//   not starting or ending with "."), or a provider HomeAI did not accept, they throw a `PermissionError`.
 //   `credentialStore(id).get(name)` returns the value saved for that provider, or the environment variable `name`
 //   only when it is listed in `permissions.env`. Other providers' values and the named secrets (MCP client
 //   secrets) are not available to bundles.
@@ -370,7 +370,7 @@ declare module "openagentd" {
     /** Called for each SSE `data:` JSON payload. */
     event(data: any): StreamEvent | StreamEvent[] | null | undefined | Promise<StreamEvent | StreamEvent[] | null | undefined>;
   }
-  /** A provider speaking its own HTTP/SSE protocol; OpenAgentd performs the I/O. */
+  /** A provider speaking its own HTTP/SSE protocol; HomeAI performs the I/O. */
   export interface HttpInstance extends InstanceCommon {
     base: "http";
     request(call: ModelCall): HttpRequest | Promise<HttpRequest>;
@@ -389,11 +389,11 @@ declare module "openagentd" {
   export function defineTool<A = any>(t: ToolDef<A>): ToolDef<A>;
   /**
    * The credential store of any provider (v2 `ProviderCredentialStore(id)`). A plugin bundle gets the store of its
-   * own provider only, and only while OpenAgentd has accepted that provider; any other id throws a `PermissionError`.
+   * own provider only, and only while HomeAI has accepted that provider; any other id throws a `PermissionError`.
    */
   export function credentialStore(providerId: string, overrides?: Record<string, string>): CredentialStore;
 
-  // ── errors (mapped to OpenAgentd provider errors) ───────────────────────
+  // ── errors (mapped to HomeAI provider errors) ───────────────────────
   export class ProviderError extends Error {
     kind: string;
     constructor(message: string, opts?: Record<string, any>);
@@ -553,7 +553,7 @@ declare module "openagentd" {
     /** Flags: `i` ignore case, `m` multi-line, `s` dot matches newline, `x` verbose. Throws `SyntaxError`. */
     compile(pattern: string, flags?: string): NativeRegex;
   };
-  /** Call a native function registered by OpenAgentd. */
+  /** Call a native function registered by HomeAI. */
   export function native(name: string, arg?: any): any;
   export const platform: "macos" | "linux" | "windows" | string;
   export const version: string;
@@ -561,7 +561,7 @@ declare module "openagentd" {
   export const bundle: { name: string; root: string; dataDir: string } | null;
   /** The plugin's saved settings, with the defaults its schema declares; `{}` in a single-file plugin. Read fresh on each call. */
   export function settings(): Record<string, Json>;
-  /** The plugin API this OpenAgentd implements (`extensions["dev.openagentd"].api`). */
+  /** The plugin API this HomeAI implements (`extensions["dev.openagentd"].api`). */
   export const API_VERSION: 1;
 
   const api: {

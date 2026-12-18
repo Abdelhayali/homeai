@@ -108,7 +108,7 @@ export function FormFields({
   return (
     <div className="flex flex-col gap-8">
       <Callout title="Built-in defaults">
-        Defaults come from OpenAgentd. Add your own instructions in a global or workspace AGENTS.md.
+        Defaults come from HomeAI. Add your own instructions in a global or workspace AGENTS.md.
       </Callout>
 
       {/* Identity ─────────────────────────────────────────────── */}

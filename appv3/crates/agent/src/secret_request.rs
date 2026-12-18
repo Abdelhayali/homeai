@@ -90,7 +90,7 @@ pub fn all_available(card: &Value) -> bool {
 /// clients show (they cannot answer it; a typed answer is refused).
 pub fn payload(card: &Value) -> Value {
     let names: Vec<&str> = card["keys"].as_array().into_iter().flatten().filter(|k| k["state"] != state::AVAILABLE).filter_map(|k| k["name"].as_str()).collect();
-    let question = format!("The agent needs {}. Update OpenAgentd to answer this card.", names.join(", "));
+    let question = format!("The agent needs {}. Update HomeAI to answer this card.", names.join(", "));
     json!({
         "kind": SECRET_KIND,
         "secret": card,

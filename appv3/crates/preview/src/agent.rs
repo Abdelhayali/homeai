@@ -58,7 +58,7 @@ impl fmt::Display for AgentError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AgentError::NotConnected => f.write_str(
-                "The page is not connected yet. It loads in an OpenAgentd window (the Browser tab, or a hidden copy while the tab is closed). Retry in a moment; if it keeps failing, check that the page loads (browser action 'logs').",
+                "The page is not connected yet. It loads in an HomeAI window (the Browser tab, or a hidden copy while the tab is closed). Retry in a moment; if it keeps failing, check that the page loads (browser action 'logs').",
             ),
             AgentError::NotPickedUp => f.write_str("The page did not pick up the command. It may be closed or still loading; try again or call browser with action 'open'."),
             AgentError::NoAnswer => f.write_str("The page did not answer, probably because it navigated or reloaded. Call browser with action 'snapshot' to see the current page."),

@@ -471,7 +471,7 @@ mod tests {
 <plist version="1.0">
 <dict>
 	<key>AppIDName</key>
-	<string>OpenAgentd Dev</string>
+	<string>HomeAI Dev</string>
 	<key>Entitlements</key>
 	<dict>
 		<key>application-identifier</key>

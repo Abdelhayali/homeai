@@ -118,7 +118,7 @@ pub fn resolve_in(targets: &[Target], from: &str, query: &str) -> Result<Target,
         let resolved = db::resolve_path(q);
         let t = targets.iter().find(|t| t.path == resolved || db::resolve_path(&t.path) == resolved).ok_or_else(|| {
             format!(
-                "Workspace '{resolved}' is not registered in OpenAgentd. Ask the user to open it in the app first, or call team(action='list') to see the workspaces you can message."
+                "Workspace '{resolved}' is not registered in HomeAI. Ask the user to open it in the app first, or call team(action='list') to see the workspaces you can message."
             )
         })?;
         return if can_reach(targets, from, t) { Ok(t.clone()) } else { Err(out_of_scope(t)) };

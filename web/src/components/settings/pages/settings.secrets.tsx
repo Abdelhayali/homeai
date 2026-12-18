@@ -63,7 +63,7 @@ function addedLine(entry: SecretEntry): string {
   return [date ? `Updated ${date}` : null, sourceLabel(entry.source)].filter(Boolean).join(' · ')
 }
 
-/** The folders of the workspaces OpenAgentd knows, to suggest while typing a path. */
+/** The folders of the workspaces HomeAI knows, to suggest while typing a path. */
 function useWorkspacePaths(): string[] {
   const { data } = useQuery({
     queryKey: queryKeys.coding.tree(),

@@ -349,7 +349,7 @@ describe('RemoteSettingsPage', () => {
     expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1)
     // The scan code comes second, for an account that already has a phone.
     expect(await screen.findByRole('img', { name: 'Sign-in QR code' })).toBeTruthy()
-    expect(screen.getByText('Already use OpenAgentd on a phone?')).toBeTruthy()
+    expect(screen.getByText('Already use HomeAI on a phone?')).toBeTruthy()
     expect(screen.queryByText('Scan with your phone')).toBeNull()
     const browser = container.querySelector('[data-browser-way]')!
     const scan = container.querySelector('[data-scan-way]')!
@@ -361,7 +361,7 @@ describe('RemoteSettingsPage', () => {
     renderPage()
 
     expect(await screen.findByText('BCDF-GHJK')).toBeTruthy()
-    expect(screen.queryByText('Already use OpenAgentd on a phone?')).toBeNull()
+    expect(screen.queryByText('Already use HomeAI on a phone?')).toBeNull()
     expect(screen.queryByRole('button', { name: "Can't use your phone? Sign in in the browser" })).toBeNull()
     expect(screen.getByRole('link', { name: 'Open page' })).toBeTruthy()
   })
@@ -608,7 +608,7 @@ describe('RemoteSettingsPage', () => {
     renderPage()
 
     expect(await screen.findByText('Account unavailable.')).toBeTruthy()
-    expect(screen.getByText(/Remote control is paused\. Contact OpenAgentd if this continues/)).toBeTruthy()
+    expect(screen.getByText(/Remote control is paused\. Contact HomeAI if this continues/)).toBeTruthy()
     expect(document.body.textContent?.toLowerCase()).not.toContain('deactivated')
   })
 
@@ -623,13 +623,13 @@ describe('RemoteSettingsPage', () => {
     ['confirm_mismatch', /the answer didn't match/, 'Sign in'],
     ['invite_invalid', 'That is not an invitation link. Copy it again from the inviting device.', 'Sign in'],
     ['signed_out', 'Signed out. Local sessions and settings are unchanged.', 'Sign in'],
-    ['rate_limited', 'OpenAgentd is getting too many requests from this network. Try again in a few minutes.', 'Sign in'],
+    ['rate_limited', 'HomeAI is getting too many requests from this network. Try again in a few minutes.', 'Sign in'],
     ['too_many_pending', '3 devices are already waiting to join; wait a few minutes or turn them down on a device that can add devices.', 'Sign in'],
     ['device_limit', 'Your account has 10 devices; remove one first.', 'Sign in'],
     ['device_exists', /already in your account or waiting to join/, 'Sign in'],
     ['account_closing', 'Account scheduled for deletion.', 'Sign in'],
     ['account_unavailable', 'Account unavailable.', 'Sign in'],
-    ['unreachable', "Couldn't reach OpenAgentd. Check your network and try again.", 'Sign in'],
+    ['unreachable', "Couldn't reach HomeAI. Check your network and try again.", 'Sign in'],
     ['failed', /Something went wrong while signing in on this device/, 'Sign in'],
     ['wrong_recovery_code', "That recovery code doesn't match this account.", 'Sign in'],
     ['wrong_number', "Not added: that wasn't the matching number. Try again.", 'Sign in'],
@@ -645,7 +645,7 @@ describe('RemoteSettingsPage', () => {
     serveStatus({ state: 'guest', notice: 'rate_limited', retry_after: 120 })
     renderPage()
 
-    expect(await screen.findByText('OpenAgentd is getting too many requests from this network. Try again in 2 minutes.')).toBeTruthy()
+    expect(await screen.findByText('HomeAI is getting too many requests from this network. Try again in 2 minutes.')).toBeTruthy()
   })
 
   it('words every notice without em or en dashes', () => {
@@ -970,8 +970,8 @@ describe('a computer that creates the account or approves devices', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('Approve in the OpenAgentd app on this computer, or run agentd remote approve in Terminal.')).toBeTruthy()
-    expect(screen.getByText('Remove devices in the OpenAgentd app on this computer.')).toBeTruthy()
+    expect(await screen.findByText('Approve in the HomeAI app on this computer, or run agentd remote approve in Terminal.')).toBeTruthy()
+    expect(screen.getByText('Remove devices in the HomeAI app on this computer.')).toBeTruthy()
     expect(screen.getByText('Asks to open your computers')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Review' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()

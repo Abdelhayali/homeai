@@ -153,7 +153,7 @@ function App() {
     screen = (
       <>
         <Suspense fallback={isPhone
-          ? <PhoneShellSkeleton label="Loading OpenAgentd" message={switchingTo ? <BackendSwitchMessage target={switchingTo} /> : undefined} />
+          ? <PhoneShellSkeleton label="Loading HomeAI" message={switchingTo ? <BackendSwitchMessage target={switchingTo} /> : undefined} />
           : <AppLoadingScreen switchingTo={switchingTo} unavailable={false} failed={false} retrying={false} onRetry={() => {}} onChooseServer={() => {}} backendDialogOpen={false} onBackendDialogOpenChange={() => {}} />}>
           <RouterProvider router={router} />
         </Suspense>
@@ -175,7 +175,7 @@ function App() {
     // over to something that already looks like the app.
     screen = (
       <PhoneShellSkeleton
-        label="Loading OpenAgentd"
+        label="Loading HomeAI"
         message={switchingTo ? <BackendSwitchMessage target={switchingTo} /> : undefined}
         back={switchingTo ? <BackendSwitchBack placement="bar" onBack={backFromSwitch} /> : undefined}
       />
@@ -198,8 +198,8 @@ function App() {
 }
 
 /** What the recovery screen says, by whether start-up failed or is only slow. */
-const STARTUP_FAILED = "OpenAgentd couldn't start on this computer."
-const STARTUP_SLOW = 'OpenAgentd is taking longer than usual to start.'
+const STARTUP_FAILED = "HomeAI couldn't start on this computer."
+const STARTUP_SLOW = 'HomeAI is taking longer than usual to start.'
 
 function AppLoadingScreen({ switchingTo = null, onSwitchBack, unavailable, failed, failureMessage = null, retrying, onRetry, onChooseServer, backendDialogOpen, onBackendDialogOpenChange, backendPrefill = null }: {
   /** The server a switch reloaded this window onto. */
@@ -243,14 +243,14 @@ function AppLoadingScreen({ switchingTo = null, onSwitchBack, unavailable, faile
   )
 
   return (
-    <div className="mobile-safe-shell mobile-viewport flex h-dvh items-center justify-center bg-(--bg-page)" role="status" aria-label="Loading OpenAgentd" aria-live="polite">
+    <div className="mobile-safe-shell mobile-viewport flex h-dvh items-center justify-center bg-(--bg-page)" role="status" aria-label="Loading HomeAI" aria-live="polite">
       <div className="flex max-w-sm flex-col items-center gap-5 px-6 text-center">
-        <Seal size={88} pulse title="Rafiq" className="text-(--color-text)" />
+        <Seal size={88} pulse title="HomeAI" className="text-(--color-text)" />
         {!unavailable ? (
           <div className="flex flex-col items-center gap-2">
             {switchingTo
               ? <BackendSwitchMessage target={switchingTo} />
-              : <p role="status" className="text-sm font-medium text-(--color-text-muted)">Starting OpenAgentd…</p>}
+              : <p role="status" className="text-sm font-medium text-(--color-text-muted)">Starting HomeAI…</p>}
             {switchingTo && onSwitchBack
               ? <div className="flex flex-wrap justify-center gap-2"><BackendSwitchBack placement="inline" onBack={onSwitchBack} />{useAnotherComputer}</div>
               : useAnotherComputer}

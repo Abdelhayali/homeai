@@ -1,14 +1,14 @@
-//! Fork: Rafiq carries the DualGPU model launcher, so one app starts everything on any PC.
+//! Fork: HomeAI carries the DualGPU model launcher, so one app starts everything on any PC.
 //!
-//! The launcher (its Python code, catalog, configs and a portable Python) is installed with Rafiq in
+//! The launcher (its Python code, catalog, configs and a portable Python) is installed with HomeAI in
 //! `sidecar\launcher`. Models and engines are not: they live in a data folder and download on first use from the
 //! launcher's page. Data folder: `FORK_LAUNCHER_DATA`, else `D:\DualGPU` where it exists (the main PC), else
-//! `D:\RafiqData` when there is a D: drive, else `C:\RafiqData`.
+//! `D:\HomeAIData` when there is a D: drive, else `C:\HomeAIData` (an older `RafiqData` is kept).
 //! The launcher runs from a copy in the user's folder (`~\.config\openagentd-fork\launcher`), made from the
-//! installed one when Rafiq is installed or updated. That copy can be edited without admin rights or a rebuild
+//! installed one when HomeAI is installed or updated. That copy can be edited without admin rights or a rebuild
 //! (new presets: catalog.json and configs\ are read on every request; gui\ code needs a launcher restart).
-//! At startup, if nothing answers on the launcher's port (7860), Rafiq starts it. The launcher keeps running when
-//! Rafiq quits, so a loaded model is not cut off. View > Model Launcher opens its page in a Rafiq window.
+//! At startup, if nothing answers on the launcher's port (7860), HomeAI starts it. The launcher keeps running when
+//! HomeAI quits, so a loaded model is not cut off. View > Model Launcher opens its page in a HomeAI window.
 
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
@@ -22,7 +22,7 @@ const LABEL: &str = "model-launcher";
 
 /// The installed launcher folder (set once at app start from the resource dir).
 static BUNDLED: OnceLock<PathBuf> = OnceLock::new();
-/// Rafiq's version: the user's copy is refreshed from the installed one when it changes.
+/// HomeAI's version: the user's copy is refreshed from the installed one when it changes.
 static VERSION: OnceLock<String> = OnceLock::new();
 
 /// The user's own, writable copy of the launcher.
@@ -47,7 +47,7 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 /// Copy the installed launcher (code, catalog, configs, tools; not the Python runtime) to the user's folder once per
-/// Rafiq version. Returns the user's copy when it is usable.
+/// HomeAI version. Returns the user's copy when it is usable.
 fn sync_live(bundle: &Path) -> Option<PathBuf> {
     let live = live_dir()?;
     let stamp = live.join(".rafiq-version");
@@ -74,7 +74,7 @@ fn sync_live(bundle: &Path) -> Option<PathBuf> {
     live.join(r"gui\launcher.py").is_file().then_some(live)
 }
 
-/// The launcher code, model list and configs: Rafiq's own copy (updated with Rafiq), else (a dev build) the DualGPU
+/// The launcher code, model list and configs: HomeAI's own copy (updated with HomeAI), else (a dev build) the DualGPU
 /// folder. The data folder only holds models and engines.
 fn code_dir() -> PathBuf {
     if let Some(dir) = BUNDLED.get().filter(|d| d.join(r"gui\launcher.py").is_file()) {
@@ -92,11 +92,13 @@ pub fn data_dir() -> PathBuf {
     if main.join("models").is_dir() {
         return main;
     }
-    if Path::new(r"D:\").is_dir() {
-        PathBuf::from(r"D:\RafiqData")
-    } else {
-        PathBuf::from(r"C:\RafiqData")
+    // A `RafiqData` folder from before the rename keeps being used.
+    let drive = if Path::new(r"D:\").is_dir() { r"D:\" } else { r"C:\" };
+    let old = PathBuf::from(drive).join("RafiqData");
+    if old.is_dir() {
+        return old;
     }
+    PathBuf::from(drive).join("HomeAIData")
 }
 
 fn python(code: &Path) -> PathBuf {
@@ -140,7 +142,7 @@ pub fn ensure() -> Result<(), String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        // No console window; outside Rafiq's job so it outlives the app.
+        // No console window; outside HomeAI's job so it outlives the app.
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
         const DETACHED_PROCESS: u32 = 0x0000_0008;
@@ -188,7 +190,7 @@ pub fn fork_open_launcher(app: AppHandle) {
     open(&app);
 }
 
-/// View > Model Launcher: the launcher's page in a Rafiq window.
+/// View > Model Launcher: the launcher's page in a HomeAI window.
 pub fn open(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.unminimize();
@@ -202,7 +204,7 @@ pub fn open(app: &AppHandle) {
             log::error!("launcher: {e}");
         }
         let url = format!("http://127.0.0.1:{PORT}/").parse().expect("launcher url");
-        if let Err(e) = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::External(url)).title("Rafiq - Model Launcher").inner_size(1280.0, 860.0).build() {
+        if let Err(e) = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::External(url)).title("HomeAI - Model Launcher").inner_size(1280.0, 860.0).build() {
             log::error!("launcher: window: {e}");
         }
     });

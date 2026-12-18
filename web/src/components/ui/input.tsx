@@ -1,5 +1,5 @@
 /**
- * Input — OpenAgentd's own primitive.
+ * Input — HomeAI's own primitive.
  *
  * Design language lifted from the inputs in AppBackendDialog:
  *   --bg-input surface · 1px border hairline · text-xs · natural height ·

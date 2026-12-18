@@ -311,7 +311,7 @@ fn status(app: &AppHandle, kind: &str) -> UpdateStatus {
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent("OpenAgentd mobile updater")
+        .user_agent("HomeAI mobile updater")
         .connect_timeout(Duration::from_secs(10))
         .build()
         .map_err(|e| format!("HTTP client: {e}"))
@@ -349,7 +349,7 @@ pub async fn updater_check(
     {
         let _ = state;
         Ok(UpdateStatus {
-            message: Some("TestFlight and the App Store keep OpenAgentd up to date.".into()),
+            message: Some("TestFlight and the App Store keep HomeAI up to date.".into()),
             ..status(&app, "up_to_date")
         })
     }

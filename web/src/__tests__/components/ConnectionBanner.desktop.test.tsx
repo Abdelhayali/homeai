@@ -38,7 +38,7 @@ describe('ConnectionBanner on desktop', () => {
     expect(refetch).toHaveBeenCalledTimes(1)
   })
 
-  it('starts OpenAgentd on this computer when it is not running', async () => {
+  it('starts HomeAI on this computer when it is not running', async () => {
     render(<ConnectionBanner />)
     fireEvent.click(screen.getByRole('button', { name: 'Start it' }))
     await waitFor(() => expect(connectBundledBackend).toHaveBeenCalledTimes(1))

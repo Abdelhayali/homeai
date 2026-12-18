@@ -1,5 +1,5 @@
 /**
- * A call that changes OpenAgentd's setup (``mcp`` save/remove, ``team``
+ * A call that changes HomeAI's setup (``mcp`` save/remove, ``team``
  * set_groups) does not apply itself: the server opens a ``confirm_change``
  * question on its tool call and waits. Its card must be the question card,
  * with **Apply** and **Cancel**, or the user has nothing to press and the

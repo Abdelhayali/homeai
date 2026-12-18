@@ -185,7 +185,7 @@ export const ToolCall = memo(function ToolCall({ name, args, done, liveOutput, r
   const remoteArgs = useToolArguments(toolCallId, argsOnServer, fetchWanted)
   const fullArgs = argsOnServer ? remoteArgs.text : args
   const awaitingArgs = argsOnServer && fullArgs === undefined
-  // A change to OpenAgentd's setup waits on the user's Apply / Cancel.
+  // A change to HomeAI's setup waits on the user's Apply / Cancel.
   const confirmationCard = useShowsConfirmationCard(opensConfirmation(name, args ?? undefined), toolCallId, result)
   // A secret request owns a card while it waits and keeps a names-only
   // summary once the user answered it (a result that starts "The user").

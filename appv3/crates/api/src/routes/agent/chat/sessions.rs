@@ -412,7 +412,7 @@ pub(crate) async fn delete_session(pool: &DbPool, session_id: &str) -> ApiResult
 }
 
 /// `DELETE /sessions/{id}`. With `?remove_worktree=true` (v3 addition), an
-/// OpenAgentd worktree the session ran in goes too once nothing else uses
+/// HomeAI worktree the session ran in goes too once nothing else uses
 /// it and nothing would be lost; the answer says what happened to it.
 pub(super) async fn delete_session_route(State(st): State<AppState>, AxPath(raw): AxPath<String>, q: Qs) -> ApiResult<Response> {
     let sid = path_uuid("session_id", &raw)?;

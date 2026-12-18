@@ -19,7 +19,7 @@
  * connection to it or its link, in the background.
  *
  * The phone's account lives in its shell; the desktop's in this computer's
- * own OpenAgentd (`api/cloud.ts` always calls that one). So on the desktop,
+ * own HomeAI (`api/cloud.ts` always calls that one). So on the desktop,
  * while that is stopped, there is nothing to list: a row says so and offers
  * Start. A desktop signed in without the client role cannot open other
  * computers, and a row says that instead of listing them. An account with
@@ -172,8 +172,8 @@ export function AccountComputerRows({
       <div data-account-note="" className={cn(ROW_PAD, 'space-y-1 text-xs leading-relaxed text-(--color-text-2)')}>
         <p className="font-medium text-(--color-text)">No computers in your account yet</p>
         <p>{isDesktopShell()
-          ? 'On another computer, open OpenAgentd, go to Settings → Devices and sign in under Remote control.'
-          : 'On your computer, open OpenAgentd, go to Settings → Devices and sign in under Remote control. Then scan its code from this phone.'}</p>
+          ? 'On another computer, open HomeAI, go to Settings → Devices and sign in under Remote control.'
+          : 'On your computer, open HomeAI, go to Settings → Devices and sign in under Remote control. Then scan its code from this phone.'}</p>
       </div>
     )
   }

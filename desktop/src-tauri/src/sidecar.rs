@@ -281,7 +281,7 @@ impl Sidecar {
         // roots so local desktop testing does not share production state.
         let app_env = std::env::var("OPENAGENTD_ENV")
             .unwrap_or_else(|_| "production".to_string());
-        // The dev identity (`OpenAgentd (dev).app`, opened from Finder with no
+        // The dev identity (`HomeAI (dev).app`, opened from Finder with no
         // environment of its own) gets the same development state as
         // `make dev-bundled`, never the production database and agents.
         let dev_env = dev_identity_env(&app.config().identifier, |key| std::env::var_os(key).is_some());

@@ -253,7 +253,7 @@ export function InviteSheet({ actions, description, onClose, allowLink = true }:
         </div>
         {allowLink ? (
           <p>
-            On the new phone, open OpenAgentd and tap Scan QR code on the Computers screen. A computer uses the link instead.
+            On the new phone, open HomeAI and tap Scan QR code on the Computers screen. A computer uses the link instead.
             {' '}It works for 10 minutes, and only while this screen is open.
           </p>
         ) : (

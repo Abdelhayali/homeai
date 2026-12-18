@@ -963,7 +963,7 @@ fn the_island_shows_only_when_on_wanted_and_the_app_is_in_the_background() {
     let on = IslandSettings::default();
     assert!(should_show(&on, false, true));
     assert!(!should_show(&IslandSettings { enabled: false, ..on }, false, true));
-    assert!(!should_show(&on, true, true), "hidden while OpenAgentd is in front");
+    assert!(!should_show(&on, true, true), "hidden while HomeAI is in front");
     assert!(!should_show(&on, false, false), "nothing to show");
 }
 

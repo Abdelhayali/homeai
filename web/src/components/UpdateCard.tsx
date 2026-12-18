@@ -130,7 +130,7 @@ export function UpdateCard() {
       // The desktop's one decision is the restart: fetch the update now.
       const version = next.version ?? ''
       if (asked) {
-        pushToast({ tone: 'info', title: `Downloading Rafiq ${version}`, description: 'It asks to restart when it is ready.' })
+        pushToast({ tone: 'info', title: `Downloading HomeAI ${version}`, description: 'It asks to restart when it is ready.' })
       }
       void invokeDownloadUpdate()
         .then((downloaded) => { if (mountedRef.current) move({ type: 'downloaded', status: downloaded }) })
@@ -144,7 +144,7 @@ export function UpdateCard() {
     if (next.status === 'up_to_date' && asked) {
       pushToast({
         tone: 'success',
-        title: 'Rafiq is up to date',
+        title: 'HomeAI is up to date',
         description: next.message ?? (next.current_version ? `${next.current_version} is the latest version.` : undefined),
       })
     }
@@ -205,7 +205,7 @@ export function UpdateCard() {
       // "Installing update…" instead of staying on it.
       const restartTimeout = new Promise<never>((_, reject) => {
         restartTimeoutRef.current = setTimeout(
-          () => reject(new Error('The restart timed out. Quit and reopen OpenAgentd.')),
+          () => reject(new Error('The restart timed out. Quit and reopen HomeAI.')),
           RESTART_TIMEOUT_MS,
         )
       })
@@ -215,7 +215,7 @@ export function UpdateCard() {
       ])
     } catch (error) {
       if (!mountedRef.current) return
-      pushToast(failureToast("Couldn't update OpenAgentd", error))
+      pushToast(failureToast("Couldn't update HomeAI", error))
       // The download may be stale or gone: ask the shell what is there now.
       // Quiet, since the toast has said what happened.
       move({ type: 'installEnded', to: 'idle' })
@@ -310,7 +310,7 @@ export function UpdateCard() {
           {line === 'installing' && <NoticeLine busy text={mobile ? 'Opening the installer…' : 'Installing update…'} />}
           {line === 'downloading' && <NoticeLine busy text={downloadingText(status)} />}
           {line === 'available' && (
-            <NoticeLine text={`Rafiq ${status.version} is available`}>
+            <NoticeLine text={`HomeAI ${status.version} is available`}>
               <Button type="button" variant="ghost" size="xs" onClick={handleLater}>Later</Button>
               <Button type="button" variant="primary" size="xs" onClick={() => void downloadUpdate()}>Download</Button>
             </NoticeLine>
@@ -321,7 +321,7 @@ export function UpdateCard() {
               <Button type="button" variant="default" size="xs" onClick={() => void installUpdate()}>Restart now</Button>
             </NoticeLine>
           ) : (
-            <NoticeLine text={`Rafiq ${status.version} is ready`}>
+            <NoticeLine text={`HomeAI ${status.version} is ready`}>
               <Button type="button" variant="ghost" size="xs" onClick={handleLater}>Later</Button>
               {mobile ? (
                 // Mobile agents run on the server, so installing interrupts nothing.

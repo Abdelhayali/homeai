@@ -26,7 +26,7 @@ const STATE = `r.${btoa(JSON.stringify({ v: 1, server: 'notion', return_to: 'x' 
 it('says which connector it signed in to', async () => {
   server.use(http.post('http://localhost/api/mcp/oauth/finish', () => HttpResponse.json({ status: 'done', name: 'notion' })))
   const r = await finishSignInFromPage(`?code=c&state=${encodeURIComponent(STATE)}`)
-  expect(r).toEqual({ ok: true, title: 'Signed in to notion', detail: 'You can close this window and go back to OpenAgentd.' })
+  expect(r).toEqual({ ok: true, title: 'Signed in to notion', detail: 'You can close this window and go back to HomeAI.' })
 })
 
 it('shows why the server refused the code', async () => {

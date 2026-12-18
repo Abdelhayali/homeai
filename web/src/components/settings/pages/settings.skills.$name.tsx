@@ -115,7 +115,7 @@ export function SkillEditorPage({ name, onBack }: SkillEditorPageProps) {
           {data && readOnly && (
             <Callout className="mb-4" title={data.built_in ? 'Built-in skills are read-only' : 'This skill is read-only'}>
               {data.built_in
-                ? 'It ships with OpenAgentd. To change it, create a skill with the same name in your config folder.'
+                ? 'It ships with HomeAI. To change it, create a skill with the same name in your config folder.'
                 : 'It lives outside your config folder, so edit it where it lives.'}
             </Callout>
           )}

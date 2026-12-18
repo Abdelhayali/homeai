@@ -21,7 +21,7 @@ use std::time::SystemTime;
 pub const FILE_NAME: &str = "credentials.yaml";
 pub const SCHEMA_VERSION: u32 = 1;
 
-const HEADER: &str = "# OpenAgentd credentials: provider keys, OAuth accounts and named secrets.\n\
+const HEADER: &str = "# HomeAI credentials: provider keys, OAuth accounts and named secrets.\n\
 # Keep this file private. Manage it in Settings -> Providers, or edit it while\n\
 # the server is stopped. Credentials are tried top to bottom per provider.\n";
 
@@ -172,7 +172,7 @@ impl CredentialsFile {
             CredentialsError::Malformed(if place == "." { problem } else { format!("{place}: {problem}") })
         })?;
         if f.version > SCHEMA_VERSION {
-            return Err(CredentialsError::Malformed(format!("version {} is newer than this OpenAgentd supports ({SCHEMA_VERSION}); upgrade OpenAgentd", f.version)));
+            return Err(CredentialsError::Malformed(format!("version {} is newer than this HomeAI supports ({SCHEMA_VERSION}); upgrade HomeAI", f.version)));
         }
         let mut seen = std::collections::HashSet::new();
         for (p, list) in &f.providers {
@@ -559,7 +559,7 @@ mod tests {
         f.provider_mut("codex").push(oauth);
         f.secrets.insert("X_MCP_CLIENT_SECRET".into(), "s".into());
         let text = f.to_yaml();
-        assert!(text.starts_with("# OpenAgentd credentials"));
+        assert!(text.starts_with("# HomeAI credentials"));
         let back = CredentialsFile::parse(&text).unwrap();
         assert_eq!(back, f);
         assert_eq!(back.provider("openai").iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["b", "a"]);

@@ -117,7 +117,7 @@ fn prompt(label: &str) -> Result<String> {
 /// fake a terminal.
 fn not_for_a_person(stdin_tty: bool, stdout_tty: bool, agent: bool) -> Option<&'static str> {
     if agent {
-        Some("An agent cannot approve devices. Run this yourself in Terminal, or approve in the OpenAgentd app.")
+        Some("An agent cannot approve devices. Run this yourself in Terminal, or approve in the HomeAI app.")
     } else if !(stdin_tty && stdout_tty) {
         Some("Run this in Terminal: you compare a code and answer yourself, so it needs a terminal.")
     } else {
@@ -154,7 +154,7 @@ fn join(roles: CloudRoles) -> Result<ExitCode> {
     }
     println!();
     println!("  Join your account to reach this computer from your devices. {}", dim("(optional; local use needs no account)"));
-    println!("  On another computer in your account: OpenAgentd → Settings → Remote control → Add a device → Can't scan? Use a link.");
+    println!("  On another computer in your account: HomeAI → Settings → Remote control → Add a device → Can't scan? Use a link.");
     println!();
     let link = zeroize::Zeroizing::new(crate::ui::read_secret("  Invitation link (hidden): ")?);
     if openagentd_cloud::invite::parse_link(&link).is_err() {
@@ -248,7 +248,7 @@ fn login_with(roles: CloudRoles) -> Result<ExitCode> {
                 if let Some(link) = add_link {
                     match crate::qr::render(link, crate::ui::color()) {
                         Ok(qr) => {
-                            println!("  Scan with OpenAgentd on your phone {}", dim("(Computers → Scan QR code)"));
+                            println!("  Scan with HomeAI on your phone {}", dim("(Computers → Scan QR code)"));
                             println!();
                             for line in qr.lines() {
                                 println!("  {line}");
@@ -265,7 +265,7 @@ fn login_with(roles: CloudRoles) -> Result<ExitCode> {
             engine::Event::Joining { code: None, .. } => {
                 println!("  {} Signed in.", green("✓"));
                 println!();
-                println!("  Add this computer from a device that can add devices: open OpenAgentd,");
+                println!("  Add this computer from a device that can add devices: open HomeAI,");
                 println!("  choose Review, and check the matching code.");
                 println!("  {}", dim("Waiting for approval…"));
             }
@@ -428,7 +428,7 @@ fn problem_message(e: &flows::FlowError) -> String {
             Endpoints::current().account_home()
         ),
         flows::FlowError::Problem(P::Unavailable) => {
-            "Account unavailable. Contact OpenAgentd if this continues.\n    This server keeps running; only remote access is paused.".to_string()
+            "Account unavailable. Contact HomeAI if this continues.\n    This server keeps running; only remote access is paused.".to_string()
         }
         flows::FlowError::Problem(P::Deleted) => "This account was deleted. This server keeps running on its own; signing in again starts a new account.".to_string(),
         flows::FlowError::Problem(P::Revoked) => "This computer was removed from the account. It keeps running on its own; signing in again joins as a new device.".to_string(),
@@ -445,7 +445,7 @@ fn confirm_recovery_code(draft: &GenesisDraft) -> Result<bool> {
     println!();
     println!("  {}", bold("Save your recovery code."));
     println!("  If you lose every device that can add devices, this code is the only");
-    println!("  way back into your account. OpenAgentd can't recover it for you.");
+    println!("  way back into your account. HomeAI can't recover it for you.");
     println!();
     let groups: Vec<&str> = draft.code.split('-').collect();
     for row in groups.chunks(5) {

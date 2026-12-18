@@ -21,7 +21,7 @@ import { useCloudStatusQuery } from '@/queries/cloud'
 /** What the OS may ask the first time, per platform. */
 export function directFirewallNote(os: OS): string | null {
   if (os === 'macos') return 'If the macOS firewall is on, macOS asks once to accept incoming connections. Allow it, or devices use your account instead.'
-  if (os === 'windows') return 'Windows asks once to allow OpenAgentd on private networks. If it\u2019s refused, devices use your account instead.'
+  if (os === 'windows') return 'Windows asks once to allow HomeAI on private networks. If it\u2019s refused, devices use your account instead.'
   return null
 }
 

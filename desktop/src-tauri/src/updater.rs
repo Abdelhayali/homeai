@@ -320,7 +320,7 @@ pub async fn run_update_check(app: AppHandle, silent: bool) -> Result<UpdateStat
                 message: if silent {
                     None
                 } else {
-                    Some("OpenAgentd is up to date.".into())
+                    Some("HomeAI is up to date.".into())
                 },
                 ..up_to_date_status()
             };
@@ -352,7 +352,7 @@ pub async fn run_update_download(app: AppHandle) -> Result<UpdateStatus, String>
         .check()
         .await
         .map_err(|e| format!("Couldn't check for updates: {e}"))?
-        .ok_or_else(|| "OpenAgentd is already up to date.".to_string())?;
+        .ok_or_else(|| "HomeAI is already up to date.".to_string())?;
 
     update_tray_status(&app, "Status: Downloading update…");
     let version = update.version.clone();
@@ -565,7 +565,7 @@ pub async fn fetch_release_notes(version: &str) -> Result<ReleaseNotesResponse, 
     // 10s total timeout so a stalled GitHub API call can't pend forever.
     let release = crate::usage::shared_client()
         .get(&url)
-        .header(reqwest::header::USER_AGENT, "Rafiq updater")
+        .header(reqwest::header::USER_AGENT, "HomeAI updater")
         .send()
         .await
         .map_err(|e| format!("Fetch release notes: {e}"))?
@@ -664,11 +664,11 @@ pub fn format_update_prompt(new_version: &str, current_version: &str, body: Opti
     };
     if trimmed.is_empty() {
         format!(
-            "OpenAgentd {new_version} is available (you have {current_version}).\n\nDownload now?"
+            "HomeAI {new_version} is available (you have {current_version}).\n\nDownload now?"
         )
     } else {
         format!(
-            "OpenAgentd {new_version} is available (you have {current_version}).\n\n{trimmed}\n\nDownload now?"
+            "HomeAI {new_version} is available (you have {current_version}).\n\n{trimmed}\n\nDownload now?"
         )
     }
 }

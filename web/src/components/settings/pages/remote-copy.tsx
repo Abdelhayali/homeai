@@ -78,7 +78,7 @@ export const NOTICES: Record<CloudNotice, NoticeCopy> = {
   join_ended: { body: JOIN_ENDED },
   signed_out: { body: 'Signed out. Local sessions and settings are unchanged.' },
   rate_limited: {
-    body: 'OpenAgentd is getting too many requests from this network. Try again in a few minutes.',
+    body: 'HomeAI is getting too many requests from this network. Try again in a few minutes.',
     tone: 'warning',
   },
   too_many_pending: {
@@ -94,10 +94,10 @@ export const NOTICES: Record<CloudNotice, NoticeCopy> = {
   },
   account_unavailable: {
     title: 'Account unavailable.',
-    body: 'Contact OpenAgentd if this continues. Everything on this device keeps working.',
+    body: 'Contact HomeAI if this continues. Everything on this device keeps working.',
     tone: 'warning',
   },
-  unreachable: { body: "Couldn't reach OpenAgentd. Check your network and try again.", tone: 'warning' },
+  unreachable: { body: "Couldn't reach HomeAI. Check your network and try again.", tone: 'warning' },
   wrong_recovery_code: {
     title: "That recovery code doesn't match this account.",
     body: 'Nothing was changed. Check the code you saved and try again.',
@@ -121,7 +121,7 @@ export function waitText(seconds: number): string {
 export function noticeCopy(notice: CloudNotice, retryAfter?: number | null): NoticeCopy {
   const copy = NOTICES[notice]
   if (notice === 'rate_limited' && typeof retryAfter === 'number' && Number.isFinite(retryAfter) && retryAfter >= 0) {
-    return { ...copy, body: `OpenAgentd is getting too many requests from this network. Try again in ${waitText(retryAfter)}.` }
+    return { ...copy, body: `HomeAI is getting too many requests from this network. Try again in ${waitText(retryAfter)}.` }
   }
   return copy
 }
@@ -161,7 +161,7 @@ export function SigningInCopy({ url, userCode, fingerprint }: { url: string; use
 export function ScanCodeCopy({ minutes }: { minutes: number }) {
   return (
     <>
-      <p className="font-medium text-(--color-text)">Already use OpenAgentd on a phone?</p>
+      <p className="font-medium text-(--color-text)">Already use HomeAI on a phone?</p>
       <p>
         Scan instead: on Computers, tap <strong className="text-(--color-text)">Scan QR code</strong>.
       </p>
@@ -190,7 +190,7 @@ export function UnavailableCopy() {
   return (
     <p>
       <strong className="text-(--color-text)">Account unavailable.</strong> {FEATURE_NAME} is paused.
-      Contact OpenAgentd if this continues; this device keeps checking now and then. Everything here
+      Contact HomeAI if this continues; this device keeps checking now and then. Everything here
       keeps working.
     </p>
   )

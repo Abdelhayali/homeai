@@ -17,7 +17,7 @@ pub const RUNNING_FOR_AT_MOST: chrono::TimeDelta = chrono::TimeDelta::minutes(15
 /// The longest outcome message kept from the desktop app.
 pub const MESSAGE_MAX_CHARS: usize = 500;
 /// What a desktop request the app never collected settles as.
-pub const NOT_COLLECTED: &str = "Couldn't start the update: OpenAgentd on the computer didn't pick up the request. Check that the app is open there, then retry.";
+pub const NOT_COLLECTED: &str = "Couldn't start the update: HomeAI on the computer didn't pick up the request. Check that the app is open there, then retry.";
 /// What an app restart that installed nothing settles as.
 pub const RESTARTED_WITHOUT_INSTALLING: &str = "The app on the computer restarted without installing the update.";
 

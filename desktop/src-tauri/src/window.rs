@@ -532,7 +532,7 @@ async fn build_app_window_sized(
         .insert(win.label().to_string(), zoom);
     win.set_zoom(zoom).ok();
     // Windows and Linux keep the app menu for keyboard accelerators, but the
-    // native OpenAgentd/File/Edit/View/Window bar duplicates the in-app
+    // native HomeAI/File/Edit/View/Window bar duplicates the in-app
     // chrome. The menu opens from the header's ☰ button (`show_app_menu`).
     #[cfg(target_os = "windows")]
     if let Err(e) = win.hide_menu() {

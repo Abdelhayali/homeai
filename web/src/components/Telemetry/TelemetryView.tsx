@@ -133,7 +133,7 @@ function OverviewPane({ onOpenSession }: TelemetryViewProps) {
             <span>
               Totals are estimates: only {Math.round(data.sample_ratio * 100)}% of activity is recorded. To record all of it, set{' '}
               <code className="rounded-xs bg-(--bg-key) px-1 font-mono text-meta select-all">OTEL_SPAN_SAMPLE_RATIO=1.0</code> and
-              restart OpenAgentd.
+              restart HomeAI.
             </span>
           </p>
         )}

@@ -1,4 +1,4 @@
-//! `/api/cloud/*`: this server's OpenAgentd Cloud account. Separate from
+//! `/api/cloud/*`: this server's HomeAI Cloud account. Separate from
 //! `/api/auth/*`, which is model-provider sign-in.
 //!
 //! Anyone who may use the API can read the status. Everything else (signing
@@ -297,8 +297,8 @@ fn signer_error(e: super::signer::SignerError) -> ApiError {
                 FlowError::CommitMismatch => ApiError::new(409, "Request cancelled. If you didn't start it, someone may be trying to join your account."),
                 FlowError::Roster(rule) => ApiError::new(502, format!("The account's device list failed a check ({rule}). Nothing was changed.")),
                 FlowError::Problem(_) => ApiError::new(409, "Your account is not available right now."),
-                FlowError::Api(a) if a.status == 0 => ApiError::new(502, "No connection to OpenAgentd. Check your network."),
-                FlowError::Api(a) => ApiError::new(502, format!("OpenAgentd answered {} ({}).", a.status, a.code)),
+                FlowError::Api(a) if a.status == 0 => ApiError::new(502, "No connection to HomeAI. Check your network."),
+                FlowError::Api(a) => ApiError::new(502, format!("HomeAI answered {} ({}).", a.status, a.code)),
                 other => ApiError::new(502, other.to_string()),
             }
         }

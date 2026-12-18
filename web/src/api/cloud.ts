@@ -1,5 +1,5 @@
 /**
- * OpenAgentd Cloud account: the server's optional sign-in, as this computer
+ * HomeAI Cloud account: the server's optional sign-in, as this computer
  * sees it. Guest is the default; every state here is read from
  * `GET /api/cloud/status`, and the POST routes only work from the computer
  * the server runs on (anyone else gets 403).
@@ -183,8 +183,8 @@ const cloudRequest = (path: string, method: 'GET' | 'POST', body?: unknown, proo
  */
 export const APPROVAL_HEADER = 'X-Agentd-Approval'
 /** What the server says without the proof; shown as is where there is no app to give one. */
-export const APPROVE_ELSEWHERE = 'Approve in the OpenAgentd app on this computer, or run agentd remote approve in Terminal.'
-export const REMOVE_ELSEWHERE = 'Remove devices in the OpenAgentd app on this computer.'
+export const APPROVE_ELSEWHERE = 'Approve in the HomeAI app on this computer, or run agentd remote approve in Terminal.'
+export const REMOVE_ELSEWHERE = 'Remove devices in the HomeAI app on this computer.'
 
 export const getCloudStatus = () => cloudRequest('/status', 'GET')
 /** Signs in asking for `roles`; on an empty account this computer creates it. */
@@ -260,4 +260,4 @@ export const cloudInviteAdd = (enrollmentId: string, approver: boolean, roles: R
   cloudRequest('/invite/add', 'POST', { enrollment_id: enrollmentId, signer: approver, ...roles }, proof)
 export const cloudInviteCancel = () => cloudRequest('/invite/cancel', 'POST')
 /** What the server says to an invitation without the app's proof. */
-export const INVITE_ELSEWHERE = 'Show invitations in the OpenAgentd app on this computer.'
+export const INVITE_ELSEWHERE = 'Show invitations in the HomeAI app on this computer.'

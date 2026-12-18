@@ -470,7 +470,7 @@ model: openai:gpt-5.4
     render(
       <AgentForm
         initial={codeRaw}
-        defaultPrompt="You are OpenAgentd built-in coding agent."
+        defaultPrompt="You are HomeAI built-in coding agent."
         onChange={onChange}
         mode="form"
         onModeChange={() => {}}
@@ -484,6 +484,6 @@ model: openai:gpt-5.4
     const lastCall = onChange.mock.calls.at(-1)
     expect(lastCall).toBeDefined()
     const nextRaw = lastCall![0] as string
-    expect(nextRaw).toContain('You are OpenAgentd built-in coding agent.')
+    expect(nextRaw).toContain('You are HomeAI built-in coding agent.')
   })
 })

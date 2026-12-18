@@ -61,7 +61,7 @@ describe('StartupSection', () => {
   })
 
   it('goes back and says why when the system refuses', async () => {
-    failWith = 'A development build does not open at login. Install OpenAgentd to use this.'
+    failWith = 'A development build does not open at login. Install HomeAI to use this.'
     render(<StartupSection />)
     fireEvent.click(await toggle())
     const alert = await screen.findByRole('alert')

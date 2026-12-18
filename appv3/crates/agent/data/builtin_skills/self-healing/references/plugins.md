@@ -54,7 +54,7 @@ directories).
 ```
 
 `api` is the plugin API the plugin is written for; always write `1`. A plugin
-asking for a newer API than this OpenAgentd has is refused with a message.
+asking for a newer API than this HomeAI has is refused with a message.
 
 The code in `dev.openagentd/` is sandboxed: without permissions it reads its
 own folder, reads and writes its data folder, and nothing else. Grant only what
@@ -126,7 +126,7 @@ Declare them in `plugin.json`, next to `permissions`:
   `"format": "secret"`), number, integer or boolean properties. The code reads
   them with `settings()` from `"openagentd"`. Secrets are never shown back.
 
-A complete example is the `release-notes` plugin in the OpenAgentd repository
+A complete example is the `release-notes` plugin in the HomeAI repository
 (`appv3/crates/plugins/tests/fixtures/release-notes`). Only plugin folders can
 add these; `agentd plugin migrate <file>` turns a single-file plugin into one.
 
@@ -168,7 +168,7 @@ reloads the folders, and shows each plugin's contents and errors.
 
 Trusted `*.ts`/`*.js` files in the plugin folder, **not sandboxed** (`fs` and
 `subprocess` reach the whole machine), loaded once per process: **restart
-OpenAgentd** after adding or changing one. Skipped: `.*`, `*.d.ts`, `*.py` (v2
+HomeAI** after adding or changing one. Skipped: `.*`, `*.d.ts`, `*.py` (v2
 plugins, listed as unported) and `_*` files, which are helper modules other
 plugins can import (`import { x } from "./_util.ts"`). Runtime: QuickJS
 (ES2023), no Node.js or npm; TypeScript is stripped, not type-checked.

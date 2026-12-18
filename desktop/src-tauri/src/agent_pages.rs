@@ -294,7 +294,7 @@ fn apply(app: &AppHandle, next: &HashMap<String, String>) {
 
 fn build(app: &AppHandle, id: &str, src: &str) -> tauri::Result<()> {
     let builder = WebviewWindowBuilder::new(app, label_of(id), WebviewUrl::App(src.into()))
-        .title("OpenAgentd page")
+        .title("HomeAI page")
         .inner_size(PAGE_SIZE.0, PAGE_SIZE.1)
         .position(0.0, 0.0)
         .decorations(false)

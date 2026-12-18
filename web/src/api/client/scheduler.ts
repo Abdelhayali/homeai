@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — scheduler group: /scheduler/tasks.
+ * HomeAI API client — scheduler group: /scheduler/tasks.
  */
 
 import { apiBaseUrl } from '../base-url'

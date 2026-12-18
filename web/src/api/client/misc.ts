@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — misc endpoints: health, agent status, URL helpers.
+ * HomeAI API client — misc endpoints: health, agent status, URL helpers.
  */
 
 import { apiBaseUrl } from '../base-url'

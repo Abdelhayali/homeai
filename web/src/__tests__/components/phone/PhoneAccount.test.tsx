@@ -143,7 +143,7 @@ describe('Account page', () => {
     shell({ state: 'guest', notice: 'rate_limited', supported: true, retry_after: 45 })
     render(<PhoneAccountContent />)
 
-    expect(await screen.findByText('OpenAgentd is getting too many requests from this network. Try again in 45 seconds.')).toBeTruthy()
+    expect(await screen.findByText('HomeAI is getting too many requests from this network. Try again in 45 seconds.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
     expect(ran('cloud_sign_in')).toHaveLength(0)
   })

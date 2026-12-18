@@ -1,4 +1,4 @@
-//! OpenAgentd Cloud accounts, client side.
+//! HomeAI Cloud accounts, client side.
 //!
 //! The protocol is `appv3/contract/tunnel.md`; this crate reproduces its
 //! test vectors (`appv3/contract/tunnel_vectors.json`) byte for byte. The

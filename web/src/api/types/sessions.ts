@@ -4,7 +4,7 @@ import type { PendingQuestionResponse } from '../question-types'
 /** ``DELETE /sessions/{id}?remove_worktree=true``: what became of its worktree. */
 export interface SessionDeleteResponse {
   deleted: boolean
-  /** ``null`` when the session was not alone in an OpenAgentd worktree. */
+  /** ``null`` when the session was not alone in an HomeAI worktree. */
   worktree: { name: string; removed: boolean; reason?: string } | null
 }
 

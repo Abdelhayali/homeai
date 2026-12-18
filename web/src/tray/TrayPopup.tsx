@@ -26,9 +26,9 @@ type TrayAction = 'show' | 'settings' | 'quit' | 'usage_manage' | 'toggle_pet' |
 
 /** The hint under each action is written for the platform: ⌘ on macOS, Ctrl elsewhere. */
 const ACTIONS: Array<{ action: TrayAction; label: string; key?: string }> = [
-  { action: 'show', label: 'Open OpenAgentd' },
+  { action: 'show', label: 'Open HomeAI' },
   { action: 'settings', label: 'Settings', key: ',' },
-  { action: 'quit', label: 'Quit OpenAgentd', key: 'q' },
+  { action: 'quit', label: 'Quit HomeAI', key: 'q' },
 ]
 
 function runAction(action: TrayAction) {
@@ -307,7 +307,7 @@ export function TrayPopup() {
     <div ref={rootRef} className="tray" data-entering="">
       <header className="tray-head">
         <span className="brand">
-          <span className="text-sm font-semibold">Rafiq</span>
+          <span className="text-sm font-semibold">HomeAI</span>
         </span>
         {!noServer && serverLabel && <span className="head-server">{serverLabel}</span>}
       </header>
@@ -316,9 +316,9 @@ export function TrayPopup() {
         <div className="blank">
           <WifiOff size={20} strokeWidth={1.8} aria-hidden="true" />
           <p className="blank-title">{TRAY_STATUS_LABEL['no-server']}</p>
-          <p className="blank-text">Open OpenAgentd to start it on this computer or connect to another.</p>
+          <p className="blank-text">Open HomeAI to start it on this computer or connect to another.</p>
           <span className="blank-actions">
-            <button type="button" className="small-btn" data-primary="" onClick={() => runAction('show')}>Open OpenAgentd</button>
+            <button type="button" className="small-btn" data-primary="" onClick={() => runAction('show')}>Open HomeAI</button>
             <button type="button" className="small-btn" onClick={() => runAction('settings')}>Settings</button>
           </span>
         </div>
@@ -384,7 +384,7 @@ export function TrayPopup() {
         </>
       )}
 
-      <nav className="actions" aria-label="OpenAgentd">
+      <nav className="actions" aria-label="HomeAI">
         {ACTIONS.map((item) => (
           <button key={item.action} type="button" className="action" data-primary={item.action === 'show' ? '' : undefined} onClick={() => runAction(item.action)}>
             {item.label}

@@ -269,7 +269,7 @@ fn is_this_computer(host: &Host<&str>) -> bool {
 
 /// A page the view may show: `http` or `https`, on another machine. A
 /// server on this computer is previewed through the backend's proxy, which
-/// keeps it away from the OpenAgentd API; the view never loads one.
+/// keeps it away from the HomeAI API; the view never loads one.
 pub fn page_url(raw: &str) -> Result<Url, String> {
     let url = Url::parse(raw.trim()).map_err(|e| format!("Invalid URL: {e}."))?;
     if url.scheme() != "http" && url.scheme() != "https" {
@@ -569,7 +569,7 @@ fn build(app: &AppHandle, owner: &WebviewWindow, label: &str, id: &str, url: Url
     let loads = reporter.clone();
     let titles = reporter.clone();
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
-        .title("OpenAgentd page")
+        .title("HomeAI page")
         .parent(owner)
         .map_err(err)?
         .position(f64::from(x) / scale, f64::from(y) / scale)

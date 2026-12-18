@@ -127,7 +127,7 @@ export function CheckoutMenu({
     ? { name: checkoutMenuSelection.name, directory: checkoutMenuSelection.path, managed: checkoutMenuSelection.managed }
     : null
 
-  // A checkout that is not OpenAgentd's to delete (a subfolder, an outside
+  // A checkout that is not HomeAI's to delete (a subfolder, an outside
   // worktree, or one whose folder is gone) leaves the sidebar only.
   const hideCheckout = (path: string) => {
     void setCodingWorkspaceVisibility(path, true)

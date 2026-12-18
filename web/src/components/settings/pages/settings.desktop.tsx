@@ -21,7 +21,7 @@ import { supportsPet } from '@/lib/pet-setting'
 const NOTCH_OPTIONS: ReadonlyArray<{ key: Exclude<keyof IslandSettings, 'enabled'>; label: string; description: string }> = [
   {
     key: 'showWhenFrontmost',
-    label: 'Show while OpenAgentd is in front',
+    label: 'Show while HomeAI is in front',
     description: 'By default it steps aside while you use the app, whose sidebar shows the same status.',
   },
   {
@@ -121,7 +121,7 @@ export function hasDesktopSettings(): boolean {
 
 export function DesktopSettingsPage() {
   return (
-    <SettingsPage title="Desktop" description="How OpenAgentd starts and shows itself outside its window. Changes save at once.">
+    <SettingsPage title="Desktop" description="How HomeAI starts and shows itself outside its window. Changes save at once.">
       <StartupSection />
       {supportsIsland() && <NotchStatusSection />}
       {supportsPet() && <PetSettingsSection />}

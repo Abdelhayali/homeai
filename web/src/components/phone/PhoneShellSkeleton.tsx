@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 export function PhoneShellSkeleton({ label, message, back, className }: {
-  /** What the screen is waiting for, for screen readers: "Loading OpenAgentd". */
+  /** What the screen is waiting for, for screen readers: "Loading HomeAI". */
   label: string
   message?: ReactNode
   /** Back, drawn in the bar's leading slot (it positions itself). */

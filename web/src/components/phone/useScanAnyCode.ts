@@ -22,8 +22,8 @@ import { scanQrCode } from '@/lib/qr-scan'
 import { usePhoneCloudStatus, usePhoneJoinInvite } from '@/queries/phone-cloud'
 
 export const NOT_A_CODE =
-  "That QR code is not an OpenAgentd code. Scan the code on the new iPhone, iPad or computer, or a computer's connect code."
-export const CAMERA_OFF = 'Camera access is off. Turn it on for OpenAgentd in Settings to scan a code.'
+  "That QR code is not an HomeAI code. Scan the code on the new iPhone, iPad or computer, or a computer's connect code."
+export const CAMERA_OFF = 'Camera access is off. Turn it on for HomeAI in Settings to scan a code.'
 export const ALREADY_IN = 'This phone is already in your account. To add another iPhone, iPad or computer, scan the code it shows.'
 /** This phone cannot hold an account (the shell says why in `unsupported`). */
 export const ADD_NOT_HERE = 'Adding devices is not available on this phone.'

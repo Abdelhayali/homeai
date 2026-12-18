@@ -58,7 +58,7 @@ pub struct ForkPolicy {
     /// project (`agent/src/hooks/fork_memory.rs`).
     pub memory_update: bool,
     /// Computer role. `false` (Main): this PC runs the model. `true` (Online access): this computer runs
-    /// Rafiq itself (agents, terminal, files here) but uses the main PC's model and launcher, through
+    /// HomeAI itself (agents, terminal, files here) but uses the main PC's model and launcher, through
     /// `main_url` (the main PC's relay address) with `main_key`.
     pub online: bool,
     pub main_url: String,

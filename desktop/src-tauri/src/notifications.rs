@@ -625,7 +625,7 @@ mod tests {
     #[ignore = "needs a session bus with a notification service"]
     fn closing_a_notification_ends_the_wait_for_its_click() {
         let mut notification = notify_rust::Notification::new();
-        notification.summary("OpenAgentd test").body("Closed again by the test that posted it.").action("default", "Open");
+        notification.summary("HomeAI test").body("Closed again by the test that posted it.").action("default", "Open");
         let (waited_on, takedown) = shown(notification.show().expect("a notification service"), "", "");
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {

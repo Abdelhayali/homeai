@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — config group: /agents, /skills, /commands, /snippets.
+ * HomeAI API client — config group: /agents, /skills, /commands, /snippets.
  */
 
 import { apiBaseUrl } from '../base-url'

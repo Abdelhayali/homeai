@@ -1039,7 +1039,7 @@ impl OAuthProvider {
             if let Some(s) = &ctx.scope {
                 md.insert("scope".into(), json!(s));
             }
-            md.insert("client_name".into(), json!("OpenAgentd"));
+            md.insert("client_name".into(), json!("HomeAI"));
             md.insert("redirect_uris".into(), json!([redirect]));
             md.insert("token_endpoint_auth_method".into(), json!(self.auth_method));
             md.insert("grant_types".into(), json!(GRANT_TYPES));

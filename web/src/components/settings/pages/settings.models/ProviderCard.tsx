@@ -552,7 +552,7 @@ export function ProviderCard({ provider, defaultExpanded = true }: { provider: P
                 open={confirmSignOut}
                 onOpenChange={setConfirmSignOut}
                 title={`Sign out of ${provider.label}?`}
-                description={`OpenAgentd forgets this sign-in. ${provider.label} models stop working until you sign in again.`}
+                description={`HomeAI forgets this sign-in. ${provider.label} models stop working until you sign in again.`}
                 confirmLabel="Sign out"
                 onConfirm={handleOauthDisconnect}
               />

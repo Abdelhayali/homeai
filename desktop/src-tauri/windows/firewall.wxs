@@ -24,7 +24,7 @@
         <RegistryValue Root="HKLM" Key="Software\OpenAgentdFork\Installer" Name="SidecarFirewallRule" Type="integer" Value="1" KeyPath="yes" />
         <fire:FirewallException
           Id="SidecarPrivateNetworks"
-          Name="OpenAgentd Fork Network access"
+          Name="HomeAI Network access"
           Program="[INSTALLDIR]sidecar\bin\agentd.exe"
           Protocol="tcp"
           Profile="private"

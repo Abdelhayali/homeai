@@ -302,7 +302,7 @@ describe('App backend bootstrap', () => {
     render(<App />)
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalled())
-    expect(document.querySelector('[aria-label="Loading OpenAgentd"]')).toBeTruthy()
+    expect(document.querySelector('[aria-label="Loading HomeAI"]')).toBeTruthy()
     expect(window.__OAD_API_BASE_URL__).toBeUndefined()
 
     statusPayload = { base_url: TEST_BACKEND_URL, sidecar_running: true, external: false, token: 'desktop-token' }
@@ -330,9 +330,9 @@ describe('App backend bootstrap', () => {
     render(<App />)
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalled())
-    const loading = document.querySelector('[aria-label="Loading OpenAgentd"]')!
+    const loading = document.querySelector('[aria-label="Loading HomeAI"]')!
     expect(loading.textContent).toContain('Switching to the built-in server…')
-    expect(loading.textContent).not.toContain('Starting OpenAgentd')
+    expect(loading.textContent).not.toContain('Starting HomeAI')
 
     statusPayload = { base_url: TEST_BACKEND_URL, sidecar_running: true, external: false, token: 'desktop-token' }
     await waitFor(() => expect(routerMounted).toBe(true))
@@ -350,7 +350,7 @@ describe('App backend bootstrap', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(window.sessionStorage.getItem('openagentd.backendSwitch')).toBeNull()
-    expect(screen.getByText('Starting OpenAgentd…')).toBeTruthy()
+    expect(screen.getByText('Starting HomeAI…')).toBeTruthy()
     await waitFor(() => expect(returnFromBackendSwitchMock).toHaveBeenCalledWith(from))
     // It could not go back either: the server chooser, so nothing traps the person.
     expect(await screen.findByRole('dialog')).toBeTruthy()
@@ -362,7 +362,7 @@ describe('App backend bootstrap', () => {
     statusPayload = { base_url: TEST_BACKEND_URL, sidecar_running: false, external: false, backend_starting: true }
     render(<App />)
     await waitFor(() => expect(invokeMock).toHaveBeenCalled())
-    const loading = screen.getByRole('status', { name: 'Loading OpenAgentd' })
+    const loading = screen.getByRole('status', { name: 'Loading HomeAI' })
     expect(loading.textContent).toContain('Switching to Mac…')
     // The app's shape, the same screen the switch showed before its reload.
     expect(loading.hasAttribute('data-phone-shell-skeleton')).toBe(true)
@@ -383,7 +383,7 @@ describe('App backend bootstrap', () => {
       backendErrorListener?.({ payload: { message: 'Sidecar handshake failed' } })
     })
 
-    expect(screen.getByText("OpenAgentd couldn't start on this computer.")).toBeTruthy()
+    expect(screen.getByText("HomeAI couldn't start on this computer.")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
   })
 
@@ -400,7 +400,7 @@ describe('App backend bootstrap', () => {
     render(<App />)
 
     await waitFor(() => {
-      expect(screen.getByText("OpenAgentd couldn't start on this computer.")).toBeTruthy()
+      expect(screen.getByText("HomeAI couldn't start on this computer.")).toBeTruthy()
     })
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
   })
@@ -416,7 +416,7 @@ describe('App backend bootstrap', () => {
       backendErrorListener?.({ payload: { message: 'The local backend stopped unexpectedly (exit status: 101).' } })
     })
 
-    expect(screen.getByText("OpenAgentd couldn't start on this computer.")).toBeTruthy()
+    expect(screen.getByText("HomeAI couldn't start on this computer.")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
   })
 
@@ -442,11 +442,11 @@ describe('App backend bootstrap', () => {
     expect(invokeMock).toHaveBeenCalled()
     await act(async () => { timers.tick(15_000) })
 
-    expect(screen.queryByText('OpenAgentd is taking longer than usual to start.')).toBeNull()
+    expect(screen.queryByText('HomeAI is taking longer than usual to start.')).toBeNull()
 
     await act(async () => { timers.tick(45_000) })
 
-    expect(screen.getByText('OpenAgentd is taking longer than usual to start.')).toBeTruthy()
+    expect(screen.getByText('HomeAI is taking longer than usual to start.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Use another computer' })).toBeTruthy()
     timers.restore()
@@ -468,11 +468,11 @@ describe('App backend bootstrap', () => {
       statusPayload = { base_url: TEST_BACKEND_URL, sidecar_running: false, external: false, backend_starting: true }
       render(<App />)
       await act(async () => { await Promise.resolve() })
-      const loading = screen.getByRole('status', { name: 'Loading OpenAgentd' })
+      const loading = screen.getByRole('status', { name: 'Loading HomeAI' })
       // Rulebook 10: the chat's outline, not the logo.
       expect(loading.hasAttribute('data-phone-shell-skeleton')).toBe(true)
       expect(loading.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
-      expect(loading.querySelector('svg[aria-label="OpenAgentd"], [title="OpenAgentd"]')).toBeNull()
+      expect(loading.querySelector('svg[aria-label="HomeAI"], [title="HomeAI"]')).toBeNull()
       await act(async () => { timers.tick(5_000) })
       expect(screen.queryByTestId('servers-screen')).toBeNull()
       await act(async () => { timers.tick(5_000) })
@@ -502,7 +502,7 @@ describe('App backend bootstrap', () => {
       // The backend dies later: the loading screen, not the Servers screen the first wait left behind.
       await act(async () => { backendErrorListener?.({ payload: { message: 'The local backend stopped unexpectedly.' } }) })
       expect(screen.queryByTestId('servers-screen')).toBeNull()
-      expect(screen.getByRole('status', { name: 'Loading OpenAgentd' })).toBeTruthy()
+      expect(screen.getByRole('status', { name: 'Loading HomeAI' })).toBeTruthy()
     } finally {
       timers.restore()
     }
@@ -513,7 +513,7 @@ describe('App backend bootstrap', () => {
     render(<App />)
     await waitFor(() => expect(invokeMock).toHaveBeenCalled())
 
-    expect(screen.getByText('Starting OpenAgentd…')).toBeTruthy()
+    expect(screen.getByText('Starting HomeAI…')).toBeTruthy()
     expect(screen.queryByText(/Connecting|server/i)).toBeNull()
     expect(screen.getByRole('button', { name: 'Use another computer' }).dataset.variant).toBe('link')
   })
@@ -532,7 +532,7 @@ describe('App backend bootstrap', () => {
 
     await waitFor(() => expect(writeClipboardMock).toHaveBeenCalledTimes(1))
     const copied = String((writeClipboardMock.mock.calls[0] as unknown[])[0])
-    expect(copied).toContain("OpenAgentd couldn't start on this computer.")
+    expect(copied).toContain("HomeAI couldn't start on this computer.")
     expect(copied).toContain('Error: Sidecar handshake failed')
     expect(copied).toContain('Log: /tmp/openagentd/backend.log')
     expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy()
@@ -542,7 +542,7 @@ describe('App backend bootstrap', () => {
     clipboardError = new Error('clipboard denied')
     statusPayload = { base_url: '', sidecar_running: false, external: false, backend_failed: true }
     render(<App />)
-    await waitFor(() => expect(screen.getByText("OpenAgentd couldn't start on this computer.")).toBeTruthy())
+    await waitFor(() => expect(screen.getByText("HomeAI couldn't start on this computer.")).toBeTruthy())
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy details' }))
 

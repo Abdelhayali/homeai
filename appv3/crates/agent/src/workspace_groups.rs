@@ -36,7 +36,7 @@ pub fn resolve_repo(targets: &[Target], query: &str) -> Result<Target, String> {
     let t = match found.as_slice() {
         [] => {
             return Err(format!(
-                "'{q}' is not a workspace registered in OpenAgentd. Ask the user to open that folder in the app first (it then appears in the sidebar); paths are not registered from chat."
+                "'{q}' is not a workspace registered in HomeAI. Ask the user to open that folder in the app first (it then appears in the sidebar); paths are not registered from chat."
             ))
         }
         [one] => *one,
@@ -49,7 +49,7 @@ pub fn resolve_repo(targets: &[Target], query: &str) -> Result<Target, String> {
         return Err("Chat is in no group: it can already message every workspace, and every workspace can message it.".into());
     }
     let repo = t.repo().to_string();
-    targets.iter().find(|r| r.kind != "worktree" && r.path == repo).cloned().ok_or_else(|| format!("The repository of '{}' ({repo}) is not registered in OpenAgentd.", t.name))
+    targets.iter().find(|r| r.kind != "worktree" && r.path == repo).cloned().ok_or_else(|| format!("The repository of '{}' ({repo}) is not registered in HomeAI.", t.name))
 }
 
 /// Group names given as `field`: trimmed, valid, deduplicated (case-insensitive).

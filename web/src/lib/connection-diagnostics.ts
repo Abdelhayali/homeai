@@ -19,10 +19,10 @@ function clock(at: Date, seconds: boolean): string {
   return seconds ? `${hm}:${pad(at.getSeconds())}` : hm
 }
 
-/** "OpenAgentd 3.53.1 (iOS) · 12 Nov 18:42", then "18:41:07  app back", … */
+/** "HomeAI 3.53.1 (iOS) · 12 Nov 18:42", then "18:41:07  app back", … */
 export function diagnosticsText(lines: DiagnosticsLine[], about: { version: string; platform: string; now: Date }): string {
   const { version, platform, now } = about
-  const header = `OpenAgentd ${version} (${platform}) · ${now.getDate()} ${MONTHS[now.getMonth()]} ${clock(now, false)}`
+  const header = `HomeAI ${version} (${platform}) · ${now.getDate()} ${MONTHS[now.getMonth()]} ${clock(now, false)}`
   return [header, ...lines.map((line) => `${clock(new Date(line.at_ms), true)}  ${line.text}`)].join('\n')
 }
 

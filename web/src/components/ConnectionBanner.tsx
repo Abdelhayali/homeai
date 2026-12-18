@@ -33,7 +33,7 @@ const AppBackendDialog = lazy(() =>
   import('@/components/AppBackendDialog').then((m) => ({ default: m.AppBackendDialog })),
 )
 
-/** What the banner offers to do with this computer's own OpenAgentd, if anything. */
+/** What the banner offers to do with this computer's own HomeAI, if anything. */
 function builtinAction(status: AppBackendStatus | null): string | null {
   if (!status?.supports_bundled) return null
   if (status.external) return 'Use this computer'
@@ -81,7 +81,7 @@ export function ConnectionBanner({ retry = true }: {
         >
           <span className="size-1.5 shrink-0 rounded-full bg-(--color-error)" aria-hidden="true" />
           <p className="min-w-0 flex-1 truncate">
-            {label === 'built-in' ? 'OpenAgentd stopped on this computer' : `Can't reach ${label}`} · Retrying…
+            {label === 'built-in' ? 'HomeAI stopped on this computer' : `Can't reach ${label}`} · Retrying…
           </p>
           {!isPhone && retry && (
             <Button type="button" size="xs" variant="ghost" onClick={() => { void health.refetch() }}>

@@ -736,7 +736,7 @@ describe('PreviewTabView', () => {
     const { iframe } = await renderView()
     fireEvent.load(iframe)
     expect(await screen.findByText(/Comment tools and the console are unavailable on this page/, undefined, { timeout: 2000 })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Back' }).getAttribute('aria-description')).toBe("Can't go back on this page: it did not load the OpenAgentd page script")
+    expect(screen.getByRole('button', { name: 'Back' }).getAttribute('aria-description')).toBe("Can't go back on this page: it did not load the HomeAI page script")
     expect(screen.getByRole('button', { name: 'Comment (unavailable on this page)' })).toBeTruthy()
     // The old names are gone from the toolbar.
     expect(screen.queryByRole('button', { name: /Design|Inspect/ })).toBeNull()
@@ -763,14 +763,14 @@ describe('PreviewTabView', () => {
     expect(commands.filter((c) => c.type === 'hello')).toHaveLength(2)
     // Past the first load's grace period and the second's.
     await new Promise((resolve) => setTimeout(resolve, 1000))
-    expect(screen.queryByText(/did not load the OpenAgentd page script/)).toBeNull()
+    expect(screen.queryByText(/did not load the HomeAI page script/)).toBeNull()
     expect((screen.getByRole('button', { name: /^Comment/ }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('says so when a loaded page never answers the inspector', async () => {
     const { iframe } = await renderView()
     fireEvent.load(iframe)
-    expect(await screen.findByText(/did not load the OpenAgentd page script/, undefined, { timeout: 2000 })).toBeTruthy()
+    expect(await screen.findByText(/did not load the HomeAI page script/, undefined, { timeout: 2000 })).toBeTruthy()
     expect((screen.getByRole('button', { name: /^Comment/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 
@@ -848,7 +848,7 @@ describe('PreviewTabView', () => {
       const { onOpenTarget } = await renderView()
       enterAddress('https://example.com/docs')
       const alert = await screen.findByRole('alert')
-      expect(alert.textContent).toContain('Public sites such as example.com open in the OpenAgentd desktop app on a Mac. Here, the Browser tab shows servers on this computer (localhost, 127.0.0.1) and workspace files.')
+      expect(alert.textContent).toContain('Public sites such as example.com open in the HomeAI desktop app on a Mac. Here, the Browser tab shows servers on this computer (localhost, 127.0.0.1) and workspace files.')
       expect(onOpenTarget).not.toHaveBeenCalled()
       expect(previewBodies).toHaveLength(1)
       // Nothing to retry: the address was wrong. Editing it clears the message.
@@ -1013,7 +1013,7 @@ describe('PreviewTabView', () => {
       fromPage(frameWindow, { type: 'relay-error', message: 'The server has no such preview, or is too old to share previews with this device (404). Update the server, then retry.' }, RELAY_ORIGIN)
       expect(screen.getByRole('alert').textContent).toContain('The server has no such preview')
       // The relay's page has no preview script; that is not the news here.
-      expect(screen.queryByText(/did not load the OpenAgentd page script/)).toBeNull()
+      expect(screen.queryByText(/did not load the HomeAI page script/)).toBeNull()
 
       const opens = previewBodies.length
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -1082,7 +1082,7 @@ describe('PreviewTabView', () => {
     it('leaves a page without the preview script alone: it could not answer before either', async () => {
       const { iframe } = await renderView()
       await pass(1000)
-      expect(screen.getByText(/did not load the OpenAgentd page script/)).toBeTruthy()
+      expect(screen.getByText(/did not load the HomeAI page script/)).toBeTruthy()
       const opens = previewBodies.length
 
       comeBack()

@@ -459,10 +459,10 @@ fn keys_unavailable() -> Option<String> {
 /// Shown when a phone without a passcode tries to sign in or join.
 #[cfg(not(target_os = "android"))]
 #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
-const NO_PASSCODE: &str = "Set a passcode on this iPhone to use an OpenAgentd account. It protects the key that adds and removes devices.";
+const NO_PASSCODE: &str = "Set a passcode on this iPhone to use an HomeAI account. It protects the key that adds and removes devices.";
 /// Shown when a phone without a screen lock tries to sign in or join.
 #[cfg(target_os = "android")]
-const NO_PASSCODE: &str = "Set a screen lock on this phone to use an OpenAgentd account. It protects the key that adds and removes devices.";
+const NO_PASSCODE: &str = "Set a screen lock on this phone to use an HomeAI account. It protects the key that adds and removes devices.";
 
 /// Called once at startup with the app's data directory. On Android the
 /// account keys go through the shell plugin's Keystore store.
@@ -821,9 +821,9 @@ async fn flow_error(e: FlowError) -> String {
             refusal_message(&a).unwrap_or_default()
         }
         FlowError::Api(a) if a.status == 0 => {
-            "No connection to OpenAgentd. Check your network.".into()
+            "No connection to HomeAI. Check your network.".into()
         }
-        FlowError::Api(a) => format!("OpenAgentd answered {} ({}).", a.status, a.code),
+        FlowError::Api(a) => format!("HomeAI answered {} ({}).", a.status, a.code),
         other => other.to_string(),
     }
 }
@@ -934,7 +934,7 @@ fn retry_after(e: &FlowError) -> Option<u64> {
 fn refusal_message(a: &openagentd_cloud::api::ApiError) -> Option<String> {
     Some(match a.refusal()? {
         Refusal::RateLimited { .. } => {
-            "OpenAgentd is getting too many requests from this network. Try again in a few minutes."
+            "HomeAI is getting too many requests from this network. Try again in a few minutes."
                 .into()
         }
         Refusal::TooManyPending => "3 devices are already waiting to join; wait a few minutes or turn them down on a phone that can add devices.".into(),
@@ -942,7 +942,7 @@ fn refusal_message(a: &openagentd_cloud::api::ApiError) -> Option<String> {
         Refusal::DeviceExists => {
             "This device is already in your account or waiting to join.".into()
         }
-        Refusal::Unreachable => "No connection to OpenAgentd. Check your network.".into(),
+        Refusal::Unreachable => "No connection to HomeAI. Check your network.".into(),
     })
 }
 
@@ -1765,7 +1765,7 @@ pub async fn cloud_invite_start() -> Result<InviteView, String> {
 #[tauri::command]
 pub async fn cloud_add_scanned(link: String) -> Result<u64, String> {
     if link.len() > 512 || openagentd_cloud::invite::parse_add_link(&link).is_err() {
-        return Err("That is not an OpenAgentd code. Scan it again.".into());
+        return Err("That is not an HomeAI code. Scan it again.".into());
     }
     let link = zeroize::Zeroizing::new(link);
     let p = phone()?;
@@ -1970,7 +1970,7 @@ pub async fn register_push(registration: serde_json::Value) -> Result<(), String
             drop(guard);
             Err(flow_error(e.into()).await)
         }
-        Err(e) => Err(format!("OpenAgentd answered {} ({}).", e.status, e.code)),
+        Err(e) => Err(format!("HomeAI answered {} ({}).", e.status, e.code)),
     }
 }
 
@@ -2473,7 +2473,7 @@ async fn put_name(origin: &str, key: &str, name: &str) -> Result<serde_json::Val
 }
 
 /// Said for a computer whose server predates names (the web UI's `NAME_NEEDS_UPDATE`).
-pub const NAME_NEEDS_UPDATE: &str = "Update OpenAgentd on this computer to name it.";
+pub const NAME_NEEDS_UPDATE: &str = "Update HomeAI on this computer to name it.";
 
 /// What a computer answered a rename: its name, or why not.
 fn rename_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {

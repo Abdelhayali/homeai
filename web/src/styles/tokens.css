@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────
- * OpenAgentd design tokens: motion, and the paper palette in both
+ * HomeAI design tokens: motion, and the paper palette in both
  * themes. Shared by the app (index.css) and the macOS tray popup
  * (tray/tray.css), so the two cannot drift. Plain custom properties
  * only: no Tailwind, no rules that style elements.
@@ -41,7 +41,7 @@
 }
 
 /* ─────────────────────────────────────────────────────────────
- * OpenAgentd paper tokens — DARK override
+ * HomeAI paper tokens — DARK override
  * Light mode is canonical (defined on :root below).
  * Theme class is set on <html> before paint (see index.html).
  * ───────────────────────────────────────────────────────────── */

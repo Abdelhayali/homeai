@@ -106,7 +106,7 @@ export function BlockedFilesSettingsPage() {
       draft={draft}
       loading={isLoading}
       error={error}
-      description="Files and folders agents cannot read or change. OpenAgentd's own database, state and cache are always blocked."
+      description="Files and folders agents cannot read or change. HomeAI's own database, state and cache are always blocked."
     >
       <ForkPolicySection />
       <PanelSection title="Blocked" actions={patterns.length > 0 ? blockFolderButton : null}>

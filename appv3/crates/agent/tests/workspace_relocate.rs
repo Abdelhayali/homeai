@@ -1,7 +1,7 @@
 //! Relocating a workspace whose folder is gone, on a real git repo: the
 //! repository is renamed on disk, and "Locate folder…" points the sidebar
 //! row at the new folder. Sessions, scheduled tasks, groups and worktrees
-//! follow it; git keeps working in the worktrees, and OpenAgentd's own
+//! follow it; git keeps working in the worktrees, and HomeAI's own
 //! worktree moves into the new repository's worktree folder.
 
 use appv3_agent::worktrees::{self as wt, RelocateError};
@@ -62,7 +62,7 @@ async fn a_renamed_repository_keeps_everything_after_locate_folder() {
     init_repo(&old);
     let old_ws = appv3_agent::manager::validate_workspace(&old.display().to_string(), true).unwrap();
     wt::register_workspace(&pool, &old_ws).await.unwrap();
-    // A worktree OpenAgentd made, and one made by hand beside the repo.
+    // A worktree HomeAI made, and one made by hand beside the repo.
     let managed = wt::create_worktree(&pool, &old_ws, Some("fix-login"), None, false).await.unwrap();
     let by_hand = root.join("agentd-spike");
     git(&old, &["worktree", "add", "-q", "-b", "spike", by_hand.to_str().unwrap()]);
@@ -102,7 +102,7 @@ async fn a_renamed_repository_keeps_everything_after_locate_folder() {
     assert_eq!(report.moved, vec![(managed.directory.clone(), moved_ws.clone())]);
     assert!(!Path::new(&managed.directory).exists());
     git(&moved_to, &["status", "--short"]);
-    assert!(wt::is_managed_for(&moved_to, Path::new(&new_ws)), "the moved worktree is still OpenAgentd's");
+    assert!(wt::is_managed_for(&moved_to, Path::new(&new_ws)), "the moved worktree is still HomeAI's");
 
     // Sessions, rows and groups follow; the row takes the new name.
     let mut want = vec![new_ws.clone(), format!("{new_ws}/web"), moved_ws.clone()];

@@ -143,7 +143,7 @@ export function ServerUpdateNote({ ownApp = false }: { ownApp?: boolean }) {
     if (byDesktopApp) {
       return (
         <Note tone="hint">
-          Updating to v{phase.target}: OpenAgentd on the computer downloads it and restarts, and this app reconnects on its own.
+          Updating to v{phase.target}: HomeAI on the computer downloads it and restarts, and this app reconnects on its own.
           {data?.confirm_on_computer ? ' If Windows asks, confirm the update on the computer.' : null}
         </Note>
       )
@@ -162,7 +162,7 @@ export function ServerUpdateNote({ ownApp = false }: { ownApp?: boolean }) {
   if (data?.available && data.can_upgrade && byDesktopApp) {
     return (
       <Note tone="hint">
-        Updates OpenAgentd on that computer and restarts it. Running sessions resume. A few minutes.
+        Updates HomeAI on that computer and restarts it. Running sessions resume. A few minutes.
         {data.confirm_on_computer ? ' Windows may ask to confirm it on the computer.' : null}
         {releaseLink}
       </Note>

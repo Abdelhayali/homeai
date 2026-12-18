@@ -1,5 +1,5 @@
 /**
- * Settings → About OpenAgentd — app identity, this app's version, app
+ * Settings → About HomeAI — app identity, this app's version, app
  * updates (desktop and mobile shells), and community links. The server's
  * version and its update sit on its row in Settings → Devices.
  */
@@ -17,6 +17,7 @@ import { clientLabel, clientVersion, versionSkew, WEB_BUILD_VERSION } from '@/li
 import { hasInAppUpdates, updatesByPackage } from '@/lib/updater'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { Seal } from '@/components/brand/Logo'
 import { useHealthQuery } from '@/queries/useHealthQuery'
 
 // ── Identity ──────────────────────────────────────────────────────────────
@@ -27,11 +28,9 @@ function IdentityCard({ version }: { version?: string }) {
   return (
     <SectionCard>
       <div className="flex items-center gap-4 px-4 py-5 sm:px-5">
-        <span aria-hidden="true" className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-[#1a1714] text-2xl font-bold text-[#faf6ec]">
-          R<span className="absolute right-2.5 bottom-3 size-2 rounded-full bg-[#4b88b5]" />
-        </span>
+        <Seal size={56} className="shrink-0 text-(--color-text)" />
         <div className="min-w-0 flex-1">
-          <span className="block text-lg font-semibold text-(--color-text)">Rafiq</span>
+          <span className="block text-lg font-semibold text-(--color-text)">HomeAI</span>
           <p className={cn('mt-0.5 font-mono', TEXT.hint)}>
             {version ? `${TAGLINE} · v${version}` : TAGLINE}
           </p>
@@ -126,7 +125,7 @@ function UpdatesSection() {
   }
   return (
     <PanelSection title="Updates" flush>
-      <PanelRow label="New version" description="Looks for a newer Rafiq on GitHub. Rafiq also checks by itself every few hours.">
+      <PanelRow label="New version" description="Looks for a newer HomeAI on GitHub. HomeAI also checks by itself every few hours.">
         <Button type="button" variant="primary" size="xs" disabled={busy} onClick={() => void check()}>
           {busy ? 'Checking…' : 'Check for updates'}
         </Button>
@@ -142,7 +141,7 @@ export function AboutSettingsPage() {
   const client = useClientVersion()
 
   return (
-    <SettingsPage title="About Rafiq">
+    <SettingsPage title="About HomeAI">
       <IdentityCard version={client ?? serverVersion} />
 
       <VersionSection client={client} server={serverVersion} />

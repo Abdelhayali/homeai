@@ -343,7 +343,7 @@ pub fn print_banner(host: &str, port: u16) {
         println!();
         println!("  {}", dim(&format!("v{}", appv3_core::VERSION)));
     } else {
-        header("OpenAgentd server", &format!("v{}", appv3_core::VERSION));
+        header("HomeAI server", &format!("v{}", appv3_core::VERSION));
     }
     field("Server:", &bold(&format!("http://{host}:{port}")));
 }

@@ -14,11 +14,11 @@ describe('parseFrontmatter', () => {
   })
 
   it('reads plain scalars and splits the body', () => {
-    const parsed = parseFrontmatter(fm('title: OpenAgentd Features\nstatus: stable\nupdated: 2026-09-10\ncount: 3'))
+    const parsed = parseFrontmatter(fm('title: HomeAI Features\nstatus: stable\nupdated: 2026-09-10\ncount: 3'))
     expect(parsed.body).toBe('# Body\n')
-    expect(parsed.raw).toBe('title: OpenAgentd Features\nstatus: stable\nupdated: 2026-09-10\ncount: 3')
+    expect(parsed.raw).toBe('title: HomeAI Features\nstatus: stable\nupdated: 2026-09-10\ncount: 3')
     expect(parsed.fields).toEqual([
-      { key: 'title', value: { kind: 'text', text: 'OpenAgentd Features' } },
+      { key: 'title', value: { kind: 'text', text: 'HomeAI Features' } },
       { key: 'status', value: { kind: 'text', text: 'stable' } },
       { key: 'updated', value: { kind: 'text', text: '2026-09-10' } },
       { key: 'count', value: { kind: 'text', text: '3' } },

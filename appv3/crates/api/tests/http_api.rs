@@ -586,7 +586,7 @@ async fn http_api_end_to_end() {
     let authed = Client::new(create_app(AppState { pool: pool.clone() }, Policy { token: Arc::new("tok".into()), ..Policy::from_env() }));
     let (st, v) = authed.json("GET", "/api/agents", None).await;
     assert_eq!(st, StatusCode::UNAUTHORIZED);
-    assert_eq!(v, json!({"detail": "Unauthorized — OpenAgentd access key required."}));
+    assert_eq!(v, json!({"detail": "Unauthorized — HomeAI access key required."}));
     let (st, _) = authed.json("GET", "/api/health/live", None).await;
     assert_eq!(st, StatusCode::OK);
     let (st, _) = authed.json("GET", "/api/agents?_token=tok", None).await;

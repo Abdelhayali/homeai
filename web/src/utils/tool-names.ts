@@ -29,7 +29,7 @@ export function isPlanSubmission(name: string | undefined, args: string | undefi
   return name === 'plan' && /"submit"\s*:\s*(?:true|"true")/.test(args ?? '')
 }
 
-/** Actions that change OpenAgentd's setup, per tool (``appv3_agent::confirm::opens``). */
+/** Actions that change HomeAI's setup, per tool (``appv3_agent::confirm::opens``). */
 const CONFIRMING_ACTIONS: Record<string, readonly string[]> = {
   mcp: ['save', 'remove'],
   team: ['set_groups'],

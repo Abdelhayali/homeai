@@ -1,7 +1,7 @@
 [package]
 name = "openagentd-shell-core"
 version = "0.0.0"
-description = "Tauri-free logic shared by the OpenAgentd desktop and mobile shells"
+description = "Tauri-free logic shared by the HomeAI desktop and mobile shells"
 authors = ["openagentd contributors"]
 license = "Apache-2.0"
 homepage = "https://openagentd.dev"

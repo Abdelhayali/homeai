@@ -216,7 +216,7 @@ describe('UpdateCard — platform lifecycle', () => {
     platform = { isTauri: true, os: 'android', isMacOverlay: false }
     await mountWith({ ...AVAILABLE, channel: 'apk' })
 
-    expect(screen.getByText('OpenAgentd 1.71.0 is available')).toBeInTheDocument()
+    expect(screen.getByText('HomeAI 1.71.0 is available')).toBeInTheDocument()
     expect(downloads()).toHaveLength(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Download' }))
@@ -229,7 +229,7 @@ describe('UpdateCard — platform lifecycle', () => {
     installBehaviour = 'resolve-ok'
     await mountWith({ ...DOWNLOADED, channel: 'apk' })
 
-    expect(screen.getByText('OpenAgentd 1.71.0 is ready')).toBeInTheDocument()
+    expect(screen.getByText('HomeAI 1.71.0 is ready')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /restart/i })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Install' }))
 
@@ -310,7 +310,7 @@ describe('UpdateCard — one line, one decision', () => {
     await waitFor(() => expect(downloads()).toHaveLength(1))
     expect(screen.queryByRole('button', { name: 'Download' })).toBeNull()
 
-    expect(await screen.findByText('OpenAgentd 1.71.0 is ready')).toBeInTheDocument()
+    expect(await screen.findByText('HomeAI 1.71.0 is ready')).toBeInTheDocument()
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Later', 'Restart to update'])
   })
 
@@ -344,7 +344,7 @@ describe('UpdateCard — one line, one decision', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Later' }))
 
-    await waitFor(() => expect(screen.queryByText('OpenAgentd 1.71.0 is ready')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('HomeAI 1.71.0 is ready')).toBeNull())
   })
 })
 
@@ -352,7 +352,7 @@ describe('UpdateCard — Later during a download', () => {
   it('stays away when the download that was running ends', async () => {
     // A ready notice is on screen when a newer version is announced and fetched.
     await mountWith(DOWNLOADED)
-    expect(screen.getByText('OpenAgentd 1.71.0 is ready')).toBeInTheDocument()
+    expect(screen.getByText('HomeAI 1.71.0 is ready')).toBeInTheDocument()
     holdNextDownload = true
     await act(async () => { emitStatus({ ...AVAILABLE, version: '1.72.0' }) })
     await waitFor(() => expect(downloads()).toHaveLength(1))
@@ -377,7 +377,7 @@ describe('UpdateCard — Later during a download', () => {
 
     checkResponse = { status: 'downloaded', version: '1.72.0', current_version: '1.70.0' }
     await act(async () => { capturedCheckListener?.() })
-    expect(await screen.findByText('OpenAgentd 1.72.0 is ready')).toBeInTheDocument()
+    expect(await screen.findByText('HomeAI 1.72.0 is ready')).toBeInTheDocument()
   })
 })
 
@@ -426,7 +426,7 @@ describe('UpdateCard — restarting', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Restart to update' }))
 
-    await waitFor(() => expect(toasts().map((t) => t.title)).toEqual(["Couldn't update OpenAgentd"]))
+    await waitFor(() => expect(toasts().map((t) => t.title)).toEqual(["Couldn't update HomeAI"]))
     expect(toasts()[0].description).toBe('Update has not been downloaded yet.')
     expect(screen.queryByText('Installing update…')).toBeNull()
   })
@@ -457,14 +457,14 @@ describe('UpdateCard — a check the user asked for', () => {
   it('answers "up to date" in a toast', async () => {
     await mountAndCheck({ status: 'up_to_date', current_version: '1.70.0' })
 
-    await waitFor(() => expect(toasts().map((t) => t.title)).toEqual(['OpenAgentd is up to date']))
+    await waitFor(() => expect(toasts().map((t) => t.title)).toEqual(['HomeAI is up to date']))
     expect(toasts()[0].description).toBe('1.70.0 is the latest version.')
   })
 
   it('says a download started, since nothing else shows until it is ready', async () => {
     await mountAndCheck(AVAILABLE)
 
-    await waitFor(() => expect(toasts().map((t) => t.title)).toEqual(['Downloading OpenAgentd 1.71.0']))
+    await waitFor(() => expect(toasts().map((t) => t.title)).toEqual(['Downloading HomeAI 1.71.0']))
     expect(await screen.findByRole('button', { name: 'Restart to update' })).toBeInTheDocument()
   })
 

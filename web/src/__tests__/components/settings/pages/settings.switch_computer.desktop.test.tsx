@@ -260,7 +260,7 @@ describe('the account’s computers on the desktop', () => {
     expect(reloads).toBe(0)
   })
 
-  it('says OpenAgentd is stopped on this computer, and starts it', async () => {
+  it('says HomeAI is stopped on this computer, and starts it', async () => {
     backend = app({ sidecar_running: false })
     shell({ app_start_bundled_backend: () => { backend = app() } })
     page()

@@ -1,11 +1,11 @@
 /**
- * The OpenAgentd logo, drawn inline from the generated outlines
+ * The HomeAI logo, drawn inline from the generated outlines
  * (`lib/brand/logo-data.ts`, built by `scripts/brand/brand.ts`). Never redraw
  * it by hand.
  *
  * - `Seal`: the ink disc with the open A cut out and the Signal Blue dot (the
  *   agent) as its crossbar. `pulse` slowly pulses the dot; loaders only.
- * - `Wordmark`: "OpenAgentd" with the same open A and dot.
+ * - `Wordmark`: "HomeAI" with the same open A and dot.
  *
  * The ink is `currentColor` (callers set it, usually `--color-text`) and the
  * dot is `--logo-signal` (Signal Blue in `index.css` and `tray.css`). No

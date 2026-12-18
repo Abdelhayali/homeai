@@ -229,7 +229,7 @@ export type DeleteSessionTarget =
     parent_session_id?: string | null
     holdMs?: number
     undo?: AbortSignal
-    /** Also remove the OpenAgentd worktree it ran in, when unused and safe. */
+    /** Also remove the HomeAI worktree it ran in, when unused and safe. */
     removeWorktree?: boolean
   }
 

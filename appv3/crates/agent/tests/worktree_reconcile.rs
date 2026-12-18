@@ -61,7 +61,7 @@ async fn the_list_follows_the_disk_and_git() {
     let repo = manager::validate_workspace(&app.display().to_string(), true).unwrap();
     wt::register_workspace(&pool, &repo).await.unwrap();
 
-    // Two OpenAgentd worktrees, one made with plain git, and a subfolder.
+    // Two HomeAI worktrees, one made with plain git, and a subfolder.
     let kept = wt::create_worktree(&pool, &repo, Some("kept"), None, false).await.unwrap().directory;
     let merged = wt::create_worktree(&pool, &repo, Some("merged"), None, false).await.unwrap().directory;
     let fix = root.join("app-fix");
@@ -167,7 +167,7 @@ async fn the_list_follows_the_disk_and_git() {
     assert!(!Path::new(&clean).exists(), "the folder goes");
     assert!(!git(&app, &["branch", "--list", "openagentd/clean"]).contains("clean"), "its merged branch goes too");
     assert!(appv3_db::get_workspace_by_path(&pool, &clean).await.unwrap().unwrap().deleted_at.is_some());
-    // Not OpenAgentd's: never removed.
+    // Not HomeAI's: never removed.
     assert_eq!(wt::remove_if_unused(&pool, &canon(&side)).await.unwrap(), UnusedWorktree::InUse);
     assert!(side.is_dir());
 }

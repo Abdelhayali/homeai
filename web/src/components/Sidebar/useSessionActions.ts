@@ -212,7 +212,7 @@ export function useSessionActions({
       stay,
       mutateDelete: (mutationTarget) => deleteSession.mutate(
         typeof mutationTarget === 'string'
-          // A top-level session's OpenAgentd worktree goes with its last
+          // A top-level session's HomeAI worktree goes with its last
           // session, unless that would lose work (the server checks).
           ? { id: mutationTarget, holdMs: SESSION_DELETE_UNDO_MS, undo: undo.signal, removeWorktree: true }
           : { ...mutationTarget, holdMs: SESSION_DELETE_UNDO_MS, undo: undo.signal },

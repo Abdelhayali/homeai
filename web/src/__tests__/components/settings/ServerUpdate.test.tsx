@@ -119,7 +119,7 @@ describe('ServerUpdate for a desktop app’s server', () => {
     show()
     expect(screen.getByRole('button', { name: 'Update to v3.51.0' })).toBeTruthy()
     const note = screen.getByRole('status').textContent
-    expect(note).toContain('Updates OpenAgentd on that computer and restarts it. Running sessions resume.')
+    expect(note).toContain('Updates HomeAI on that computer and restarts it. Running sessions resume.')
     expect(note).not.toContain('Windows')
   })
 
@@ -132,7 +132,7 @@ describe('ServerUpdate for a desktop app’s server', () => {
     useServerUpdateStore.setState({ updatePhase: { kind: 'updating', from: '3.50.0', target: '3.51.0' } })
     show()
     const note = screen.getByRole('status').textContent
-    expect(note).toContain('OpenAgentd on the computer downloads it and restarts')
+    expect(note).toContain('HomeAI on the computer downloads it and restarts')
     expect(note).toContain('If Windows asks, confirm the update on the computer.')
   })
 
@@ -162,7 +162,7 @@ describe('ServerUpdateOnRow', () => {
     showOnRow()
     fireEvent.click(screen.getByRole('button', { name: 'Update to v3.51.0' }))
     expect(start).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('status').textContent).toContain('Updates OpenAgentd on that computer')
+    expect(screen.getByRole('status').textContent).toContain('Updates HomeAI on that computer')
   })
 
   it('keeps showing the run it started', () => {

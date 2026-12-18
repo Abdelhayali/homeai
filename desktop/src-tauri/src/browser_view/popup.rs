@@ -22,7 +22,7 @@ pub(super) fn build_popup(app: &AppHandle, label: &str, reporter: &Reporter, fea
     let blank = Url::parse("about:blank").map_err(err)?;
     let inner = (app.clone(), popup_label.clone(), reporter.clone());
     let mut builder = WebviewWindowBuilder::new(app, &popup_label, WebviewUrl::External(blank))
-        .title("OpenAgentd sign-in window")
+        .title("HomeAI sign-in window")
         .window_features(features)
         .resizable(true)
         .minimizable(false)

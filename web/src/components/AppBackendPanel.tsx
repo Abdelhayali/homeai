@@ -1,6 +1,6 @@
 // size-ceiling: 839 — move the list's actions (use, save, remove) into a hook of their own
 /**
- * AppBackendPanel — choose which computer's OpenAgentd this app talks to.
+ * AppBackendPanel — choose which computer's HomeAI this app talks to.
  *
  * One panel, three hosts: Settings → Devices renders it as a page,
  * `AppBackendDialog` wraps it for the places that need it before or outside
@@ -8,7 +8,7 @@
  * link), and the phone's Computers screen shows it as its list. All
  * connection logic lives here; the hosts only provide chrome.
  *
- * One list, **Computers**: this computer first (the OpenAgentd inside the
+ * One list, **Computers**: this computer first (the HomeAI inside the
  * desktop app), then the computers of your account (`accountRows`, drawn by
  * the host), then the ones added by address. There is no separate "current"
  * card: the row the app talks to carries the **In use** badge, and a
@@ -376,11 +376,11 @@ export function AppBackendPanel({ active, prefill = null, showNetworkAccess = fa
 
   async function applyScanOutcome(outcome: ScanOutcome) {
     if (outcome.kind === 'denied') {
-      setListError('Camera access is off. Turn it on for OpenAgentd in Settings to scan a code.')
+      setListError('Camera access is off. Turn it on for HomeAI in Settings to scan a code.')
     } else if (outcome.kind === 'scanned') {
       const link = parseConnectLink(outcome.text)
       if (!link) {
-        setListError('That QR code is not an OpenAgentd connect code. Scan the one under Local network on your computer (Settings → Devices).')
+        setListError('That QR code is not an HomeAI connect code. Scan the one under Local network on your computer (Settings → Devices).')
         return
       }
       const url = await pickReachableUrl(link.urls)
@@ -840,7 +840,7 @@ export function AppBackendPanel({ active, prefill = null, showNetworkAccess = fa
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => { if (!open) setConfirm(null) }}
-        title={confirm?.kind === 'stop' ? 'Stop OpenAgentd on this computer?' : `Remove ${confirm?.kind === 'remove' ? confirm.label : 'it'}?`}
+        title={confirm?.kind === 'stop' ? 'Stop HomeAI on this computer?' : `Remove ${confirm?.kind === 'remove' ? confirm.label : 'it'}?`}
         description={confirm?.kind === 'stop'
           ? 'Running agents stop, and this app disconnects until you start it again or use another computer.'
           : 'It leaves this list. The computer itself keeps running.'}

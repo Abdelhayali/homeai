@@ -241,7 +241,7 @@ async fn a_plugin_for_a_newer_api_is_refused_and_a_command_without_a_handler_is_
     let by = |n: &str| list["bundles"].as_array().unwrap().iter().find(|b| b["name"] == n).unwrap().clone();
     let future = by("future");
     assert_eq!(future["state"], "failed");
-    assert_eq!(future["errors"], json!(["plugin.json: this plugin needs plugin API 2, but this OpenAgentd supports plugin API 1. Update OpenAgentd to use it."]));
+    assert_eq!(future["errors"], json!(["plugin.json: this plugin needs plugin API 2, but this HomeAI supports plugin API 1. Update HomeAI to use it."]));
     let notes = by("release-notes");
     assert!(notes["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("command 'draft' runs 'draftNotes'")), "{notes}");
     let (_, c) = e.call("GET", "/api/plugins/contributions", None).await;

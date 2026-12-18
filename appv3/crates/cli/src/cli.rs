@@ -76,7 +76,7 @@ Examples:
   agentd auth copilot                          Log in to an OAuth provider";
 
 #[derive(Debug, Parser)]
-#[command(name = "agentd", version = concat!("v", env!("CARGO_PKG_VERSION")), about = "OpenAgentd — local-first coding agent", after_help = EXAMPLES)]
+#[command(name = "agentd", version = concat!("v", env!("CARGO_PKG_VERSION")), about = "HomeAI — local-first coding agent", after_help = EXAMPLES)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
@@ -126,7 +126,7 @@ pub enum Command {
     /// Update agentd to the latest release
     #[command(visible_alias = "update")]
     Upgrade(UpgradeArgs),
-    /// Remote control: sign this computer in to your OpenAgentd account (optional)
+    /// Remote control: sign this computer in to your HomeAI account (optional)
     // `agentd cloud` is the name it had: kept as a hidden alias so old docs
     // and scripts still work.
     #[command(subcommand, name = "remote", alias = "cloud")]
@@ -247,11 +247,11 @@ pub struct StartArgs {
     /// ready (up to 30 s) and exits 1 if it is not
     #[arg(long)]
     pub wait: bool,
-    /// Print a QR code the OpenAgentd mobile app can scan to connect (needs a
+    /// Print a QR code the HomeAI mobile app can scan to connect (needs a
     /// LAN host and an access key)
     #[arg(long)]
     pub qr: bool,
-    /// Then sign this computer in to your OpenAgentd account, as `agentd
+    /// Then sign this computer in to your HomeAI account, as `agentd
     /// remote login` does: your phone scans the code it shows
     #[arg(long)]
     pub cloud: bool,
@@ -261,7 +261,7 @@ pub struct StartArgs {
 pub struct StatusArgs {
     #[command(flatten)]
     pub addr: AddrArgs,
-    /// Print a QR code the OpenAgentd mobile app can scan to connect
+    /// Print a QR code the HomeAI mobile app can scan to connect
     #[arg(long)]
     pub qr: bool,
 }
@@ -842,7 +842,7 @@ mod tests {
         let help = Cli::command().render_help().to_string();
         assert!(help.lines().any(|l| l.trim_start().starts_with("remote")), "{help}");
         assert!(!help.lines().any(|l| l.trim_start().starts_with("cloud")), "the old name stays out of help:\n{help}");
-        assert!(!help.contains("OpenAgentd Cloud"), "{help}");
+        assert!(!help.contains("HomeAI Cloud"), "{help}");
     }
 
     #[test]

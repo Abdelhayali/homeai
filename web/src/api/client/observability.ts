@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — observability group: /observability + traces.
+ * HomeAI API client — observability group: /observability + traces.
  */
 
 import { apiBaseUrl } from '../base-url'

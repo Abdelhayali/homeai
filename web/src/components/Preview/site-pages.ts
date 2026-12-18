@@ -418,12 +418,12 @@ export class SitePage {
   }
 
   /**
-   * Add a line of OpenAgentd's own to the page's console, and pass it to the
+   * Add a line of HomeAI's own to the page's console, and pass it to the
    * server, where the agent reads it with `browser logs`.
    */
   private note(level: PreviewConsoleEntry['level'], message: string): void {
     const parsed = publicUrl(this.state.url)
-    const entry: PreviewConsoleEntry = { level, message: `[OpenAgentd] ${message}`, url: parsed ? `${parsed.pathname}${parsed.search}` : '/', ts: Date.now() }
+    const entry: PreviewConsoleEntry = { level, message: `[HomeAI] ${message}`, url: parsed ? `${parsed.pathname}${parsed.search}` : '/', ts: Date.now() }
     this.set({ console: [...this.state.console, entry].slice(-MAX_CONSOLE_ENTRIES) })
     const previewId = this.state.previewId
     if (previewId && this.drives) void sendSiteConsole(previewId, [entry]).catch(() => {})
@@ -633,7 +633,7 @@ export class SitePage {
         this.set({ download: { name, path, status: event.ok ? 'saved' : 'failed', size: event.size } })
         if (event.ok) {
           const size = event.size !== undefined ? ` (${formatBytes(event.size)})` : ''
-          this.note('info', `Downloaded ${name} to ${path}${size}. The file is on the computer running the OpenAgentd app.`)
+          this.note('info', `Downloaded ${name} to ${path}${size}. The file is on the computer running the HomeAI app.`)
         } else this.note('error', `The download of ${name} failed; nothing was saved.`)
         break
       }

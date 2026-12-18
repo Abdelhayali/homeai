@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — memory group: persistent markdown memory subsystem.
+ * HomeAI API client — memory group: persistent markdown memory subsystem.
  */
 
 import { apiBaseUrl } from '../base-url'

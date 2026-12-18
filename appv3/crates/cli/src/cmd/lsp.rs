@@ -17,7 +17,7 @@ fn state_cell(state: &str) -> (String, String) {
 fn print_status(st: &appv3_tools::lsp::ManagedLspStatus) {
     use appv3_tools::lsp::managed::{TYPESCRIPT_LANGUAGE_SERVER_VERSION, TYPESCRIPT_VERSION};
     let m = appv3_tools::lsp::managed_lsp_tools();
-    ui::header("Language servers", "managed by OpenAgentd");
+    ui::header("Language servers", "managed by HomeAI");
     let mut table = Table::new();
     let (mark, word) = state_cell(st.state);
     let ts_detail = if st.state == "ready" {

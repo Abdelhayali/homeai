@@ -41,7 +41,7 @@ fn a_newer_api_is_refused_with_a_clear_message() {
     let err = extension(&fixture, json!({ "api": 2 })).load().unwrap_err();
     assert!(err.contains("needs plugin API 2"), "{err}");
     assert!(err.contains("supports plugin API 1"), "{err}");
-    assert!(err.contains("Update OpenAgentd"), "{err}");
+    assert!(err.contains("Update HomeAI"), "{err}");
 }
 
 #[test]

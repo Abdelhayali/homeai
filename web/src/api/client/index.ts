@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — barrel re-exporting every domain group.
+ * HomeAI API client — barrel re-exporting every domain group.
  *
  * Split from a single 1.2k-line client.ts; consumers keep importing
  * named symbols from '@/api/client'.

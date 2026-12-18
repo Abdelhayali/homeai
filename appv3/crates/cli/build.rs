@@ -7,5 +7,5 @@ fn main() -> std::io::Result<()> {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return Ok(());
     }
-    winresource::WindowsResource::new().set("ProductName", "OpenAgentd").set("FileDescription", "OpenAgentd backend").set("CompanyName", "openagentd").compile()
+    winresource::WindowsResource::new().set("ProductName", "HomeAI").set("FileDescription", "HomeAI backend").set("CompanyName", "openagentd").compile()
 }

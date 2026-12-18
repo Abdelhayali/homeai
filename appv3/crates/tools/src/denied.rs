@@ -20,7 +20,7 @@ pub fn session_artifacts_dir(session_id: Option<&str>) -> PathBuf {
 
 /// Where the bundled skills are materialised (`appv3_agent::skills`). It sits
 /// inside the denied cache dir, so it is exempted for reads only: skills point
-/// the agent at their reference files, which OpenAgentd itself rewrites.
+/// the agent at their reference files, which HomeAI itself rewrites.
 pub fn builtin_skills_root() -> PathBuf {
     appv3_core::settings().cache_dir.join("v3-builtin-skills")
 }

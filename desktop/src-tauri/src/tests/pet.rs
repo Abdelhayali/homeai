@@ -26,7 +26,7 @@ fn the_pet_is_off_by_default_with_bubbles_ready_once_it_is_turned_on() {
 fn it_shows_only_when_on_and_steps_aside_for_the_app_and_full_screen_apps() {
     assert!(!should_show(&PetSettings::default(), false, false));
     assert!(should_show(&on(), false, false));
-    assert!(!should_show(&on(), true, false), "OpenAgentd in front");
+    assert!(!should_show(&on(), true, false), "HomeAI in front");
     assert!(should_show(&PetSettings { show_when_frontmost: true, ..on() }, true, false));
     assert!(!should_show(&on(), false, true), "full-screen app in front");
 }
@@ -718,7 +718,7 @@ fn the_menu_opens_every_question_the_bubble_opens() {
     assert!(!menu_openable(&[], &gone, session_of));
 }
 
-// Hidden because OpenAgentd is in front, the pet ticked every second and
+// Hidden because HomeAI is in front, the pet ticked every second and
 // spawned `defaults` every 15 s; the focus event shows it again.
 #[test]
 fn a_pet_hidden_for_openagentd_in_front_waits_for_focus_to_change() {
@@ -728,7 +728,7 @@ fn a_pet_hidden_for_openagentd_in_front_waits_for_focus_to_change() {
 }
 
 /// The measurement behind "idle pet shows fewer wakeups": an hour with the
-/// pet hidden while OpenAgentd is in front, counted with the watch's own
+/// pet hidden while HomeAI is in front, counted with the watch's own
 /// interval before (v3.66.0: POLL_HIDDEN, and the Dock settings read every
 /// BAR_EVERY) and after. Run with `-- --nocapture` to see the table.
 #[test]

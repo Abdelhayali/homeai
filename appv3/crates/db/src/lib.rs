@@ -1,4 +1,4 @@
-//! Persistence layer for OpenAgentd v3.
+//! Persistence layer for HomeAI v3.
 //!
 //! The SQLite file is shared with v2: see [`codec`] for the on-disk encoding
 //! and [`migrations`] for schema/version handling.

@@ -50,7 +50,7 @@ describe('connection diagnostics', () => {
       [{ at_ms: at, text: 'app back' }, { at_ms: at + 1000, text: 'link 9C02 E1B7: connecting' }],
       { version: '3.53.1', platform: 'iOS', now: new Date(2025, 10, 12, 18, 42, 0) },
     )
-    expect(text).toBe(['OpenAgentd 3.53.1 (iOS) · 12 Nov 18:42', '18:41:07  app back', '18:41:08  link 9C02 E1B7: connecting'].join('\n'))
+    expect(text).toBe(['HomeAI 3.53.1 (iOS) · 12 Nov 18:42', '18:41:07  app back', '18:41:08  link 9C02 E1B7: connecting'].join('\n'))
   })
 
   it('copies them from one row and says Copied', async () => {
@@ -58,7 +58,7 @@ describe('connection diagnostics', () => {
     const row = screen.getByRole('button', { name: 'Copy diagnostics' })
     await act(async () => { fireEvent.click(row) })
     expect(copied).toHaveLength(1)
-    expect(copied[0].split('\n')[0]).toMatch(/^OpenAgentd 3\.53\.1 \(iOS\) · \d{1,2} \w{3} \d{2}:\d{2}$/)
+    expect(copied[0].split('\n')[0]).toMatch(/^HomeAI 3\.53\.1 \(iOS\) · \d{1,2} \w{3} \d{2}:\d{2}$/)
     expect(copied[0]).toContain('18:41:07  bridge 9C02 E1B7: not answering')
     expect(copied[0]).toContain('18:41:08  link 9C02 E1B7: up, through your account')
     expect(screen.getByText('Copied')).toBeTruthy()

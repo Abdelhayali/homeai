@@ -156,7 +156,7 @@ export function PetSettingsSection() {
           </PanelRow>
         ))}
         <PanelRow
-          label="Show pet while OpenAgentd is in front"
+          label="Show pet while HomeAI is in front"
           htmlFor="pet-front"
           description="By default it steps aside while you use the app."
         >

@@ -198,12 +198,12 @@ export function Root() {
 
 function RouteLoadingFallback() {
   const isPhone = useIsPhone()
-  if (isPhone) return <PhoneShellSkeleton label="Loading OpenAgentd" />
+  if (isPhone) return <PhoneShellSkeleton label="Loading HomeAI" />
   return (
-    <div className="mobile-safe-shell mobile-viewport flex h-dvh items-center justify-center bg-(--bg-page)" role="status" aria-label="Loading OpenAgentd" aria-live="polite">
+    <div className="mobile-safe-shell mobile-viewport flex h-dvh items-center justify-center bg-(--bg-page)" role="status" aria-label="Loading HomeAI" aria-live="polite">
       <div className="flex flex-col items-center gap-4 text-center">
-        <Seal size={88} pulse title="OpenAgentd" className="text-(--color-text)" />
-        <p role="status" className="text-sm font-medium text-(--color-text-muted)">Loading OpenAgentd…</p>
+        <Seal size={88} pulse title="HomeAI" className="text-(--color-text)" />
+        <p role="status" className="text-sm font-medium text-(--color-text-muted)">Loading HomeAI…</p>
       </div>
     </div>
   )

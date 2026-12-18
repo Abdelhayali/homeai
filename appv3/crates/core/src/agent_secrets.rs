@@ -77,7 +77,7 @@ fn string_list<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error>
 }
 
 /// Environment variables a secret may not be named after: each changes how
-/// a command runs (or which config OpenAgentd reads), not what it can reach.
+/// a command runs (or which config HomeAI reads), not what it can reach.
 const BLOCKED_NAMES: &[&str] = &[
     "PATH",
     "HOME",

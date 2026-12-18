@@ -138,7 +138,7 @@ pub struct Policy {
 pub enum AuthenticatedBy {
     DesktopToken,
     NetworkKey,
-    /// A device of this server's OpenAgentd Cloud account, through the
+    /// A device of this server's HomeAI Cloud account, through the
     /// relay: authenticated by the Noise session against the verified
     /// roster (`cloud::connector`). Same rights as `NetworkKey`.
     RelayDevice,
@@ -317,7 +317,7 @@ pub async fn desktop_token(policy: axum::extract::State<Policy>, mut req: Reques
         }
         None => {
             tracing::warn!("desktop_token_rejected path={} has_token={}", path, presented.is_some());
-            return detail(StatusCode::UNAUTHORIZED, "Unauthorized — OpenAgentd access key required.");
+            return detail(StatusCode::UNAUTHORIZED, "Unauthorized — HomeAI access key required.");
         }
     }
     strip_token(&mut req);

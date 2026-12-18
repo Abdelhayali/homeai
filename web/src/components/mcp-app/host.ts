@@ -9,7 +9,7 @@ import type { CallToolResult, JSONRPCMessage, Transport, TransportSendOptions } 
 import { frameKeyForwarderScript, frameKeymap } from '@/lib/keyboard/frames'
 import { getPlatform } from '@/hooks/use-platform'
 
-export const HOST_INFO = { name: 'OpenAgentd', version: '1.0.0' }
+export const HOST_INFO = { name: 'HomeAI', version: '1.0.0' }
 export const THEME_CHANGE_EVENT = 'oa-theme-change'
 export const APP_STORAGE_NS = 'oa-mcp-app-storage'
 

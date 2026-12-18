@@ -350,7 +350,7 @@ pub async fn upgrade(conn: &mut SqliteConnection) -> Result<SchemaState> {
     } else {
         if table_exists(conn, "chat_sessions").await? {
             bail!(
-                "database has OpenAgentd tables but no alembic_version stamp. It was \
+                "database has HomeAI tables but no alembic_version stamp. It was \
                  probably created by a pre-release v3 build with an incompatible \
                  encoding; move it aside and start again."
             );
@@ -362,7 +362,7 @@ pub async fn upgrade(conn: &mut SqliteConnection) -> Result<SchemaState> {
             return Ok(SchemaState::Current);
         }
         if !MIGRATIONS.iter().any(|(r, _)| r == v) {
-            bail!("database schema is at Alembic revision {v:?}, which this OpenAgentd v3 build does not know (head {ALEMBIC_HEAD}). Upgrade v3.");
+            bail!("database schema is at Alembic revision {v:?}, which this HomeAI v3 build does not know (head {ALEMBIC_HEAD}). Upgrade v3.");
         }
     }
     let start = current.clone().unwrap_or_default();

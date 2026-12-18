@@ -35,7 +35,7 @@ pub fn launched_at_login(args: impl IntoIterator<Item = String>) -> bool {
 /// build would put its own binary in the login items, where it would start,
 /// without its dev server, at every sign-in.
 fn refusal(debug_build: bool) -> Option<&'static str> {
-    debug_build.then_some("A development build does not open at login. Install OpenAgentd to use this.")
+    debug_build.then_some("A development build does not open at login. Install HomeAI to use this.")
 }
 
 /// The systems an entry is written for, each with its own syntax.
@@ -97,7 +97,7 @@ fn entry_program(os: Os, path: &str) -> Result<String, String> {
         // The plist takes the path as text and checks that it exists, so it
         // can be neither escaped nor left with characters XML reads.
         Os::Mac if path.contains(['&', '<', '>']) => {
-            Err("OpenAgentd can't open at login from this folder: its path has &, < or > in it. Move OpenAgentd to Applications.".to_string())
+            Err("HomeAI can't open at login from this folder: its path has &, < or > in it. Move HomeAI to Applications.".to_string())
         }
         Os::Mac => Ok(path.to_string()),
     }
@@ -137,9 +137,35 @@ fn enabled(app: &AppHandle) -> bool {
     }
 }
 
+/// Fork: the app was called Rafiq before 3.68.15. A login entry under that
+/// name starts a program that no longer exists: remove it and register the
+/// entry under the new name.
+fn adopt_old_name(app: &AppHandle) {
+    #[cfg(windows)]
+    {
+        let mut old = AutoLaunchBuilder::new();
+        old.set_app_name("Rafiq").set_app_path("x").set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser);
+        let Ok(old) = old.build() else { return };
+        if !old.is_enabled().unwrap_or(false) {
+            return;
+        }
+        if let Err(e) = old.disable() {
+            log::warn!("autostart: could not remove the old login entry: {e}");
+        }
+        if refusal(cfg!(debug_assertions)).is_none() {
+            if let Err(e) = entry(app).and_then(|entry| entry.enable().map_err(|e| e.to_string())) {
+                log::warn!("autostart: could not register the login entry under the new name: {e}");
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = app;
+}
+
 /// Point an existing login entry at the binary that runs now: the app may
 /// have been moved (out of Downloads, say) since the switch was turned on.
 pub fn refresh(app: &AppHandle) {
+    adopt_old_name(app);
     if refusal(cfg!(debug_assertions)).is_some() || !enabled(app) {
         return;
     }
@@ -230,13 +256,13 @@ mod tests {
         // A space needs nothing in a plist string.
         assert_eq!(entry_program(Os::Mac, "/Users/ann/My Apps/OpenAgentd.app/Contents/MacOS/OpenAgentd").unwrap(), "/Users/ann/My Apps/OpenAgentd.app/Contents/MacOS/OpenAgentd");
         let refused = entry_program(Os::Mac, "/Users/ann/R&D/OpenAgentd.app/Contents/MacOS/OpenAgentd").unwrap_err();
-        assert!(refused.contains("Move OpenAgentd to Applications"), "{refused}");
+        assert!(refused.contains("Move HomeAI to Applications"), "{refused}");
     }
 
     #[test]
     fn the_entry_is_named_for_where_the_system_shows_it() {
-        assert_eq!(entry_name(Os::Mac, "OpenAgentd", "com.openagentd.desktop"), "com.openagentd.desktop.login");
-        assert_eq!(entry_name(Os::Windows, "OpenAgentd", "com.openagentd.desktop"), "OpenAgentd");
-        assert_eq!(entry_name(Os::Linux, "OpenAgentd", "com.openagentd.desktop"), "OpenAgentd");
+        assert_eq!(entry_name(Os::Mac, "HomeAI", "com.openagentd.desktop"), "com.openagentd.desktop.login");
+        assert_eq!(entry_name(Os::Windows, "HomeAI", "com.openagentd.desktop"), "HomeAI");
+        assert_eq!(entry_name(Os::Linux, "HomeAI", "com.openagentd.desktop"), "HomeAI");
     }
 }

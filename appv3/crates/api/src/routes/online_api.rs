@@ -1,4 +1,4 @@
-//! Fork: the model on this PC as an OpenAI-compatible API, behind one key, on Rafiq's own address (the network
+//! Fork: the model on this PC as an OpenAI-compatible API, behind one key, on HomeAI's own address (the network
 //! listener and its Cloudflare tunnel). Same routes as the separate relay (`relay-server/src/online.rs`), so an
 //! Online-access laptop can use this address too:
 //!

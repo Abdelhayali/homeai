@@ -174,7 +174,7 @@ export const InputComposer = forwardRef<InputComposerHandle, InputComposerProps>
   stopPhase = 'none',
   disabled,
   sendBlockedReason = null,
-  placeholder = 'Message OpenAgentd…',
+  placeholder = 'Message HomeAI…',
   autoFocus,
   capabilities,
   interactionMode = 'code',

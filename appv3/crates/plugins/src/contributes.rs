@@ -72,7 +72,7 @@ pub(crate) fn api_version(namespace: Option<&Map<String, Value>>, file: &str, wa
         Some(Value::Number(n)) => match n.as_u64() {
             Some(v) if v == u64::from(PLUGIN_API) => Ok(PLUGIN_API),
             Some(v) if v > u64::from(PLUGIN_API) => {
-                Err(format!("{file}: this plugin needs plugin API {v}, but this OpenAgentd supports plugin API {PLUGIN_API}. Update OpenAgentd to use it."))
+                Err(format!("{file}: this plugin needs plugin API {v}, but this HomeAI supports plugin API {PLUGIN_API}. Update HomeAI to use it."))
             }
             _ => Err(format!("{file}: extensions[\"{NAMESPACE}\"].api must be {PLUGIN_API}, not {n}")),
         },

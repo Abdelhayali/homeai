@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — settings group: sandbox, title, multimodal, providers, OAuth.
+ * HomeAI API client — settings group: sandbox, title, multimodal, providers, OAuth.
  */
 
 import { apiBaseUrl } from '../base-url'

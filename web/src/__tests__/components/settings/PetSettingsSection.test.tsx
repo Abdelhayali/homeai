@@ -85,13 +85,13 @@ describe('PetSettingsSection', () => {
     fireEvent.click(await toggle('Show a desktop pet'))
     expect(await toggle('Show notifications in its bubble')).not.toBeDisabled()
     expect(screen.getByRole('radio', { name: 'Playful' })).not.toBeDisabled()
-    expect(await toggle('Show pet while OpenAgentd is in front')).not.toBeDisabled()
+    expect(await toggle('Show pet while HomeAI is in front')).not.toBeDisabled()
   })
 
   it('offers no full-screen switch: the pet always steps aside for full-screen apps', async () => {
     stored = { ...DEFAULT_PET_SETTINGS, enabled: true }
     render(<PetSettingsSection />)
-    await toggle('Show pet while OpenAgentd is in front')
+    await toggle('Show pet while HomeAI is in front')
     expect(screen.queryByRole('switch', { name: /full-screen/i })).toBeNull()
   })
 
@@ -110,7 +110,7 @@ describe('PetSettingsSection', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Duck' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Large' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Chaotic' }))
-    fireEvent.click(await toggle('Show pet while OpenAgentd is in front'))
+    fireEvent.click(await toggle('Show pet while HomeAI is in front'))
     fireEvent.click(await toggle('Climb on windows'))
     fireEvent.click(await toggle('Finished replies'))
     await waitFor(() =>

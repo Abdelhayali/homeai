@@ -105,7 +105,7 @@ async fn remove_worktree(State(st): State<AppState>, raw: Bytes) -> ApiResult<Re
     require_git_repo(&source).await?;
     let directory = canonical(Path::new(&dir));
     if !is_managed_for(&directory, &source) {
-        return Err(ApiError::new(403, "Only OpenAgentd-managed worktrees can be removed."));
+        return Err(ApiError::new(403, "Only HomeAI-managed worktrees can be removed."));
     }
     // `dry_run` reports what the removal would do to the branch, for the
     // confirmation dialog.

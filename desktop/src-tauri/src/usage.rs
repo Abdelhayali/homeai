@@ -238,7 +238,7 @@ pub async fn is_server_available(base_url: &str) -> bool {
 }
 
 /// Fetch the aggregate usage summary from the local (or configured
-/// external) OpenAgentd backend. ``token`` is the desktop session token
+/// external) HomeAI backend. ``token`` is the desktop session token
 /// used for the bundled sidecar; external servers behind an access key
 /// would also pass it as a bearer token.
 pub async fn fetch_usage_summary(

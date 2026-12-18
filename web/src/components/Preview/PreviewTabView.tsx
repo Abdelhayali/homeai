@@ -693,7 +693,7 @@ export function PreviewTabView({ workspace, tabId, target, navKey, onPreviewId, 
   const navReason = (dir: 'back' | 'forward') => pageDown
     ? `Can't go ${dir}: ${downTitle.charAt(0).toLowerCase()}${downTitle.slice(1)}`
     : inspectorMissing
-      ? `Can't go ${dir} on this page: it did not load the OpenAgentd page script`
+      ? `Can't go ${dir} on this page: it did not load the HomeAI page script`
       : `Can't go ${dir} yet: the page is still loading`
   toggleDesignRef.current = () => {
     if (designDisabled) return
@@ -705,7 +705,7 @@ export function PreviewTabView({ workspace, tabId, target, navKey, onPreviewId, 
       <EmptyState
         icon={Globe}
         title="The Browser tab isn't available here"
-        body="The Browser tab runs next to the OpenAgentd server. Open it in the OpenAgentd app, or in a browser on the computer that runs the server."
+        body="The Browser tab runs next to the HomeAI server. Open it in the HomeAI app, or in a browser on the computer that runs the server."
       />
     )
   }
@@ -861,7 +861,7 @@ export function PreviewTabView({ workspace, tabId, target, navKey, onPreviewId, 
       {(error || addressError || inspectorMissing) && (
         <div role={error || addressError ? 'alert' : 'status'} className={cn('flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-meta', error || addressError ? 'border-(--color-error)/25 bg-(--color-error-subtle) text-(--color-error)' : 'border-(--color-border-subtle) bg-(--bg-key) text-(--color-text-muted)')}>
           <p className="min-w-0 flex-1 break-words">
-            {addressError ?? error ?? 'Comment tools and the console are unavailable on this page: it did not load the OpenAgentd page script (a strict Content-Security-Policy can block it).'}
+            {addressError ?? error ?? 'Comment tools and the console are unavailable on this page: it did not load the HomeAI page script (a strict Content-Security-Policy can block it).'}
           </p>
           {error && !addressError && (
             <Button type="button" size="xs" variant="subtle" onClick={() => void reload()}>

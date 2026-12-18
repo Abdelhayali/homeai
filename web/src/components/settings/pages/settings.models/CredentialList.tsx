@@ -531,7 +531,7 @@ export function CredentialList({
                       <div className="flex shrink-0 items-center gap-1">{refresh}</div>
                     </div>
                     <p className="text-meta leading-relaxed text-(--color-text-muted)">
-                      Set in the environment when OpenAgentd started. Stored {noun}s are on standby while it is set.
+                      Set in the environment when HomeAI started. Stored {noun}s are on standby while it is set.
                     </p>
                     {body}
                   </div>
@@ -548,7 +548,7 @@ export function CredentialList({
                     <Chip>Read-only</Chip>
                   </div>
                   <p className="mt-0.5 text-meta leading-relaxed text-(--color-text-muted)">
-                    Set in the environment when OpenAgentd started. Stored {noun}s are on standby while it is set.
+                    Set in the environment when HomeAI started. Stored {noun}s are on standby while it is set.
                   </p>
                 </div>
               </div>
@@ -577,7 +577,7 @@ export function CredentialList({
               onOpenChange={(open) => { if (!open) setConfirmRemove(null) }}
               title={isOauth ? `Sign out of “${target?.label ?? ''}”?` : `Remove the key “${target?.label ?? ''}”?`}
               description={isOauth
-                ? 'OpenAgentd signs out of this account. Sign in again to use it.'
+                ? 'HomeAI signs out of this account. Sign in again to use it.'
                 : 'The key is deleted from this computer. Add it again to use it.'}
               confirmLabel={isOauth ? 'Sign out' : 'Remove'}
               onConfirm={() => (target ? doRemove(target) : undefined)}

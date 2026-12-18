@@ -6,7 +6,7 @@ use super::*;
 fn report_island_error(app: &AppHandle, title: &str, error: &anyhow::Error) {
     use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
     log::warn!("island: {title}: {error:#}");
-    app.dialog().message("The session or its server may no longer be available. Try again from OpenAgentd.")
+    app.dialog().message("The session or its server may no longer be available. Try again from HomeAI.")
         .title(title)
         .kind(MessageDialogKind::Error)
         .show(|_| {});

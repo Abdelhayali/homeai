@@ -32,7 +32,7 @@ fn root() -> &'static Path {
         let mem = root.path().join("config").join("memory");
         std::fs::create_dir_all(&mem).unwrap();
         std::fs::write(mem.join("preferences.md"), "# User Preferences\n\n- Use Bun, not npm.\n").unwrap();
-        std::fs::write(mem.join("user.md"), "# About the user\n\n- Name: Hoang\n- Maintains OpenAgentd.\n").unwrap();
+        std::fs::write(mem.join("user.md"), "# About the user\n\n- Name: Hoang\n- Maintains HomeAI.\n").unwrap();
         // Global instructions (`~/.agents/AGENTS.md`) and a legacy copy in
         // the config dir that the home file must win over.
         let home_agents = root.path().join("home").join(".agents");
@@ -96,7 +96,7 @@ async fn custom_lead_agent_gets_the_runtime_and_memory_protocols() {
     let memory = at(&prompt, "<openagentd_memory>");
     assert!(persona < protocol && protocol < memory_rules && memory_rules < memory, "order: {persona} {protocol} {memory_rules} {memory}");
     assert!(prompt.contains("- Use Bun, not npm."), "preferences are pinned");
-    assert!(prompt.contains("  <user_profile>\n# About the user\n\n- Name: Hoang\n- Maintains OpenAgentd.\n  </user_profile>"), "the user profile is pinned:\n{prompt}");
+    assert!(prompt.contains("  <user_profile>\n# About the user\n\n- Name: Hoang\n- Maintains HomeAI.\n  </user_profile>"), "the user profile is pinned:\n{prompt}");
 }
 
 /// The app guide comes from the runtime, so a custom prompt gets it too,
@@ -109,7 +109,7 @@ async fn lead_agents_get_the_app_guide_once() {
         let guide = at(&prompt, prompts::app_guide());
         let memory_rules = at(&prompt, prompts::memory_protocol());
         assert!(protocol < guide && guide < memory_rules, "{name} order: {protocol} {guide} {memory_rules}");
-        assert_eq!(prompt.matches("## The OpenAgentd app").count(), 1, "{name}:\n{prompt}");
+        assert_eq!(prompt.matches("## The HomeAI app").count(), 1, "{name}:\n{prompt}");
         assert_eq!(prompt.matches("[setup.md](docs/setup.md)").count(), 1, "{name}: the link rule is stated once:\n{prompt}");
     }
 }
@@ -217,7 +217,7 @@ fn agents_md_and_loaded_skills_are_guidance_not_data() {
 #[test]
 fn app_guide_keeps_the_agent_running_its_own_commands() {
     let guide = prompts::app_guide();
-    assert!(guide.starts_with("## The OpenAgentd app\n\n"), "{guide}");
+    assert!(guide.starts_with("## The HomeAI app\n\n"), "{guide}");
     let commands = guide.lines().find(|l| l.contains("Run in terminal")).expect("the commands rule");
     assert!(commands.contains("Run commands yourself with `shell` whenever you can."), "{commands}");
     assert!(commands.contains("never by telling the user to open a terminal or to copy and paste."), "{commands}");

@@ -27,7 +27,7 @@
 //! morph inside it with CSS (window resizes can't be animated smoothly). The
 //! webview reports the pill's size and whether it has anything to show
 //! (`island_fit`); Rust decides whether the canvas is up (the feature is on,
-//! the webview has something to show, and OpenAgentd is not frontmost unless
+//! the webview has something to show, and HomeAI is not frontmost unless
 //! the user opted in).
 //!
 //! WebKit tracks the mouse only in the key window (with overlay scrollbars,
@@ -134,7 +134,7 @@ const DISPLAY_CHECK: Duration = Duration::from_secs(2);
 #[serde(rename_all = "camelCase", default)]
 pub struct IslandSettings {
     pub enabled: bool,
-    /// Also show while an OpenAgentd window is in front.
+    /// Also show while an HomeAI window is in front.
     pub show_when_frontmost: bool,
     /// Keep finished sessions ("Done" / "Failed") until they are opened.
     pub show_finished: bool,
@@ -454,7 +454,7 @@ struct Shared {
     feeds: Feeds,
     geometry: NotchGeometry,
     settings: IslandSettings,
-    /// An OpenAgentd app window has focus.
+    /// An HomeAI app window has focus.
     frontmost: bool,
     /// The webview has something to show, with the pill at `size`.
     wants_visible: bool,
@@ -568,7 +568,7 @@ fn ensure_island(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         return Ok(window);
     }
     let window = tauri::WebviewWindowBuilder::new(app, ISLAND_WINDOW, tauri::WebviewUrl::App("island.html".into()))
-        .title("OpenAgentd status")
+        .title("HomeAI status")
         .inner_size(CANVAS_WIDTH, CANVAS_HEIGHT)
         .visible(false)
         .resizable(false)
@@ -741,7 +741,7 @@ fn refresh_geometry(_app: &AppHandle) -> Option<ScreenInfo> {
     None
 }
 
-/// An app window gained or lost focus: hide the island while OpenAgentd is
+/// An app window gained or lost focus: hide the island while HomeAI is
 /// frontmost, the way iOS hides a Live Activity while its app is open.
 /// The pet steps aside the same way.
 pub fn on_app_focus_changed(app: &AppHandle) {
@@ -776,7 +776,7 @@ pub fn on_app_focus_changed(app: &AppHandle) {
     });
 }
 
-/// An OpenAgentd app window has focus (as last settled).
+/// An HomeAI app window has focus (as last settled).
 pub fn app_frontmost() -> bool {
     shared().lock().unwrap().frontmost
 }
@@ -847,7 +847,7 @@ pub(crate) fn mark_session_read(app: &AppHandle, session_id: &str, source: Optio
     }
 }
 
-/// The session on screen in the focused app window, while OpenAgentd is in front.
+/// The session on screen in the focused app window, while HomeAI is in front.
 pub(crate) fn viewed_session(app: &AppHandle) -> Option<String> {
     let label = crate::window::target_window_label(app);
     let s = shared().lock().unwrap();

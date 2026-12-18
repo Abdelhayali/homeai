@@ -18,7 +18,7 @@ beforeEach(() => {
   setBadgeCount.mockClear()
   setTitle.mockClear()
   invoke.mockClear()
-  document.title = 'OpenAgentd'
+  document.title = 'HomeAI'
 })
 
 describe('buildDesktopWindowTitle', () => {
@@ -42,7 +42,7 @@ describe('buildDesktopWindowTitle', () => {
   })
 
   it('falls back to the app name when no title is available', () => {
-    expect(buildDesktopWindowTitle({ sessionTitle: '   ' })).toBe('OpenAgentd')
+    expect(buildDesktopWindowTitle({ sessionTitle: '   ' })).toBe('HomeAI')
   })
 
   it('prefers the chat label over the workspace basename', () => {

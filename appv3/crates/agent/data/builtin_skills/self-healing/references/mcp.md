@@ -72,7 +72,7 @@ Never ask the user to paste a token into the chat, and never put one in
   show as `********` in `servers`.
 - OAuth needs nothing in `config`: an http or sse server that asks for sign-in
   goes to `auth_required`, and the user clicks **Sign in** in Settings → Connectors
-  (OpenAgentd registers itself with the server). Its tools appear once they
+  (HomeAI registers itself with the server). Its tools appear once they
   have. Add `"oauth": {"client_id": …, "client_secret": …}` only when the
   server's provider requires an app the user registered. A server with an
   `Authorization` header uses that header instead.

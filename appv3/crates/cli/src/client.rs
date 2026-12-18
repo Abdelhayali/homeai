@@ -91,7 +91,7 @@ impl Client {
 
     /// This install's server, or an error that says how to start it.
     pub async fn require() -> Result<Client> {
-        Client::running().await.ok_or_else(|| hinted("the OpenAgentd server is not running", START_HINT))
+        Client::running().await.ok_or_else(|| hinted("the HomeAI server is not running", START_HINT))
     }
 
     fn url(&self, path: &str) -> String {

@@ -108,7 +108,7 @@ pub fn default_dirs(app_env: &str) -> (PathBuf, PathBuf, PathBuf, PathBuf, PathB
     }
 }
 
-/// Where OpenAgentd creates git worktrees: `OPENAGENTD_WORKTREES_DIR`, else
+/// Where HomeAI creates git worktrees: `OPENAGENTD_WORKTREES_DIR`, else
 /// `~/.openagentd/worktrees` for the installed app, beside the other dev
 /// folders in development, and under the data dir when that was moved
 /// (tests, custom installs), so such a setup stays self-contained. Before

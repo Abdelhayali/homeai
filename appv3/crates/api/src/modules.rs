@@ -252,7 +252,7 @@ const BUILTIN: &[Spec] = &[
         // `stop_all_members` pass the shutdown token to each session.
         stop: None,
     },
-    // OpenAgentd Cloud: reconnects a signed-in host. Last in the table, so
+    // HomeAI Cloud: reconnects a signed-in host. Last in the table, so
     // it stops first: remote sessions close before anything they use.
     Spec { id: "cloud", deps: &["workspace"], critical: false, start: Some(|_| Box::pin(crate::cloud::start())), stop: Some(|| Box::pin(crate::cloud::stop())) },
 ];

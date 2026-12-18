@@ -163,7 +163,7 @@ describe('Servers rows on touch', () => {
     scanned = 'https://example.com'
     render(<AppBackendPanel active />)
     fireEvent.click(await screen.findByRole('button', { name: 'Scan QR code' }))
-    expect(await screen.findByText(/not an OpenAgentd connect code/)).toBeInTheDocument()
+    expect(await screen.findByText(/not an HomeAI connect code/)).toBeInTheDocument()
     expect(document.querySelector('[data-server-form]')).toBeNull()
   })
 

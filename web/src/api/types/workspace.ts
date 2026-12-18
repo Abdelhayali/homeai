@@ -22,7 +22,7 @@ export interface CodingWorkspaceTreeWorktree {
   /** ``folder`` is a subfolder of a checkout, filed under its repository. */
   kind?: 'worktree' | 'folder'
   /**
-   * A worktree made outside OpenAgentd (plain ``git worktree add``, another
+   * A worktree made outside HomeAI (plain ``git worktree add``, another
    * tool): listed, but the app only hides it, never deletes it.
    */
   external?: boolean
@@ -236,8 +236,8 @@ export interface WorktreeRemoveResponse {
   removed: boolean
   /** The branch the worktree is on. */
   branch?: string | null
-  /** Only a branch OpenAgentd made is deleted, and only when no commit would be lost. */
+  /** Only a branch HomeAI made is deleted, and only when no commit would be lost. */
   branch_deleted?: boolean
-  /** Commits on an OpenAgentd branch that no other branch holds. */
+  /** Commits on an HomeAI branch that no other branch holds. */
   unmerged_commits?: number
 }

@@ -209,7 +209,7 @@ describe('TrayPopup', () => {
     expect(await screen.findByText('No server connected')).toBeInTheDocument()
     expect(screen.queryByText(/Can't reach/)).toBeNull()
     expect(screen.queryByText('Usage limits')).toBeNull()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Open OpenAgentd' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open HomeAI' })[0]!)
     expect(actions()).toContain('show')
     fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]!)
     expect(actions()).toContain('settings')
@@ -263,7 +263,7 @@ describe('TrayPopup', () => {
     render(<TrayPopup />)
     await screen.findByText('5-hour')
 
-    for (const name of ['Open OpenAgentd', 'Settings', 'Quit OpenAgentd']) {
+    for (const name of ['Open HomeAI', 'Settings', 'Quit HomeAI']) {
       fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
     }
     expect(actions()).toEqual(['show', 'settings', 'quit'])

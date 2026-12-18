@@ -181,7 +181,7 @@ pub(crate) fn export_to(
     about: &str,
     stamp: &str,
 ) -> io::Result<PathBuf> {
-    let folder = dest_root.join(format!("OpenAgentd Diagnostics {stamp}"));
+    let folder = dest_root.join(format!("HomeAI Diagnostics {stamp}"));
     std::fs::create_dir_all(&folder)?;
     let entries = match std::fs::read_dir(log_dir) {
         Ok(entries) => entries.collect::<io::Result<Vec<_>>>()?,
@@ -206,7 +206,7 @@ pub(crate) fn export_to(
 
 pub(crate) fn about_text(version: &str, identifier: &str, exported_at: &str) -> String {
     format!(
-        "OpenAgentd Diagnostics\n\
+        "HomeAI Diagnostics\n\
          Version: {version}\n\
          Identifier: {identifier}\n\
          OS: {} ({})\n\
@@ -279,7 +279,7 @@ pub fn export_from_menu(app: &tauri::AppHandle) {
                 log::warn!("diagnostics_export_failed error={e}");
                 app.dialog()
                     .message(format!(
-                        "OpenAgentd could not save the diagnostics folder.\n\n{e}"
+                        "HomeAI could not save the diagnostics folder.\n\n{e}"
                     ))
                     .title("Export Diagnostics")
                     .kind(MessageDialogKind::Error)
@@ -389,7 +389,7 @@ mod tests {
             folder,
             downloads
                 .path()
-                .join("OpenAgentd Diagnostics 20261025-160458")
+                .join("HomeAI Diagnostics 20261025-160458")
         );
         let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
         assert_eq!(read("desktop.log"), "start token=[REDACTED]\n");

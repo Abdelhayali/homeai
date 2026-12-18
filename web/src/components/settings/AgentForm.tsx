@@ -1,6 +1,6 @@
 /**
  * AgentForm — hybrid form for agent .md files.
- * (OpenAgentd has one agent, `code`; a `team` call starts a copy of it.)
+ * (HomeAI has one agent, `code`; a `team` call starts a copy of it.)
  *
  * Modes:
  *   - **form**: structured fields for frontmatter + textarea for the

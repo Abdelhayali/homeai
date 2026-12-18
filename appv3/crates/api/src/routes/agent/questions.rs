@@ -256,7 +256,7 @@ async fn answer_browser_handoff(pool: &DbPool, sid: &str, qid: &str, row: &db::P
 /// typed `answers` (an older client's free text) is refused, not stored.
 async fn answer_secret_request(pool: &DbPool, sid: &str, qid: &str, b: &Value) -> ApiResult<Response> {
     let Some(raw) = b.get("secret").filter(|v| v.is_object()) else {
-        return Err(ApiError::unprocessable("This card asks for secrets; answer it in an up-to-date OpenAgentd, which sends each value to the secret store, not the chat."));
+        return Err(ApiError::unprocessable("This card asks for secrets; answer it in an up-to-date HomeAI, which sends each value to the secret store, not the chat."));
     };
     let a: appv3_agent::secret_request::SecretAnswer = serde_json::from_value(raw.clone()).map_err(|e| ApiError::unprocessable(format!("Invalid secret answer: {e}")))?;
     if a.keys.iter().any(|k| !matches!(k.action.as_str(), "provided" | "reuse" | "skip")) {

@@ -19,7 +19,7 @@ import { queryKeys } from '@/queries/keys'
 import { SERVER_NAME_CAPABILITY, type ServerNameOf } from '@/queries/useServerNameQuery'
 
 /** Shown in Details where Rename would be, on a server that predates names. */
-export const NAME_NEEDS_UPDATE = 'Update OpenAgentd on this computer to name it.'
+export const NAME_NEEDS_UPDATE = 'Update HomeAI on this computer to name it.'
 /** Shown where Rename would be: a computer renames itself, from a window on it. */
 export const RENAME_ON_ITSELF = 'Open this computer to rename it.'
 /** Shown where Rename would be: the account's name is changed by a device that can add devices. */

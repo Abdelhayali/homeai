@@ -1,4 +1,4 @@
-//! Git worktrees of a registered repository: the git runner, OpenAgentd's
+//! Git worktrees of a registered repository: the git runner, HomeAI's
 //! managed worktree folders, and how a folder is filed in the sidebar.
 //!
 //! A folder belongs to a repository by git's own link (`--git-common-dir`),
@@ -150,7 +150,7 @@ fn validate_name(v: Option<&str>) -> GitResult<String> {
     Ok(name)
 }
 
-/// Branch prefixes OpenAgentd creates; removing a managed worktree deletes
+/// Branch prefixes HomeAI creates; removing a managed worktree deletes
 /// its branch only when it carries one of them (see [`remove_worktree`]).
 pub const OWN_BRANCH_PREFIXES: [&str; 2] = ["openagentd/", "oad/"];
 
@@ -159,7 +159,7 @@ pub const OWN_BRANCH_PREFIXES: [&str; 2] = ["openagentd/", "oad/"];
 pub struct RemovedWorktree {
     /// The branch the worktree was on.
     pub branch: Option<String>,
-    /// Commits on an OpenAgentd branch that no other branch holds.
+    /// Commits on an HomeAI branch that no other branch holds.
     pub unmerged_commits: u64,
     pub branch_deleted: bool,
 }
@@ -175,7 +175,7 @@ async fn unmerged_commits(source: &Path, branch: &str) -> GitResult<u64> {
 }
 
 /// Remove the worktree `directory` of `source` (a folder git no longer lists
-/// is already gone). Its branch goes with it only when OpenAgentd made the
+/// is already gone). Its branch goes with it only when HomeAI made the
 /// branch and no commit would be lost: a branch whose commits are on no
 /// other branch is kept. `dry_run` only reports what would happen.
 pub async fn remove_worktree(source: &Path, directory: &Path, dry_run: bool) -> GitResult<RemovedWorktree> {
@@ -234,7 +234,7 @@ pub fn worktree_root(source: &Path, create: bool) -> PathBuf {
 
 pub use appv3_tools::worktree_folder::repo_folder;
 
-/// Whether `dir` is a worktree OpenAgentd made for `source`: under its folder
+/// Whether `dir` is a worktree HomeAI made for `source`: under its folder
 /// in the current worktrees root, or in the pre-v3.50.0 one in the data dir.
 pub fn is_managed_for(dir: &Path, source: &Path) -> bool {
     let folder = repo_folder(source);
@@ -324,19 +324,19 @@ async fn cached_entries(source: &Path) -> Option<Vec<(String, Option<String>)>> 
     entries
 }
 
-/// Drop the cached listing of `source` after OpenAgentd changed its worktrees.
+/// Drop the cached listing of `source` after HomeAI changed its worktrees.
 pub fn forget_listing(source: &Path) {
     LISTINGS.lock().unwrap().remove(&resolve(source));
 }
 
 /// A checkout git lists for a repository that has no sidebar row: made with
-/// plain `git worktree add`, by another tool, or by OpenAgentd before a
+/// plain `git worktree add`, by another tool, or by HomeAI before a
 /// session ran in it. Listed, not recorded, until a session opens it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnlistedWorktree {
     pub path: String,
     pub branch: Option<String>,
-    /// In OpenAgentd's worktree folder for the repository.
+    /// In HomeAI's worktree folder for the repository.
     pub managed: bool,
 }
 
@@ -435,7 +435,7 @@ pub async fn placement(directory: &Path) -> Placement {
     Placement::Worktree { source: source_str, managed }
 }
 
-/// The repository of a worktree OpenAgentd created under its data folder.
+/// The repository of a worktree HomeAI created under its data folder.
 pub async fn find_managed_worktree_source(directory: &Path) -> Option<String> {
     let resolved = canonical(directory);
     if !settings().worktree_roots().iter().any(|root| has_ancestor(&resolved, &resolve(root))) {
@@ -486,7 +486,7 @@ pub async fn ensure_registered(pool: &DbPool, workspace: &str) -> anyhow::Result
 /// What [`remove_if_unused`] did with a worktree whose last session went.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UnusedWorktree {
-    /// Not an OpenAgentd worktree, or something still uses it.
+    /// Not an HomeAI worktree, or something still uses it.
     InUse,
     /// Removed (its branch too when every commit is on another branch).
     Removed { name: String },
@@ -494,7 +494,7 @@ pub enum UnusedWorktree {
     Kept { name: String, reason: String },
 }
 
-/// Remove the OpenAgentd worktree `workspace` once nothing uses it (no
+/// Remove the HomeAI worktree `workspace` once nothing uses it (no
 /// session, no scheduled task) and nothing would be lost: no uncommitted or
 /// untracked change, and no commit that only its branch holds.
 pub async fn remove_if_unused(pool: &DbPool, workspace: &str) -> GitResult<UnusedWorktree> {
@@ -584,7 +584,7 @@ fn relocated_paths(from: &str, worktrees: &[(String, bool)]) -> impl Fn(&str) ->
 /// at `to`, keeping everything recorded under it: sessions, scheduled
 /// tasks, worktree and subfolder rows, and groups (`db::relocate_workspace`;
 /// a workspace already at `to` merges). Then git: `worktree repair` relinks
-/// the worktrees to the moved repository, and OpenAgentd's own worktrees
+/// the worktrees to the moved repository, and HomeAI's own worktrees
 /// move into the new repository's worktree folder, where it recognises them
 /// as its own. Refused while a session there is running. `dry_run` only
 /// reports what would move.

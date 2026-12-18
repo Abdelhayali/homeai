@@ -121,12 +121,12 @@ describe('AddDeviceSheet', () => {
 
   it('shows why "Not this one" failed', async () => {
     poll = { state: 'candidate', candidate: CANDIDATE }
-    handlers.cloud_approve_reject = () => { throw new Error('No connection to OpenAgentd. Check your network.') }
+    handlers.cloud_approve_reject = () => { throw new Error('No connection to HomeAI. Check your network.') }
     render(<AddDeviceSheet onClose={() => {}} />)
     await screen.findByTestId('invite-candidate')
     poll = { state: 'waiting' }
     fireEvent.click(screen.getByRole('button', { name: 'Not this one' }))
-    expect((await screen.findByRole('alert')).textContent).toContain('No connection to OpenAgentd.')
+    expect((await screen.findByRole('alert')).textContent).toContain('No connection to HomeAI.')
     expect(ran('cloud_invite_add')).toHaveLength(0)
   })
 

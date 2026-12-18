@@ -107,7 +107,7 @@ describe('a new iPad, first open', () => {
     render(<ServersScreen active />)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Use your computers on this iPad' })).toBeTruthy()
-    expect(screen.getByText(/tap/).textContent).toBe('Open OpenAgentd on your iPhone and tap Scan.')
+    expect(screen.getByText(/tap/).textContent).toBe('Open HomeAI on your iPhone and tap Scan.')
     const qr = await screen.findByLabelText('QR code to add this iPad')
     expect(qr).toBeTruthy()
     expect(ran('cloud_sign_in')).toHaveLength(1)
@@ -126,7 +126,7 @@ describe('a new iPad, first open', () => {
     shell(GUEST)
     render(<ServersScreen active />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Use your computers on this iPhone' })).toBeTruthy()
-    expect(screen.getByText(/tap/).textContent).toBe('Open OpenAgentd on your other iPhone and tap Scan.')
+    expect(screen.getByText(/tap/).textContent).toBe('Open HomeAI on your other iPhone and tap Scan.')
   })
 
   it('shows a new code by itself when the old one timed out', async () => {

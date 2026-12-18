@@ -1,6 +1,6 @@
 /**
  * MultiSelect — combobox-style multi-select built on the project's
- * OpenAgentd Popover (which wraps `@base-ui/react` for positioning).
+ * HomeAI Popover (which wraps `@base-ui/react` for positioning).
  *
  * Used for picking tools and skills in the agent editor.
  *

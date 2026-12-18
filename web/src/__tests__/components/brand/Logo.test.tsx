@@ -5,8 +5,8 @@ import { LOGO } from '@/lib/brand/logo-data'
 
 describe('Seal', () => {
   it('is a named image when titled, with the generated outlines', () => {
-    render(<Seal size={40} title="OpenAgentd" />)
-    const svg = screen.getByRole('img', { name: 'OpenAgentd' })
+    render(<Seal size={40} title="HomeAI" />)
+    const svg = screen.getByRole('img', { name: 'HomeAI' })
     expect(svg.getAttribute('width')).toBe('40')
     expect(svg.querySelector('path')?.getAttribute('d')).toBe(LOGO.seal.disc)
     const dot = svg.querySelector('circle')
@@ -31,8 +31,8 @@ describe('Seal', () => {
 
 describe('Wordmark', () => {
   it('draws every letter, the open A, and the dot', () => {
-    render(<Wordmark height={20} title="OpenAgentd" />)
-    const svg = screen.getByRole('img', { name: 'OpenAgentd' })
+    render(<Wordmark height={20} title="HomeAI" />)
+    const svg = screen.getByRole('img', { name: 'HomeAI' })
     expect(svg.querySelectorAll('path')).toHaveLength(LOGO.letters.length + 1)
     expect(svg.querySelectorAll('circle')).toHaveLength(1)
     expect(svg.getAttribute('viewBox')).toBe(LOGO.viewBox.join(' '))

@@ -53,7 +53,7 @@ async function copy(text: string): Promise<void> {
  */
 export function firewallHint(os: OS, port: number): { text: string; commands: string[] } | null {
   if (os === 'windows') {
-    return { text: 'If devices can\u2019t connect, make sure this Wi-Fi is set to a Private network in Windows settings; the OpenAgentd firewall rule only covers Private networks.', commands: [] }
+    return { text: 'If devices can\u2019t connect, make sure this Wi-Fi is set to a Private network in Windows settings; the HomeAI firewall rule only covers Private networks.', commands: [] }
   }
   if (os === 'linux') {
     return {
@@ -238,7 +238,7 @@ export function NetworkAccessCard({ extraRows }: {
           labelId="network-access-label"
           description={sidecarRunning
             ? 'Phones and other computers connect to this computer with the access key below.'
-            : 'Start OpenAgentd on this computer first.'}
+            : 'Start HomeAI on this computer first.'}
         >
           <Switch
             aria-labelledby="network-access-label"
@@ -314,7 +314,7 @@ export function NetworkAccessCard({ extraRows }: {
                   <div className="flex flex-col items-center gap-3 rounded-sm border border-(--color-border) bg-(--bg-page) p-5">
                     <ConnectQrCode value={qrLink} />
                     <p className={cn('max-w-xs text-center', TEXT.hint)}>
-                      Scan with your phone&apos;s camera to open OpenAgentd and connect. The code contains the access key.
+                      Scan with your phone&apos;s camera to open HomeAI and connect. The code contains the access key.
                     </p>
                   </div>
                 ) : null}

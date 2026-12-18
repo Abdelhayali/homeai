@@ -230,7 +230,7 @@ pub fn ensure_tray_popup<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Webvie
         TRAY_POPUP_WINDOW,
         WebviewUrl::App("tray.html".into()),
     )
-    .title("OpenAgentd")
+    .title("HomeAI")
     // The webview fits it to its content (tray_fit) once it has rendered.
     .inner_size(TRAY_WIDTH, 480.0)
     .visible(false)

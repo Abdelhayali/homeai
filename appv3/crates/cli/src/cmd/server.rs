@@ -60,7 +60,7 @@ fn log_tail(log: &std::path::Path, from: u64) -> Vec<String> {
 }
 
 fn prompt_access_key() -> Result<String> {
-    let key = crate::ui::read_secret("OpenAgentd LAN access key: ").context("read the access key")?.trim().to_string();
+    let key = crate::ui::read_secret("HomeAI LAN access key: ").context("read the access key")?.trim().to_string();
     if key.is_empty() {
         bail!("the access key cannot be empty");
     }
@@ -108,7 +108,7 @@ fn start_daemon(args: &StartArgs) -> Result<bool> {
     if !running.is_empty() {
         let cfg = server_settings()?;
         let (host, port) = resolve_addr(None, None, &cfg);
-        crate::ui::header("OpenAgentd server", &format!("v{}", appv3_core::VERSION));
+        crate::ui::header("HomeAI server", &format!("v{}", appv3_core::VERSION));
         field("Status:", &format!("{}  pid {}", green("already running"), pid_list(&running)));
         field("Local:", &bold(&server_addresses(&host, port).local));
         println!();
@@ -225,7 +225,7 @@ fn show_connect_qr(bind_host: &str, port: u16) {
                 println!("  {line}");
             }
             println!();
-            println!("  {}", dim("Scan with your phone's camera to open OpenAgentd and connect. The code contains the access key."));
+            println!("  {}", dim("Scan with your phone's camera to open HomeAI and connect. The code contains the access key."));
             println!();
         }
         Err(e) => warn(&format!("{e:#}")),
@@ -362,7 +362,7 @@ pub fn status(args: &StatusArgs) -> Result<ExitCode> {
     let (bind_host, port) = resolve_addr(addr.host.as_deref(), addr.port, &cfg);
     let host = display_host(&bind_host);
     let alive = find_pids();
-    crate::ui::header("OpenAgentd server", &format!("v{}", appv3_core::VERSION));
+    crate::ui::header("HomeAI server", &format!("v{}", appv3_core::VERSION));
     if alive.is_empty() {
         field("Status:", &yellow("stopped"));
         println!();

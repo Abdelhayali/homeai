@@ -99,13 +99,13 @@ pub fn retry_after(e: &FlowError) -> Option<u64> {
 pub fn message(e: &FlowError) -> Option<String> {
     Some(match notice(e) {
         Notice::RateLimited => match retry_after(e) {
-            Some(s) => format!("OpenAgentd is getting too many requests from this network. Try again in {}.", wait_text(s)),
-            None => "OpenAgentd is getting too many requests from this network. Try again in a few minutes.".to_string(),
+            Some(s) => format!("HomeAI is getting too many requests from this network. Try again in {}.", wait_text(s)),
+            None => "HomeAI is getting too many requests from this network. Try again in a few minutes.".to_string(),
         },
         Notice::TooManyPending => "3 devices are already waiting to join; wait a few minutes or reject them on a device that approves.".to_string(),
         Notice::DeviceLimit => "Your account has 10 devices; remove one first.".to_string(),
         Notice::DeviceExists => "This device is already in your account or waiting to join. Sign in again to start over.".to_string(),
-        Notice::Unreachable => "Could not reach OpenAgentd. Check your network and try again.".to_string(),
+        Notice::Unreachable => "Could not reach HomeAI. Check your network and try again.".to_string(),
         Notice::WrongRecoveryCode => "That is not the recovery code of the account you signed in to. Nothing was changed.".to_string(),
         _ => return None,
     })
@@ -318,7 +318,7 @@ mod tests {
             assert!(!m.contains('\u{2014}') && !m.contains('\u{2013}'), "no em or en dash: {m}");
         }
         assert_eq!(retry_after(&refused(429, "rate_limited", Some(30))), Some(30));
-        assert_eq!(message(&refused(429, "rate_limited", None)).unwrap(), "OpenAgentd is getting too many requests from this network. Try again in a few minutes.");
+        assert_eq!(message(&refused(429, "rate_limited", None)).unwrap(), "HomeAI is getting too many requests from this network. Try again in a few minutes.");
         assert_eq!(notice(&FlowError::Problem(AccountProblem::Closing { deletes_at: None })), Notice::AccountClosing);
         assert_eq!(notice(&FlowError::Problem(AccountProblem::Unavailable)), Notice::AccountUnavailable);
         assert_eq!(notice(&refused(400, "invalid_request", None)), Notice::Failed);

@@ -1,6 +1,6 @@
 // size-ceiling: 861 — 62 request functions: group them by resource into modules
 /**
- * OpenAgentd API client — agent sessions, workspace, and files.
+ * HomeAI API client — agent sessions, workspace, and files.
  */
 
 import { apiBaseUrl, apiUrl } from '../base-url'
@@ -284,7 +284,7 @@ export async function validateWorkspace(workspace: string): Promise<WorkspaceVal
   return res.json()
 }
 
-/** Fork: make a project folder (``D:\\Rafiq Projects\\<name>`` on this PC) and return its path. */
+/** Fork: make a project folder (``D:\\HomeAI Projects\\<name>`` on this PC) and return its path. */
 export async function createProject(name: string): Promise<{ path: string; name: string; root: string }> {
   const res = await fetch(`${apiBaseUrl()}/agent/workspace/projects`, {
     method: 'POST',
@@ -627,7 +627,7 @@ export async function updateSessionRunSettings(
 }
 
 /**
- * Delete a session. With ``removeWorktree``, the OpenAgentd worktree it ran
+ * Delete a session. With ``removeWorktree``, the HomeAI worktree it ran
  * in goes too once nothing else uses it and nothing would be lost; the
  * answer says what happened to it (``null`` from a server without it).
  */

@@ -330,9 +330,9 @@ async fn commands_cut_off_by_a_restart_are_reported_once() {
     record(3, true, "exited");
 
     assert_eq!(background_commands::report_cut_off(&l.pool).await, 1);
-    wait_until("the lead to read which commands were cut off", || l.read("OpenAgentd restarted")).await;
+    wait_until("the lead to read which commands were cut off", || l.read("HomeAI restarted")).await;
     l.turn_ends().await;
-    let note = l.sent(0).into_iter().find(|m| m.contains("OpenAgentd restarted")).unwrap();
+    let note = l.sent(0).into_iter().find(|m| m.contains("HomeAI restarted")).unwrap();
     assert!(note.contains("command 1 (`make step-1`)") && note.contains("command 2 (`make step-2`)") && !note.contains("step-3"), "{note}");
     assert!(note.contains(&dir.join("2.log").display().to_string()), "{note}");
     assert_eq!(background_commands::report_cut_off(&l.pool).await, 0, "a second start reported them again");

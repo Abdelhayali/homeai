@@ -58,12 +58,12 @@ export function connectionFailureMessage(baseUrl: string): string {
   try {
     const host = new URL(baseUrl).hostname
     if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') {
-      return 'Nothing answered at that address. Make sure OpenAgentd is running locally and the port is correct.'
+      return 'Nothing answered at that address. Make sure HomeAI is running locally and the port is correct.'
     }
   } catch {
     // validateServerUrl already handles malformed URLs.
   }
-  return 'Nothing answered at that address. Check that OpenAgentd on that computer lets other devices connect (Settings → Devices → Local network in the desktop app, or agentd server start --public), that this device is on the same network, and that the address is that computer’s.'
+  return 'Nothing answered at that address. Check that HomeAI on that computer lets other devices connect (Settings → Devices → Local network in the desktop app, or agentd server start --public), that this device is on the same network, and that the address is that computer’s.'
 }
 
 export async function refreshBackendQueries(): Promise<void> {

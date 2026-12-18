@@ -43,8 +43,8 @@ export function AiDataConsent() {
         <DialogHeader>
           <DialogTitle>Your messages go to AI providers</DialogTitle>
           <DialogDescription id="ai-consent-body">
-            OpenAgentd sends what you write, the files and photos you attach, and the code
-            your agents read to your OpenAgentd server. The server forwards them to the AI
+            HomeAI sends what you write, the files and photos you attach, and the code
+            your agents read to your HomeAI server. The server forwards them to the AI
             providers you set up on it, such as OpenAI, Anthropic, Google or a local model,
             to answer you. They handle that data under their own privacy policies. This app
             itself collects nothing and does not track you.

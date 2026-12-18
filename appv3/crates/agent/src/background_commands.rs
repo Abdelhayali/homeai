@@ -372,7 +372,7 @@ async fn tell(pool: &DbPool, session_id: &str, content: &str, extra: Map<String,
 
 /// What the model reads about the commands a restart cut off.
 fn cut_off_text(jobs: &[Job]) -> String {
-    let mut out = vec!["[OpenAgentd restarted while background commands of this session were running. It no longer tracks them, and their results are unknown.]".to_string()];
+    let mut out = vec!["[HomeAI restarted while background commands of this session were running. It no longer tracks them, and their results are unknown.]".to_string()];
     out.extend(jobs.iter().map(|j| format!("- command {} (`{}`), output so far: {}", j.number, shown(&j.command).replace('`', "'"), j.log_path.display())));
     out.push("Run again what you still need; if one may still be running, check before you start it a second time.".into());
     out.join("\n")

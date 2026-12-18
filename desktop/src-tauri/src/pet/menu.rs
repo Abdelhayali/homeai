@@ -233,7 +233,7 @@ fn show_menu(app: &AppHandle, window: &WebviewWindow, x: f64, y: f64, questions:
         menu.append(&MenuItem::with_id(app, menu_id(PetMenuAction::Clear), "Clear Notifications", true, None::<&str>)?)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
-    menu.append(&MenuItem::with_id(app, crate::menu::MENU_SHOW, "Open OpenAgentd", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, crate::menu::MENU_SHOW, "Open HomeAI", true, None::<&str>)?)?;
     menu.append(&MenuItem::with_id(app, crate::menu::MENU_NEW_SESSION, "New Session", true, None::<&str>)?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     let moves = Submenu::with_id(app, "pet:movement", "Movement", true)?;

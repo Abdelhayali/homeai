@@ -110,7 +110,7 @@ pub const TRAY_SESSION_MAX_LEN: usize = 60;
 pub fn install_desktop_menus(app: &tauri::App) -> Result<()> {
     let about_metadata = {
         let mut builder = AboutMetadataBuilder::new()
-            .name(Some("OpenAgentd"))
+            .name(Some("HomeAI"))
             .version(Some(env!("CARGO_PKG_VERSION")))
             .copyright(Some("Copyright (c) 2026 OpenAgentd contributors"))
             .website(Some(WEBSITE_URL))
@@ -120,11 +120,11 @@ pub fn install_desktop_menus(app: &tauri::App) -> Result<()> {
         }
         builder.build()
     };
-    let app_about = PredefinedMenuItem::about(app, Some("About OpenAgentd"), Some(about_metadata))?;
+    let app_about = PredefinedMenuItem::about(app, Some("About HomeAI"), Some(about_metadata))?;
 
     // Per Apple HIG, "Check for Updates…" sits directly below About.
     // Not on Linux: the app is a .deb, which the updater cannot replace
-    // (Settings → About OpenAgentd says how to update there).
+    // (Settings → About HomeAI says how to update there).
     #[cfg(not(target_os = "linux"))]
     let app_check_updates = MenuItem::with_id(
         app,
@@ -137,7 +137,7 @@ pub fn install_desktop_menus(app: &tauri::App) -> Result<()> {
         MenuItem::with_id(app, MENU_SETTINGS, "Settings…", true, Some("CmdOrCtrl+,"))?;
     // Off until ticked: these keys are taken from every other app.
     let app_global_shortcuts = crate::global_shortcuts::menu_item(app)?;
-    let app_quit = MenuItem::with_id(app, MENU_QUIT, "Quit OpenAgentd", true, Some("CmdOrCtrl+Q"))?;
+    let app_quit = MenuItem::with_id(app, MENU_QUIT, "Quit HomeAI", true, Some("CmdOrCtrl+Q"))?;
 
     // In-app shortcuts are listed here too. The webview sees a key press
     // first and its handler calls `preventDefault`, which stops the native
@@ -285,12 +285,12 @@ pub fn install_desktop_menus(app: &tauri::App) -> Result<()> {
     let edit_paste = PredefinedMenuItem::paste(app, None)?;
     let edit_select_all = PredefinedMenuItem::select_all(app, None)?;
 
-    let window_show = MenuItem::with_id(app, MENU_SHOW, "Show OpenAgentd", true, None::<&str>)?;
+    let window_show = MenuItem::with_id(app, MENU_SHOW, "Show HomeAI", true, None::<&str>)?;
 
     let help_website =
-        MenuItem::with_id(app, MENU_HELP_WEBSITE, "OpenAgentd Website", true, None::<&str>)?;
+        MenuItem::with_id(app, MENU_HELP_WEBSITE, "HomeAI Website", true, None::<&str>)?;
     let help_github =
-        MenuItem::with_id(app, MENU_HELP_GITHUB, "OpenAgentd on GitHub", true, None::<&str>)?;
+        MenuItem::with_id(app, MENU_HELP_GITHUB, "HomeAI on GitHub", true, None::<&str>)?;
     let help_release_notes =
         MenuItem::with_id(app, MENU_HELP_RELEASE_NOTES, "Release Notes", true, None::<&str>)?;
     let help_report_issue =
@@ -324,7 +324,7 @@ pub fn install_desktop_menus(app: &tauri::App) -> Result<()> {
         None::<&str>,
     )?;
 
-    let app_menu = SubmenuBuilder::new(app, "OpenAgentd").item(&app_about);
+    let app_menu = SubmenuBuilder::new(app, "HomeAI").item(&app_about);
     #[cfg(not(target_os = "linux"))]
     let app_menu = app_menu.item(&app_check_updates);
     let app_menu = app_menu
@@ -444,7 +444,7 @@ fn install_macos_tray(app: &tauri::App) -> Result<()> {
     let tray = TrayIconBuilder::new()
         .icon(macos_tray_icon()?)
         .icon_as_template(true)
-        .tooltip("OpenAgentd")
+        .tooltip("HomeAI")
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
             // The positioner plugin needs every tray event to remember the
@@ -475,7 +475,7 @@ fn install_native_tray(app: &tauri::App) -> Result<()> {
     let status = MenuItem::with_id(app, MENU_STATUS, "Status: Starting", false, None::<&str>)?;
     // Informational only; updated from ``set_tray_session``.
     let session = MenuItem::with_id(app, MENU_SESSION, TRAY_SESSION_IDLE, false, None::<&str>)?;
-    let tray_show = MenuItem::with_id(app, MENU_SHOW, "Open OpenAgentd", true, None::<&str>)?;
+    let tray_show = MenuItem::with_id(app, MENU_SHOW, "Open HomeAI", true, None::<&str>)?;
     let tray_new_window =
         MenuItem::with_id(app, MENU_NEW_WINDOW, "New Window", true, None::<&str>)?;
     let tray_settings = MenuItem::with_id(app, MENU_SETTINGS, "Settings", true, None::<&str>)?;
@@ -523,7 +523,7 @@ fn install_native_tray(app: &tauri::App) -> Result<()> {
         None::<&str>,
     )?;
     let tray_reload = MenuItem::with_id(app, MENU_RELOAD, "Reload Window", true, None::<&str>)?;
-    let tray_quit = MenuItem::with_id(app, MENU_QUIT, "Quit OpenAgentd", true, None::<&str>)?;
+    let tray_quit = MenuItem::with_id(app, MENU_QUIT, "Quit HomeAI", true, None::<&str>)?;
 
     // "Usage Limits" — dynamic OAuth provider usage submenu. Starts with a
     // single placeholder row; ``run_usage_poll_loop`` / the manual refresh
@@ -606,7 +606,7 @@ fn install_native_tray(app: &tauri::App) -> Result<()> {
                 refresh_usage_on_tray_open(tray.app_handle());
             }
         })
-        .tooltip("OpenAgentd");
+        .tooltip("HomeAI");
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
@@ -636,10 +636,10 @@ fn macos_tray_icon() -> tauri::Result<tauri::image::Image<'static>> {
 /// only while something else is going on (starting, an error, an update).
 const TRAY_STATUS_RUNNING: &str = "Status: Running";
 
-/// This computer's own OpenAgentd would not start or stopped for good. Named the way
+/// This computer's own HomeAI would not start or stopped for good. Named the way
 /// the app's other surfaces name a failure ("Failed"), with what failed, not
 /// a bare "Error".
-pub const TRAY_STATUS_FAILED: &str = "Status: OpenAgentd failed on this computer";
+pub const TRAY_STATUS_FAILED: &str = "Status: HomeAI failed on this computer";
 
 /// Whether the tray's status row shows ``text``: not for the healthy state.
 fn tray_status_shows(text: &str) -> bool {
@@ -891,11 +891,11 @@ static NEEDS_YOU: AtomicUsize = AtomicUsize::new(0);
 pub fn tray_mark(needs_you: usize, usage_critical: bool) -> (Option<String>, String) {
     let quota = "a connected provider is near its limit";
     match (needs_you, usage_critical) {
-        (0, false) => (None, "OpenAgentd".to_string()),
-        (0, true) => (Some("!".to_string()), format!("OpenAgentd — {quota}")),
+        (0, false) => (None, "HomeAI".to_string()),
+        (0, true) => (Some("!".to_string()), format!("HomeAI — {quota}")),
         (n, critical) => {
             let sessions = if n == 1 { "1 session needs you".to_string() } else { format!("{n} sessions need you") };
-            let tooltip = if critical { format!("OpenAgentd — {sessions}; {quota}") } else { format!("OpenAgentd — {sessions}") };
+            let tooltip = if critical { format!("HomeAI — {sessions}; {quota}") } else { format!("HomeAI — {sessions}") };
             (Some(n.to_string()), tooltip)
         }
     }
@@ -1242,7 +1242,7 @@ mod tests {
 
     #[test]
     fn a_failed_built_in_server_says_what_failed() {
-        assert_eq!(TRAY_STATUS_FAILED, "Status: OpenAgentd failed on this computer");
+        assert_eq!(TRAY_STATUS_FAILED, "Status: HomeAI failed on this computer");
     }
 
     #[test]
@@ -1300,12 +1300,12 @@ mod tray_mark_tests {
     // with no words, and said nothing of a session waiting on you.
     #[test]
     fn the_mark_names_what_it_marks_and_a_waiting_session_comes_first() {
-        assert_eq!(tray_mark(0, false), (None, "OpenAgentd".to_string()));
-        assert_eq!(tray_mark(0, true), (Some("!".to_string()), "OpenAgentd — a connected provider is near its limit".to_string()));
-        assert_eq!(tray_mark(1, false), (Some("1".to_string()), "OpenAgentd — 1 session needs you".to_string()));
-        assert_eq!(tray_mark(3, false), (Some("3".to_string()), "OpenAgentd — 3 sessions need you".to_string()));
+        assert_eq!(tray_mark(0, false), (None, "HomeAI".to_string()));
+        assert_eq!(tray_mark(0, true), (Some("!".to_string()), "HomeAI — a connected provider is near its limit".to_string()));
+        assert_eq!(tray_mark(1, false), (Some("1".to_string()), "HomeAI — 1 session needs you".to_string()));
+        assert_eq!(tray_mark(3, false), (Some("3".to_string()), "HomeAI — 3 sessions need you".to_string()));
         let (title, tooltip) = tray_mark(2, true);
         assert_eq!(title.as_deref(), Some("2"));
-        assert_eq!(tooltip, "OpenAgentd — 2 sessions need you; a connected provider is near its limit");
+        assert_eq!(tooltip, "HomeAI — 2 sessions need you; a connected provider is near its limit");
     }
 }

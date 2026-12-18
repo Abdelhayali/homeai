@@ -1,7 +1,7 @@
 [package]
 name = "openagentd-desktop"
 version = "3.67.0"
-description = "OpenAgentd — on-machine coding agent (desktop shell)"
+description = "HomeAI — on-machine coding agent (desktop shell)"
 authors = ["openagentd contributors"]
 license = "Apache-2.0"
 homepage = "https://openagentd.dev"
@@ -35,7 +35,7 @@ notify-rust = "4.18.0"
 # advisories. macOS `.app.tar.gz` updates do not depend on it.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
 tauri-plugin-deep-link = "2"
-# Opt-in global shortcuts (Show OpenAgentd, Next Session That Needs You):
+# Opt-in global shortcuts (Show HomeAI, Next Session That Needs You):
 # registered from Rust only, so no capability grants the webview this plugin.
 tauri-plugin-global-shortcut = "2"
 serde = { version = "1", features = ["derive"] }

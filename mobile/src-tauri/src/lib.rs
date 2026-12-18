@@ -918,7 +918,7 @@ pub fn run() {
             updater::updater_release_notes,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running OpenAgentd mobile");
+        .expect("error while running HomeAI mobile");
 }
 
 #[cfg(test)]

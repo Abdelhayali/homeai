@@ -504,13 +504,13 @@ pub fn secret_name(server: &str, field: &str) -> String {
     format!("{}_MCP_{}", if p.is_empty() { "MCP".to_string() } else { p }, norm(field))
 }
 
-/// Whether `name` is one OpenAgentd stores for an MCP server ([`secret_name`]).
+/// Whether `name` is one HomeAI stores for an MCP server ([`secret_name`]).
 pub fn is_stored_secret_name(name: &str) -> bool {
     static RE: OnceLock<regex::Regex> = OnceLock::new();
     RE.get_or_init(|| regex::Regex::new(r"^[A-Z0-9_]+_MCP_(CLIENT_ID|CLIENT_SECRET|API_KEY|ENV_[A-Z0-9_]+|HEADER_[A-Z0-9_]+)$").unwrap()).is_match(name)
 }
 
-/// Whether `value` is exactly `${NAME}` for a secret OpenAgentd stored
+/// Whether `value` is exactly `${NAME}` for a secret HomeAI stored
 /// ([`is_stored_secret_name`]): Settings shows it masked, like the value.
 pub fn is_stored_secret_ref(value: &str) -> bool {
     value.strip_prefix("${").and_then(|v| v.strip_suffix('}')).is_some_and(is_stored_secret_name)

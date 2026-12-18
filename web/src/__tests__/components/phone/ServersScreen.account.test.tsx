@@ -134,7 +134,7 @@ describe('Account section', () => {
 
     fireEvent.click(row)
     const sheet = await screen.findByRole('dialog', { name: 'Remote control' })
-    expect(within(sheet).getByText(/tap/).textContent).toBe('Open OpenAgentd on your iPhone and tap Scan.')
+    expect(within(sheet).getByText(/tap/).textContent).toBe('Open HomeAI on your iPhone and tap Scan.')
     expect(await within(sheet).findByLabelText(/QR code to add this/)).toBeTruthy()
     expect(ran('cloud_sign_in')).toHaveLength(1)
     expect(within(sheet).getByRole('button', { name: 'First device, or no iPhone nearby? Sign in with Google' })).toBeTruthy()
@@ -249,7 +249,7 @@ describe('the account’s computers, in the one list', () => {
     shell(CONNECTED)
     render(<ServersScreen active onOpenSessions={() => {}} />)
     expect(await screen.findByText('No computers in your account yet')).toBeTruthy()
-    expect(screen.getByText('On your computer, open OpenAgentd, go to Settings → Devices and sign in under Remote control. Then scan its code from this phone.')).toBeTruthy()
+    expect(screen.getByText('On your computer, open HomeAI, go to Settings → Devices and sign in under Remote control. Then scan its code from this phone.')).toBeTruthy()
   })
 
   it('shows online and offline from the account, and no dot when it cannot say', async () => {

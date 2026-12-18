@@ -375,7 +375,7 @@ impl Manager {
         let Backend::Upstream(t) = backend else { return Ok(()) };
         let blocked = self.blocked_ports.lock().unwrap_or_else(|e| e.into_inner()).contains(&t.port);
         if blocked {
-            return Err(PreviewError::Invalid(format!("Port {} is the OpenAgentd API and cannot be previewed.", t.port)));
+            return Err(PreviewError::Invalid(format!("Port {} is the HomeAI API and cannot be previewed.", t.port)));
         }
         if self.lock().iter().any(|e| !e.is_site() && e.port == t.port) {
             return Err(PreviewError::Invalid(format!("Port {} is another preview and cannot be previewed.", t.port)));

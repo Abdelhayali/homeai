@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — a tool call's output, fetched on demand.
+ * HomeAI API client — a tool call's output, fetched on demand.
  */
 
 import { apiBaseUrl } from '../base-url'

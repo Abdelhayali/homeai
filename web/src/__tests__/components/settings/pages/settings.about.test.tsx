@@ -1,5 +1,5 @@
 /**
- * Tests for Settings → About OpenAgentd.
+ * Tests for Settings → About HomeAI.
  *
  * 1. Updates UI — the desktop and mobile shells expose the updater card.
  * 2. Version section — client and server versions, with a skew warning.
@@ -148,7 +148,7 @@ describe('AboutSettingsPage — desktop updates card', () => {
     expect(await screen.findByRole('button', { name: 'Restart to update…' })).toBeInTheDocument()
     expect(updaterCalls).toContain('updater_download')
     expect(screen.queryByRole('button', { name: /^download$/i })).toBeNull()
-    expect(screen.getByText('OpenAgentd 1.3.0 is ready. It installs when the app restarts.')).toBeInTheDocument()
+    expect(screen.getByText('HomeAI 1.3.0 is ready. It installs when the app restarts.')).toBeInTheDocument()
   })
 
   it('downloads, then asks before installing the APK on Android', async () => {

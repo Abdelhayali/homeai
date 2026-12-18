@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — what a session waits for, and stopping one of its
+ * HomeAI API client — what a session waits for, and stopping one of its
  * background commands.
  */
 

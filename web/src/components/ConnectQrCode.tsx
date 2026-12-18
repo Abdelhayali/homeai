@@ -1,6 +1,6 @@
 /**
  * ConnectQrCode — renders a value as a QR code SVG. The encoder is loaded on
- * demand so it stays out of the startup bundle. The OpenAgentd seal sits in
+ * demand so it stays out of the startup bundle. The HomeAI seal sits in
  * the middle: the modules under it are left out, and ecc Q (25% recovery)
  * restores them when scanned.
  *

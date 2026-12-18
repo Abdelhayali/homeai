@@ -197,7 +197,7 @@ async fn worktrees_file_under_their_repo_and_leads_open_them() {
     assert_eq!(worktrees.matches("\nworktree ").count() + 1, 4, "main, app-fix, auth and billing only: {worktrees}");
 
     // ── a worktree made before v3.50.0, under the data dir ──────────────
-    // It stays where it is and is still one OpenAgentd manages.
+    // It stays where it is and is still one HomeAI manages.
     let folder = wt::worktree_root(Path::new(&app_ws), false).file_name().unwrap().to_owned();
     let legacy = root.join("data").join("worktrees").join(folder).join("old");
     std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();

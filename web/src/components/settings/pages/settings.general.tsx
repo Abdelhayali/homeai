@@ -1,5 +1,5 @@
 /**
- * Settings → General — how OpenAgentd looks on this device (Appearance:
+ * Settings → General — how HomeAI looks on this device (Appearance:
  * color theme and text size) and how chats show (Chat: how much detail,
  * Simple or Full, and whether the agent's previews open on their own). Each
  * pick applies at once. The desktop
@@ -50,7 +50,7 @@ export function GeneralSettingsPage() {
   return (
     <SettingsPage
       title="General"
-      description="How OpenAgentd looks and how chats show on this device."
+      description="How HomeAI looks and how chats show on this device."
     >
       <PanelSection title="Appearance" flush>
         <PanelRow label="Theme" description="Follow the system, or always use light or dark.">

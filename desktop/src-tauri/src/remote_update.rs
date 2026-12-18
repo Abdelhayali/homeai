@@ -84,8 +84,8 @@ impl UpdateSteps for AppUpdate {
             .app
             .notification()
             .builder()
-            .title(format!("Updating OpenAgentd to v{version}"))
-            .body("One of your devices asked for the update. OpenAgentd restarts when the download finishes, and running sessions resume.")
+            .title(format!("Updating HomeAI to v{version}"))
+            .body("One of your devices asked for the update. HomeAI restarts when the download finishes, and running sessions resume.")
             .show()
         {
             log::warn!("remote_update_notification_failed error={e:#}");

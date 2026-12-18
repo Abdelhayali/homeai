@@ -6,7 +6,7 @@ command for this project").
 
 ## Where they live
 
-OpenAgentd reads commands from these roots, in order. The first file with a
+HomeAI reads commands from these roots, in order. The first file with a
 given name wins:
 
 1. `<workspace>/.agents/commands/<name>.md` — this project only

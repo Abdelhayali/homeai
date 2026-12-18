@@ -1,9 +1,9 @@
 /**
  * Fork: Settings → Blocked files → Computer. The computer's role:
  * - Main: this PC runs the model (DualGPU launcher). A laptop types this PC's address and key to use it.
- * - Online access: Rafiq runs here (agents, terminal, files on this computer) but the model and the
+ * - Online access: HomeAI runs here (agents, terminal, files on this computer) but the model and the
  *   model list come from the main PC, through its relay (`/llm`, `/launcher`, see relay-server/src/online.rs).
- * Main also serves the model as an OpenAI-compatible API on Rafiq's own tunnel address (`/llm/v1`, same key;
+ * Main also serves the model as an OpenAI-compatible API on HomeAI's own tunnel address (`/llm/v1`, same key;
  * appv3/crates/api/src/routes/online_api.rs), so no separate relay is needed.
  * Saved in `fork.yaml` (`role`, `main_url`, `main_key`) through GET/PUT /settings/fork-policy.
  */
@@ -29,7 +29,7 @@ export function ForkComputerSection() {
 
   const phone = isMobileApp()
 
-  // Rafiq's own Cloudflare address (desktop app); it comes a few seconds after start.
+  // HomeAI's own Cloudflare address (desktop app); it comes a few seconds after start.
   // On the phone it is the PC address the phone is connected to.
   useEffect(() => {
     if (phone) {
@@ -114,7 +114,7 @@ export function ForkComputerSection() {
                 </Button>
               </div>
             </div>
-            {address.includes('trycloudflare.com') ? <span className="text-xs opacity-60">The address changes each time Rafiq restarts on the PC.</span> : <span className="text-xs opacity-60">Fixed address: it stays the same after restarts.</span>}
+            {address.includes('trycloudflare.com') ? <span className="text-xs opacity-60">The address changes each time HomeAI restarts on the PC.</span> : <span className="text-xs opacity-60">Fixed address: it stays the same after restarts.</span>}
           </div>
         ) : null}
         {saved ? <p className="text-sm text-green-700">{saved}</p> : null}
@@ -126,7 +126,7 @@ export function ForkComputerSection() {
   return (
     <PanelSection
       title="Computer"
-      description="Main: this PC runs the model. Online access: Rafiq runs on this computer (its own terminal and files) and uses the main PC's model over the internet."
+      description="Main: this PC runs the model. Online access: HomeAI runs on this computer (its own terminal and files) and uses the main PC's model over the internet."
     >
       {policy === null && !error ? <p className="text-sm opacity-70">Loading…</p> : null}
       {policy ? (
@@ -152,7 +152,7 @@ export function ForkComputerSection() {
               <div className="text-sm">
                 <span className="font-medium">Address</span>
                 <div className="flex items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate">{address || 'No address yet (the Cloudflare tunnel starts a few seconds after Rafiq)'}</code>
+                  <code className="min-w-0 flex-1 truncate">{address || 'No address yet (the Cloudflare tunnel starts a few seconds after HomeAI)'}</code>
                   {address ? (
                     <Button size="sm" variant="subtle" onClick={() => copy(address, 'Address')}>
                       Copy
@@ -196,7 +196,7 @@ export function ForkComputerSection() {
                     </Button>
                   </div>
                 ) : null}
-                {address.includes('trycloudflare.com') ? <span className="mt-1 block text-xs opacity-60">The Cloudflare address changes each time Rafiq restarts.</span> : <span className="mt-1 block text-xs opacity-60">Fixed address: it stays the same after restarts.</span>}
+                {address.includes('trycloudflare.com') ? <span className="mt-1 block text-xs opacity-60">The Cloudflare address changes each time HomeAI restarts.</span> : <span className="mt-1 block text-xs opacity-60">Fixed address: it stays the same after restarts.</span>}
               </div>
             </div>
           ) : (

@@ -403,7 +403,7 @@ export function Island() {
     else if (pinned) setPinned(false)
     else openSession(primary)
   }
-  const barAction = mode === 'expanded' ? (pinned ? 'Close the list' : 'Open in OpenAgentd') : 'Show the list'
+  const barAction = mode === 'expanded' ? (pinned ? 'Close the list' : 'Open in HomeAI') : 'Show the list'
   const label = `${lead ? `${lead}: ` : ''}${detail}. ${barAction}`
 
   return (

@@ -326,7 +326,7 @@ async fn unregistered_chat_and_plan_mode_are_refused() {
 
     let unregistered: PathBuf = root.join("refused").join("elsewhere");
     let t = text(&tool, &code, json!({"action": "set_groups", "workspace": unregistered.display().to_string(), "join": ["acme"]})).await;
-    assert!(t.contains("is not a workspace registered in OpenAgentd") && t.contains("paths are not registered from chat"), "{t}");
+    assert!(t.contains("is not a workspace registered in HomeAI") && t.contains("paths are not registered from chat"), "{t}");
     let chat = appv3_core::settings::settings().chat_workspace_root().display().to_string();
     let t = text(&tool, &code, json!({"action": "set_groups", "workspace": chat, "join": ["acme"]})).await;
     assert!(t.contains("Chat is in no group"), "{t}");

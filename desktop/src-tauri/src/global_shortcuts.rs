@@ -1,4 +1,4 @@
-//! Opt-in system-wide shortcuts: bring OpenAgentd forward, and jump to the
+//! Opt-in system-wide shortcuts: bring HomeAI forward, and jump to the
 //! next session that waits on you.
 //!
 //! Off until the user ticks "Global Shortcuts" in the app menu: these keys
@@ -184,7 +184,7 @@ fn report_conflict(app: &AppHandle, partly: bool) {
         format!("Another app already uses one of {keys}, so only the other works.")
     } else {
         format!(
-            "OpenAgentd could not claim {keys}. Another app may already use them, or the system \
+            "HomeAI could not claim {keys}. Another app may already use them, or the system \
              may not allow global shortcuts (Wayland, for one)."
         )
     };

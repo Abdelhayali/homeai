@@ -96,5 +96,5 @@ export function siteUnavailableMessage(url: string): string {
   } catch {
     // Shown as typed.
   }
-  return `Public sites such as ${host} open in the OpenAgentd desktop app on a Mac. Here, the Browser tab shows servers on this computer (localhost, 127.0.0.1) and workspace files.`
+  return `Public sites such as ${host} open in the HomeAI desktop app on a Mac. Here, the Browser tab shows servers on this computer (localhost, 127.0.0.1) and workspace files.`
 }

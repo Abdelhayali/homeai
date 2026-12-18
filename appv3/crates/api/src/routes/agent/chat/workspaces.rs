@@ -59,19 +59,24 @@ pub(super) async fn browse_workspace(q: Qs) -> ApiResult<Response> {
 
 // ── Fork: new project ───────────────────────────────────────────────────────
 
-/// Where "New project" makes its folders: `D:\Rafiq Projects` when the PC has
-/// a D: drive (C: is the small system disk here), else `~/Rafiq Projects`.
-/// `RAFIQ_PROJECTS_DIR` overrides it.
+/// Where "New project" makes its folders: `D:\HomeAI Projects` when the PC has
+/// a D: drive (C: is the small system disk here), else `~/HomeAI Projects`.
+/// A `Rafiq Projects` folder from before the rename keeps being used.
+/// `HOMEAI_PROJECTS_DIR` (or the older `RAFIQ_PROJECTS_DIR`) overrides it.
 pub(crate) fn projects_root() -> std::path::PathBuf {
-    if let Ok(p) = std::env::var("RAFIQ_PROJECTS_DIR") {
-        if !p.trim().is_empty() {
-            return std::path::PathBuf::from(p.trim());
+    for var in ["HOMEAI_PROJECTS_DIR", "RAFIQ_PROJECTS_DIR"] {
+        if let Ok(p) = std::env::var(var) {
+            if !p.trim().is_empty() {
+                return std::path::PathBuf::from(p.trim());
+            }
         }
     }
-    if cfg!(windows) && Path::new("D:\\").is_dir() {
-        return std::path::PathBuf::from("D:\\Rafiq Projects");
+    let base = if cfg!(windows) && Path::new("D:\\").is_dir() { std::path::PathBuf::from("D:\\") } else { home() };
+    let old = base.join("Rafiq Projects");
+    if old.is_dir() {
+        return old;
     }
-    home().join("Rafiq Projects")
+    base.join("HomeAI Projects")
 }
 
 /// A project name as a folder name: no path separators or characters Windows
@@ -301,7 +306,7 @@ pub(super) async fn workspace_tree(State(st): State<AppState>) -> ApiResult<Resp
             "name": name,
             "managed": row.managed,
             "kind": row.kind,
-            // Made outside OpenAgentd: listed, but only OpenAgentd's own can be removed here.
+            // Made outside HomeAI: listed, but only HomeAI's own can be removed here.
             "external": row.kind == "worktree" && !row.managed,
             "missing": !Path::new(&row.path).is_dir(),
         }));

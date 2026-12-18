@@ -172,7 +172,7 @@ fn cloud_login_without_a_terminal_offers_only_the_browser_way() {
     let out = stdout(&o);
     assert!(out.contains("https://account.openagentd.dev/device?code=BCDF-GHJK"), "{out}");
     // Nobody could type the phone's number back, so no scan code is drawn.
-    assert!(!out.contains("Scan with OpenAgentd on your phone") && !out.contains('▀'), "{out}");
+    assert!(!out.contains("Scan with HomeAI on your phone") && !out.contains('▀'), "{out}");
     assert!(out.contains("denied"), "{out}");
     assert_eq!(code(&o), 1);
 }
@@ -374,7 +374,7 @@ fn cleanup_removes_old_worktrees_through_git_and_keeps_work() {
     git(&app, &["commit", "-qm", "init"]);
     let app = appv3_db::resolve_path(&app.display().to_string());
     let app = std::path::Path::new(&app);
-    // Where OpenAgentd puts this repository's worktrees with the data dir set.
+    // Where HomeAI puts this repository's worktrees with the data dir set.
     let root = sb.path("data/worktrees").join(appv3_agent::worktrees::repo_folder(app));
     let (old, wip) = (root.join("old"), root.join("wip"));
     git(app, &["worktree", "add", "-q", "-b", "oad/old", old.to_str().unwrap()]);

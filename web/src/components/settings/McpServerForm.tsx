@@ -210,7 +210,7 @@ export function McpServerForm({
             {/* Not "Status": that is the running connection, in its own card. */}
             <Field
               label="Turned on"
-              hint={value.enabled ? 'Starts with OpenAgentd.' : 'Stays stopped; agents cannot use its tools.'}
+              hint={value.enabled ? 'Starts with HomeAI.' : 'Stays stopped; agents cannot use its tools.'}
             >
               <EnabledToggle
                 value={value.enabled}

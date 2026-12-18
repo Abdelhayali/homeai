@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 pub type DbPool = SqlitePool;
 
-/// Open (creating if needed) the OpenAgentd SQLite database.
+/// Open (creating if needed) the HomeAI SQLite database.
 ///
 /// Connection pragmas match v2's so v2 and
 /// v3 behave identically when both touch the same file (WAL, NORMAL sync,

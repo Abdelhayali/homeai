@@ -401,7 +401,7 @@ export function PluginsSettingsPage() {
   return (
     <SettingsPage
       title="Plugins"
-      description="Plugin folders add skills, connectors and tools to OpenAgentd."
+      description="Plugin folders add skills, connectors and tools to HomeAI."
       actions={
         <Tooltip>
           <TooltipTrigger
@@ -412,7 +412,7 @@ export function PluginsSettingsPage() {
               </Button>
             }
           />
-          <TooltipContent>Rescan the plugin folders and restart the ones that changed. Single-file plugins load only when OpenAgentd starts.</TooltipContent>
+          <TooltipContent>Rescan the plugin folders and restart the ones that changed. Single-file plugins load only when HomeAI starts.</TooltipContent>
         </Tooltip>
       }
     >
@@ -488,7 +488,7 @@ export function PluginsSettingsPage() {
               description={
                 <>
                   TypeScript and JavaScript plugins from{' '}
-                  {dir ? <code className={CODE}><PathText path={dir} /></code> : 'the plugin folder'}. Restart OpenAgentd to load new or
+                  {dir ? <code className={CODE}><PathText path={dir} /></code> : 'the plugin folder'}. Restart HomeAI to load new or
                   changed plugins. Only plugin folders can add commands, panels and settings: move one with{' '}
                   <code className={CODE}>{MIGRATE_COMMAND}</code>.
                 </>

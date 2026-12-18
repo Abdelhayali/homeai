@@ -80,5 +80,5 @@ pub fn save(c: &AssistantConfig) -> std::io::Result<()> {
 /// The folder the assistant's chats work in (files it sends land here).
 pub fn workspace() -> PathBuf {
     let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_else(|| crate::settings().config_dir.clone());
-    home.join("Documents").join("OpenAgentd Assistant")
+    home.join("Documents").join("HomeAI Assistant")
 }

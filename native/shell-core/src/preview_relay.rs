@@ -153,7 +153,7 @@ fn status_error(status: u16, via: Via) -> String {
     if via == Via::Account {
         return match status {
             401 => "This app's link to the computer started again (401). Open the computer again from Servers, then retry.".to_string(),
-            404 => "The computer has no such preview, or is too old to share previews with this device (404). Update OpenAgentd on that computer, then retry.".to_string(),
+            404 => "The computer has no such preview, or is too old to share previews with this device (404). Update HomeAI on that computer, then retry.".to_string(),
             502 | 503 => format!(
                 "That computer cannot be reached through your account right now ({status}). Check that it is on and signed in, then retry."
             ),
@@ -1035,7 +1035,7 @@ mod tests {
             (503, "through your account"),
             (502, "through your account"),
             (401, "Open the computer again"),
-            (404, "Update OpenAgentd on that computer"),
+            (404, "Update HomeAI on that computer"),
         ] {
             let (server, _) = fake_server(Some(code)).await;
             let err = RelayRegistry::default()

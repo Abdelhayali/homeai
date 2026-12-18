@@ -1,5 +1,5 @@
 /**
- * Fork: the PC's models and launcher, reached the same way from the PC and the phone: Rafiq's own address
+ * Fork: the PC's models and launcher, reached the same way from the PC and the phone: HomeAI's own address
  * (`/llm/v1` = the launcher's router for every loaded model, `/launcher/api` = the launcher) with the Model API key.
  */
 import { apiBaseUrl } from '@/api/base-url'

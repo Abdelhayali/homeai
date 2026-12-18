@@ -31,7 +31,7 @@
 //! The pet replaces a system banner only while it is actually on screen
 //! ([`claims`]): `show_desktop_notification` asks [`take_banner`] and the
 //! feed asks the same question, so a notification shows in exactly one
-//! place. Hidden (a full-screen app, OpenAgentd in front with that option
+//! place. Hidden (a full-screen app, HomeAI in front with that option
 //! off, the screen locked), the banner is used as before.
 //!
 //! A question stays with the pet until it is answered: "Later" only folds
@@ -139,7 +139,7 @@ pub fn should_show(settings: &PetSettings, frontmost: bool, fullscreen: bool) ->
 }
 
 /// How long the watch sleeps while the pet is hidden. Hidden because
-/// OpenAgentd is in front, nothing needs polling: the focus event shows it
+/// HomeAI is in front, nothing needs polling: the focus event shows it
 /// again ([`refresh`]). Otherwise a full-screen app may be in front
 /// (Windows), which is polled for.
 pub fn hidden_poll(frontmost: bool, show_when_frontmost: bool) -> Option<Duration> {
@@ -418,7 +418,7 @@ fn ensure_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         return Ok(window);
     }
     let window = tauri::WebviewWindowBuilder::new(app, PET_WINDOW, tauri::WebviewUrl::App("pet.html".into()))
-        .title("OpenAgentd pet")
+        .title("HomeAI pet")
         .inner_size(800.0, 600.0)
         .visible(false)
         .resizable(false)

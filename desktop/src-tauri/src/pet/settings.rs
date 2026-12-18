@@ -99,7 +99,7 @@ pub struct PetSettings {
     /// Show notifications in the bubble instead of the system banner.
     pub bubbles: bool,
     pub bubble_kinds: BubbleKinds,
-    /// Also show while an OpenAgentd window is in front.
+    /// Also show while an HomeAI window is in front.
     pub show_when_frontmost: bool,
     /// Jump onto other apps' windows (when playful or chaotic).
     pub climb: bool,

@@ -183,7 +183,7 @@ const TITLE_MAX_CHARS: usize = 120;
 /// ("Done · api · studio-mini"). A long title is cut before the name, which
 /// is short (40 characters at most), so the name is always there.
 fn title_of(payload: &Value, name: Option<&str>) -> String {
-    let title = payload["title"].as_str().unwrap_or("OpenAgentd");
+    let title = payload["title"].as_str().unwrap_or("HomeAI");
     let Some(name) = name.map(str::trim).filter(|n| !n.is_empty()) else {
         return clamp(title, TITLE_MAX_CHARS);
     };

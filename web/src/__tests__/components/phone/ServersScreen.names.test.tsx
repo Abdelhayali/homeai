@@ -23,7 +23,7 @@ mock.module('@tauri-apps/api/core', () => ({
   invoke: async (command: string, args?: { key: string; name: string; deviceId: string }) => {
     if (command === 'app_backend_status') return backend
     if (command === 'cloud_rename_computer' && args) {
-      if (linkRename === 'old') throw 'Update OpenAgentd on this computer to name it.'
+      if (linkRename === 'old') throw 'Update HomeAI on this computer to name it.'
       renamedThroughLink.push({ deviceId: args.deviceId, name: args.name })
       return { name: args.name || 'mini-host', default: 'mini-host', custom: Boolean(args.name) }
     }
@@ -180,7 +180,7 @@ describe('names on the Computers screen', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: 'Home' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
-    expect((await within(dialog).findByRole('alert')).textContent).toContain('Update OpenAgentd on this computer to name it.')
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('Update HomeAI on this computer to name it.')
     expect(remembered).toEqual([])
   })
 
@@ -234,6 +234,6 @@ describe('names on the Computers screen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Details of macOS · 3F9A 21C4' }))
     const dialog = await screen.findByRole('dialog', { name: 'macOS · 3F9A 21C4' })
     expect(within(dialog).queryByRole('button', { name: 'Rename' })).toBeNull()
-    expect(dialog.textContent).toContain('Update OpenAgentd on this computer to name it.')
+    expect(dialog.textContent).toContain('Update HomeAI on this computer to name it.')
   })
 })

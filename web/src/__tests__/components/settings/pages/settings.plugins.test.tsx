@@ -155,10 +155,10 @@ describe('PluginsSettingsPage — single-file plugins', () => {
     expect(screen.getByText('/home/u/.config/openagentd/plugins')).toBeInTheDocument()
   })
 
-  it('says that single-file plugins load only when OpenAgentd starts', () => {
+  it('says that single-file plugins load only when HomeAI starts', () => {
     renderPage(DATA)
     const list = screen.getByRole('region', { name: 'Single-file plugins' })
-    expect(within(list).getByText(/Restart OpenAgentd to load new or changed plugins\./)).toBeInTheDocument()
+    expect(within(list).getByText(/Restart HomeAI to load new or changed plugins\./)).toBeInTheDocument()
   })
 
   it("shows each plugin's state as a Chip: Loaded or Couldn't load", () => {

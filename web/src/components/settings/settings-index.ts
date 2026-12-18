@@ -34,7 +34,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   // Desktop
   { section: 'desktop', label: 'Open at login', keywords: ['startup', 'autostart', 'launch', 'boot', 'background', 'sign in', 'login items'] },
   { section: 'desktop', label: 'Agent status in the notch', keywords: ['notch', 'island', 'menu bar', 'macos', 'status'] },
-  { section: 'desktop', label: 'Show while OpenAgentd is in front', keywords: ['notch', 'frontmost', 'island'] },
+  { section: 'desktop', label: 'Show while HomeAI is in front', keywords: ['notch', 'frontmost', 'island'] },
   { section: 'desktop', label: 'Keep finished sessions until opened', keywords: ['notch', 'done', 'failed', 'island'] },
   { section: 'desktop', label: 'Expand on hover', keywords: ['notch', 'island', 'hover'] },
   { section: 'desktop', label: 'Show a desktop pet', keywords: ['pet', 'cat', 'duck', 'crab', 'mascot'] },

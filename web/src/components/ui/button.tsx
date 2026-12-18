@@ -1,5 +1,5 @@
 /**
- * Button — OpenAgentd's own primitive.
+ * Button — HomeAI's own primitive.
  *
  * Fills, not borders (DESIGN.md → Components): the primary action is a solid
  * theme-accent fill (Bark), a secondary one the keycap wash, ghost text only.

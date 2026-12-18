@@ -414,22 +414,22 @@ fn why_not_connected(entries: &[Arc<Entry>], waited: Duration, desktop: bool, fo
     let secs = waited.as_secs_f32().ceil();
     match (desktop, followed) {
         (false, false) => {
-            return "This server runs without the OpenAgentd desktop app, so no hidden window can load the page. Ask the user to open the Browser tab in an OpenAgentd window, or to run the desktop app on this computer, then retry.".to_string();
+            return "This server runs without the HomeAI desktop app, so no hidden window can load the page. Ask the user to open the Browser tab in an HomeAI window, or to run the desktop app on this computer, then retry.".to_string();
         }
         // The desktop app follows the server it started, windows open or not.
         (true, false) => {
-            return "The OpenAgentd desktop app is not connected to this server yet, so nothing loads the page. Retry in a few seconds; if it keeps failing, ask the user to reopen the desktop app.".to_string();
+            return "The HomeAI desktop app is not connected to this server yet, so nothing loads the page. Retry in a few seconds; if it keeps failing, ask the user to reopen the desktop app.".to_string();
         }
         _ => {}
     }
     let shown = entries.first().map(|e| describe(e)).unwrap_or_default();
     if entries.iter().all(|e| e.is_site()) {
-        return format!("The page did not connect within {secs} s. A page of the public web loads in the OpenAgentd desktop app on a Mac; a phone or a browser cannot show {shown}. Ask the user to open the desktop app, then retry.");
+        return format!("The page did not connect within {secs} s. A page of the public web loads in the HomeAI desktop app on a Mac; a phone or a browser cannot show {shown}. Ask the user to open the desktop app, then retry.");
     }
     let loader = if desktop {
-        "The OpenAgentd desktop app loads it out of sight while the Browser tab is closed."
+        "The HomeAI desktop app loads it out of sight while the Browser tab is closed."
     } else {
-        "This server runs without the OpenAgentd desktop app, so only an open OpenAgentd window or the Browser tab loads it."
+        "This server runs without the HomeAI desktop app, so only an open HomeAI window or the Browser tab loads it."
     };
     format!("The page did not connect within {secs} s. {loader} Check that {shown} answers (browser action 'logs' shows its console), then retry; opening it again does not help while the page cannot load.")
 }
@@ -512,23 +512,23 @@ pub(super) mod tests {
         let wait = Duration::from_secs(8);
 
         let standalone = why_not_connected(&entries, wait, false, false);
-        assert_eq!(standalone, "This server runs without the OpenAgentd desktop app, so no hidden window can load the page. Ask the user to open the Browser tab in an OpenAgentd window, or to run the desktop app on this computer, then retry.");
+        assert_eq!(standalone, "This server runs without the HomeAI desktop app, so no hidden window can load the page. Ask the user to open the Browser tab in an HomeAI window, or to run the desktop app on this computer, then retry.");
         let standalone_followed = why_not_connected(&entries, wait, false, true);
         assert!(
             standalone_followed.starts_with(
-                "The page did not connect within 8 s. This server runs without the OpenAgentd desktop app, so only an open OpenAgentd window or the Browser tab loads it."
+                "The page did not connect within 8 s. This server runs without the HomeAI desktop app, so only an open HomeAI window or the Browser tab loads it."
             ),
             "{standalone_followed}"
         );
         let desktop = why_not_connected(&entries, wait, true, true);
         assert!(
             desktop.starts_with(
-                "The page did not connect within 8 s. The OpenAgentd desktop app loads it out of sight while the Browser tab is closed. Check that workspace files answers"
+                "The page did not connect within 8 s. The HomeAI desktop app loads it out of sight while the Browser tab is closed. Check that workspace files answers"
             ),
             "{desktop}"
         );
         let desktop_starting = why_not_connected(&entries, wait, true, false);
-        assert!(desktop_starting.starts_with("The OpenAgentd desktop app is not connected to this server yet"), "{desktop_starting}");
+        assert!(desktop_starting.starts_with("The HomeAI desktop app is not connected to this server yet"), "{desktop_starting}");
         global().close(&info.id);
     }
 
@@ -610,7 +610,7 @@ pub(super) mod tests {
         assert!(err.contains("No page is open"), "{err}");
         text(t.run(&c, json!({"action": "open", "path": "page.html"})).await);
         let err = run_with(&c, json!({"action": "snapshot"}), Duration::from_millis(50)).await.unwrap_err().to_string();
-        assert!(err.starts_with("This server runs without the OpenAgentd desktop app"), "{err}");
+        assert!(err.starts_with("This server runs without the HomeAI desktop app"), "{err}");
 
         let ws = crate::manager::validate_workspace(&dir.path().to_string_lossy(), true).unwrap();
         let entry = global().list(Some(&ws)).pop().unwrap();

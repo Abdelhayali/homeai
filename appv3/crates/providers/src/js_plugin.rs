@@ -7,7 +7,7 @@
 //!     rewrite inputs / chunks / responses.
 //!   * `"http"` — the plugin builds each request (`request`) and parses each
 //!     SSE payload (`streamParser().event`) / JSON response (`parseResponse`);
-//!     OpenAgentd performs the I/O.
+//!     HomeAI performs the I/O.
 
 use crate::anthropic::{build_headers, AnthropicProvider};
 use crate::creds::CredentialStore;

@@ -46,7 +46,7 @@ describe('widget status words', () => {
   })
 
   it('says to open the app before anything was saved, on both phones', () => {
-    for (const text of ['Open OpenAgentd to load your sessions', 'Open OpenAgentd to load your tasks']) {
+    for (const text of ['Open HomeAI to load your sessions', 'Open HomeAI to load your tasks']) {
       expect(SWIFT).toContain(`"${text}"`)
       expect(STRINGS).toContain(`>${text}<`)
     }

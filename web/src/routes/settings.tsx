@@ -25,7 +25,7 @@ export function SettingsPage() {
   }, [section, navigate])
 
   return (
-    <main className="mobile-safe-shell mobile-viewport flex h-dvh items-center justify-center bg-(--bg-page)" role="status" aria-label="Loading OpenAgentd" aria-live="polite">
+    <main className="mobile-safe-shell mobile-viewport flex h-dvh items-center justify-center bg-(--bg-page)" role="status" aria-label="Loading HomeAI" aria-live="polite">
       <Seal size={88} className="text-(--color-text)" />
     </main>
   )

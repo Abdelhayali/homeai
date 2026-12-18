@@ -75,7 +75,7 @@ describe('readerSegments — what folds behind the work summary', () => {
 
   it('keeps the answer when a background command ends after it and no turn follows', () => {
     const exit = (id: string): ContentBlock => ({ id, type: 'user', content: '[Background command 1 succeeded after 9s]', extra: { from_agent: 'shell', command_exit: { number: 1 } } })
-    const cutOff: ContentBlock = { id: 'x1', type: 'user', content: '[OpenAgentd restarted …]', extra: { from_agent: 'shell', commands_cut_off: [2] } }
+    const cutOff: ContentBlock = { id: 'x1', type: 'user', content: '[HomeAI restarted …]', extra: { from_agent: 'shell', commands_cut_off: [2] } }
 
     // A server the agent does not wait for exits while the session is idle.
     expect(readerSegments([tool('s1', 'shell'), text('a1', 'The server is up.'), exit('e1'), cutOff], settled)).toEqual([

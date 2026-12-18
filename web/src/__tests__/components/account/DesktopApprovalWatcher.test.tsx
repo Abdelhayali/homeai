@@ -79,7 +79,7 @@ describe('DesktopApprovalWatcher', () => {
     expect(within(prompt).getByText(APPROVAL_TEXT)).toBeTruthy()
     expect(sendDesktopNotification).toHaveBeenCalledTimes(1)
     const sent = sendDesktopNotification.mock.calls[0][0] as { kind: string; title: string; body: string }
-    expect(sent).toMatchObject({ kind: 'device_approval', title: 'OpenAgentd', body: 'A device wants to join your account' })
+    expect(sent).toMatchObject({ kind: 'device_approval', title: 'HomeAI', body: 'A device wants to join your account' })
     expect(JSON.stringify(sent)).not.toContain('9C02')
 
     fireEvent.click(within(prompt).getByRole('button', { name: 'Review' }))

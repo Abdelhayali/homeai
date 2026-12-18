@@ -354,7 +354,7 @@ function ForkPathBar({ browserPath, drives, onGo }: { browserPath: string | null
   )
 }
 
-/** Fork: New project: a name becomes a folder under "Rafiq Projects" on the computer. */
+/** Fork: New project: a name becomes a folder under "HomeAI Projects" on the computer. */
 function NewProjectRow({ onCreate }: { onCreate: (name: string) => Promise<void> }) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)

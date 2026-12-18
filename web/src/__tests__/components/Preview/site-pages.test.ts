@@ -178,8 +178,8 @@ describe('SitePage', () => {
     emit(viewId, { kind: 'dialog', dialog: 'prompt', message: 'Name?', answer: null, shown: false })
     await settle()
     const lines = (consoles.flat() as { level: string; message: string }[]).map((l) => l.message)
-    expect(lines).toContain('[OpenAgentd] The page showed confirm("Revoke key?"), answered: OK.')
-    expect(lines).toContain('[OpenAgentd] The page showed prompt("Name?"), answered automatically because the page was out of sight: Cancel.')
+    expect(lines).toContain('[HomeAI] The page showed confirm("Revoke key?"), answered: OK.')
+    expect(lines).toContain('[HomeAI] The page showed prompt("Name?"), answered automatically because the page was out of sight: Cancel.')
     release()
   })
 

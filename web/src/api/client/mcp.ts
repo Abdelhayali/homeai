@@ -1,5 +1,5 @@
 /**
- * OpenAgentd API client — MCP group: /mcp servers + app tools.
+ * HomeAI API client — MCP group: /mcp servers + app tools.
  */
 
 import { apiBaseUrl, apiUrl } from '../base-url'

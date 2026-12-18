@@ -4,7 +4,7 @@ Use this for adding a **new skill body** — from a URL or from scratch.
 
 ## Discovery order
 
-OpenAgentd discovers skills from these roots, in order. The first skill with a
+HomeAI discovers skills from these roots, in order. The first skill with a
 given `name` wins (`<workspace>` is the active sandbox workspace root — in
 coding mode, the attached project, which is also the shell cwd):
 
@@ -13,7 +13,7 @@ coding mode, the attached project, which is also the shell cwd):
 3. `~/.agents/skills/<name>/SKILL.md`
 4. `$XDG_CONFIG_HOME/agents/skills/<name>/SKILL.md` (default
    `~/.config/agents/skills`) — where `npx skills add -g -a universal` installs.
-5. Bundled OpenAgentd skills — read-only fallback.
+5. Bundled HomeAI skills — read-only fallback.
 
 The project root (1) is scanned only in project (coding) sessions. In a chat
 session with no attached project, install globally.
@@ -28,7 +28,7 @@ offer to move them to `.agents/skills/`.
   `.agents/skills/<name>/SKILL.md`, relative to the workspace cwd.
   `.agents/skills/` is also read by other agents (Codex, OpenCode, …); for a
   skill meant to work there too, use a flat kebab-case `name` that matches its
-  folder — `parent/sub` namespaces are OpenAgentd-only.
+  folder — `parent/sub` namespaces are HomeAI-only.
 - "for yourself / globally / everywhere / all projects" → `<SKILLS_DIR>`.
 - Default to `<SKILLS_DIR>`. If genuinely ambiguous, ask one short question —
   a project-local skill is invisible from other workspaces.
@@ -56,10 +56,10 @@ Full instructions the agent reads when it calls skill("skill-name").
 - Quote `description:`, or use a folded `>-` scalar, if it contains `: ` —
   otherwise Settings flags the YAML as invalid.
 - Supporting files (`references/`, `scripts/`, `assets/`) sit beside `SKILL.md`.
-  Refer to them as `{SKILL_DIR}/references/...` inside `SKILL.md`; OpenAgentd
+  Refer to them as `{SKILL_DIR}/references/...` inside `SKILL.md`; HomeAI
   substitutes the skill's directory when the skill loads.
 - Optional Agent Skills fields (`license`, `compatibility`, `metadata`,
-  `allowed-tools`) may stay in the frontmatter. OpenAgentd uses `name`,
+  `allowed-tools`) may stay in the frontmatter. HomeAI uses `name`,
   `description` and `disable-model-invocation`, so keep the others when
   installing a skill.
 - `disable-model-invocation: true` leaves the skill out of the model's skill

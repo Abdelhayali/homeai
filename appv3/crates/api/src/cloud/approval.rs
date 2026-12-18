@@ -33,13 +33,13 @@ use crate::error::{ApiError, ApiResult};
 static KEY: RwLock<Option<Zeroizing<[u8; KEY_LEN]>>> = RwLock::new(None);
 
 /// What a refused approval says; stable, the web UI shows it as is.
-pub const APPROVE_ELSEWHERE: &str = "Approve in the OpenAgentd app on this computer, or run agentd remote approve in Terminal.";
+pub const APPROVE_ELSEWHERE: &str = "Approve in the HomeAI app on this computer, or run agentd remote approve in Terminal.";
 /// What a refused removal says.
-pub const REMOVE_ELSEWHERE: &str = "Remove devices in the OpenAgentd app on this computer.";
+pub const REMOVE_ELSEWHERE: &str = "Remove devices in the HomeAI app on this computer.";
 /// What a refused invitation says.
-pub const INVITE_ELSEWHERE: &str = "Show invitations in the OpenAgentd app on this computer.";
+pub const INVITE_ELSEWHERE: &str = "Show invitations in the HomeAI app on this computer.";
 /// What a refused promotion (letting a device approve too) says.
-pub const PROMOTE_ELSEWHERE: &str = "Let a device approve others in the OpenAgentd app on this computer.";
+pub const PROMOTE_ELSEWHERE: &str = "Let a device approve others in the HomeAI app on this computer.";
 
 /// Installs the key the desktop app handed over. The previous one, if any,
 /// is zeroized as it drops.

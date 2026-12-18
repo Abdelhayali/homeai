@@ -197,7 +197,7 @@ export function NewDeviceSignIn({ status, initialView = 'scan' }: {
     <div data-new-device="" className="flex flex-col items-center space-y-4 text-center">
       {ended && <Callout tone={ended.tone ?? 'info'} title={ended.title} role="status" className="w-full text-left">{ended.body}</Callout>}
       <p className="text-base text-(--color-text-2)">
-        Open OpenAgentd on {phone} and tap <strong className="text-(--color-text)">Scan</strong>.
+        Open HomeAI on {phone} and tap <strong className="text-(--color-text)">Scan</strong>.
       </p>
       {signingIn?.add_link ? (
         <div className="rounded-lg border border-(--color-border) p-3">
@@ -205,7 +205,7 @@ export function NewDeviceSignIn({ status, initialView = 'scan' }: {
         </div>
       ) : signingIn ? (
         // An older shell has no scan code: the Google way is the way.
-        <p className="text-xs text-(--color-text-muted)">Update OpenAgentd on {thisOne} to add it with a scan.</p>
+        <p className="text-xs text-(--color-text-muted)">Update HomeAI on {thisOne} to add it with a scan.</p>
       ) : (
         <CodeUnavailable blocked={blocked || startFailed} busy={busy} onRetry={retry} />
       )}

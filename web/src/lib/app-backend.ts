@@ -222,7 +222,7 @@ export function formatBackendConnectionLabel(
 
 /**
  * What a person reads for the label of the connection in use: the app's own
- * OpenAgentd is "This computer"; in a browser, where the page comes from
+ * HomeAI is "This computer"; in a browser, where the page comes from
  * whatever it talks to, "This server".
  */
 export function connectionDisplayName(label: string, inBrowser = false): string {

@@ -685,14 +685,14 @@ mod tests {
     fn user_profile_is_pinned_in_full_and_left_out_of_the_catalog() {
         let d = tempfile::tempdir().unwrap();
         let root = d.path();
-        std::fs::write(root.join("user.md"), "---\ntitle: About the user\n---\n# About the user\n\n- Name: Hoang\n- Role: maintains <OpenAgentd>\n- Time zone: Asia/Ho_Chi_Minh\n")
+        std::fs::write(root.join("user.md"), "---\ntitle: About the user\n---\n# About the user\n\n- Name: Hoang\n- Role: maintains <HomeAI>\n- Time zone: Asia/Ho_Chi_Minh\n")
             .unwrap();
         std::fs::write(root.join("db.md"), "# Database\n\nPostgres notes").unwrap();
         let snap = compile_global_snapshot(root);
-        assert_eq!(snap.user_profile, "# About the user\n\n- Name: Hoang\n- Role: maintains <OpenAgentd>\n- Time zone: Asia/Ho_Chi_Minh");
+        assert_eq!(snap.user_profile, "# About the user\n\n- Name: Hoang\n- Role: maintains <HomeAI>\n- Time zone: Asia/Ho_Chi_Minh");
         assert_eq!(snap.knowledge_catalog, "- db.md: Database — Postgres notes");
         let s = compose_memory_context(&snap, root);
-        assert!(s.contains("  <user_profile>\n# About the user\n\n- Name: Hoang\n- Role: maintains &lt;OpenAgentd&gt;\n- Time zone: Asia/Ho_Chi_Minh\n  </user_profile>\n"), "{s}");
+        assert!(s.contains("  <user_profile>\n# About the user\n\n- Name: Hoang\n- Role: maintains &lt;HomeAI&gt;\n- Time zone: Asia/Ho_Chi_Minh\n  </user_profile>\n"), "{s}");
         assert!(!s.contains("user.md"), "{s}");
     }
 

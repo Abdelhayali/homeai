@@ -1,4 +1,4 @@
-// The OpenAgentd logo as SVG markup, built from the outlines in logo-data.ts.
+// The HomeAI logo as SVG markup, built from the outlines in logo-data.ts.
 // Source of truth: lthoangg/openagentd web/src/lib/brand/. Used by
 // scripts/brand/brand.ts (standalone files) there, and copied as is into
 // openagentd.dev (src/lib/, for Logo.astro and the social cards) by its

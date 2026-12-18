@@ -251,7 +251,7 @@ describe('AppBackendDialog', () => {
     expect(screen.queryByRole('button', { name: 'Start and use' })).toBeNull()
     const details = await openDetails(user, 'This computer')
     await user.click(within(details).getByRole('button', { name: 'Stop…' }))
-    expect(await screen.findByText('Stop OpenAgentd on this computer?')).toBeTruthy()
+    expect(await screen.findByText('Stop HomeAI on this computer?')).toBeTruthy()
     await user.click(await screen.findByRole('button', { name: 'Stop' }))
 
     await waitFor(() => {
@@ -548,7 +548,7 @@ describe('AppBackendDialog', () => {
     await user.type(screen.getByLabelText('Address'), 'http://127.0.0.1:4999')
     await user.click(screen.getByRole('button', { name: 'Connect' }))
 
-    expect(await screen.findByText(/Make sure OpenAgentd is running locally and the port is correct/)).toBeTruthy()
+    expect(await screen.findByText(/Make sure HomeAI is running locally and the port is correct/)).toBeTruthy()
   })
 
   it('calls onOpenChange(false) when the backdrop is clicked', async () => {
