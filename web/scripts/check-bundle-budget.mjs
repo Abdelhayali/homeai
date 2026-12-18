@@ -131,7 +131,9 @@ export const LAZY_SURFACES = ['SettingsModal', 'TelemetryOverlay', 'settings.plu
 // the gzip limit, with a 1.250 MB index chunk. The command output tab itself
 // already sits behind lazySurface; the rest is drawn in the transcript and
 // composer on the first screen, so the limits rose to ~3.5% headroom again.
-export const LIMITS = { eagerBytes: 2_360_000, eagerGzipBytes: 773_500, largestChunkBytes: 1_340_000 }
+// Fork 3.68.15: the chat commands, the re-read note and the run effects (reading
+// progress, done sound, keep awake) added about 5 KB to the first screen.
+export const LIMITS = { eagerBytes: 2_380_000, eagerGzipBytes: 780_000, largestChunkBytes: 1_350_000 }
 
 /** Each lazy surface must have a chunk of its own, outside the startup path. */
 export function lazySurfaceFailures(directory, names = LAZY_SURFACES) {
