@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { queryClient } from '@/lib/query-client'
 import { TitleTooltipLayer } from '@/components/ui/title-tooltip'
 import { RunStatusAnnouncer } from '@/components/RunStatusAnnouncer'
+import { ForkRunEffects } from '@/components/ForkRunEffects'
 import { Seal } from '@/components/brand/Logo'
 import { PhoneShellSkeleton } from '@/components/phone/PhoneShellSkeleton'
 import { useIsPhone } from '@/hooks/use-is-phone'
@@ -192,6 +193,7 @@ export function Root() {
       <AiDataConsent />
       <TitleTooltipLayer />
       <RunStatusAnnouncer />
+      <ForkRunEffects />
     </QueryClientProvider>
   )
 }

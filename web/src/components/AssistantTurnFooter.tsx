@@ -64,6 +64,9 @@ function FooterAction({ icon: Icon, label, hint, onClick, iconClassName }: { ico
   )
 }
 
+/** Fork: from this many freshly read tokens a turn says so on its meta line. */
+const REREAD_NOTE_TOKENS = 20_000
+
 /** One line of the turn-details popover: a label, then a right-aligned value. */
 function DetailRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -102,9 +105,12 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
     let inputTokens: number | undefined
     let cachedTokens: number | undefined
     let costUsd = 0
+    // Fork: the most tokens one model call of this turn read again (not from its cache).
+    let rereadTokens = 0
     for (const block of turnBlocks) {
       const usage = block.usage
       if (!usage) continue
+      if (typeof usage.inputTokens === 'number') rereadTokens = Math.max(rereadTokens, usage.inputTokens - (usage.cachedTokens ?? 0))
       outputTokens += usage.outputTokens ?? 0
       costUsd += usage.costUsd ?? 0
       if (typeof usage.inputTokens === 'number') inputTokens = (inputTokens ?? 0) + usage.inputTokens
@@ -133,10 +139,11 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
       outputTokens,
       inputTokens,
       cachedTokens,
+      rereadTokens,
       costUsd: Math.round(costUsd * 1e8) / 1e8,
     }
   }, [turnBlocks])
-  const { textContent, timestamp, responseDurationMs, model, thinkingLevel, account, outputTokens, inputTokens, cachedTokens, costUsd, speed } = footerData
+  const { textContent, timestamp, responseDurationMs, model, thinkingLevel, account, outputTokens, inputTokens, cachedTokens, costUsd, speed, rereadTokens } = footerData
 
   const handleCopy = useCallback(() => copy(textContent), [copy, textContent])
   // Fork: read this reply aloud (tap again to stop).
@@ -174,6 +181,14 @@ export const AssistantTurnFooter = memo(function AssistantTurnFooter({
     parts.push(
       <span key="speed" className="shrink-0" data-fork-speed="" title="Generation speed · prompt (prefill) speed">
         {Math.round(speed.genTps)} tok/s{speed.prefillTps ? ` · prefill ${formatInt(Math.round(speed.prefillTps))} tok/s` : ''}
+      </span>,
+    )
+  }
+  // Fork: say when the model had to read a long chat again (a reload, or a changed prompt).
+  if (rereadTokens > REREAD_NOTE_TOKENS) {
+    parts.push(
+      <span key="reread" className="shrink-0 text-(--color-warning-text,inherit)" data-fork-reread="" title="The model read this many tokens again instead of taking them from its cache. It happens after the model is loaded, and makes the first answer slow.">
+        re-read {formatCompact(rereadTokens)}
       </span>,
     )
   }

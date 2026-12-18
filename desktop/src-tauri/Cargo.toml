@@ -95,6 +95,8 @@ windows = { version = "0.62", features = [
     "Win32_Security",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_JobObjects",
+    # SetThreadExecutionState: no sleep while an agent works (src/keep_awake.rs).
+    "Win32_System_Power",
     "Win32_System_Threading",
     # SHQueryUserNotificationState: the desktop pet steps aside for
     # full-screen apps and presentations.

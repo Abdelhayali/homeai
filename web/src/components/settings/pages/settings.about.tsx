@@ -34,6 +34,7 @@ function IdentityCard({ version }: { version?: string }) {
           <p className={cn('mt-0.5 font-mono', TEXT.hint)}>
             {version ? `${TAGLINE} · v${version}` : TAGLINE}
           </p>
+          <p className={cn('mt-0.5', TEXT.hint)}>Built on OpenAgentd (Apache-2.0).</p>
         </div>
       </div>
     </SectionCard>

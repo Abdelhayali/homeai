@@ -31,15 +31,15 @@
   <key>ITSAppUsesNonExemptEncryption</key>
   <false/>
   <key>NSCameraUsageDescription</key>
-  <string>OpenAgentd uses the camera to scan QR codes that add your iPhone, iPad or computers, or connect to a computer on your network.</string>
+  <string>HomeAI uses the camera to scan QR codes that add your iPhone, iPad or computers, or connect to a computer on your network.</string>
   <!-- Reading the account's signing key (Keychain `.userPresence`) asks for
        Face ID; without this key iOS blocks Face ID and asks for the passcode. -->
   <key>NSFaceIDUsageDescription</key>
-  <string>Confirm adding or removing devices in your OpenAgentd account.</string>
+  <string>Confirm adding or removing devices in your HomeAI account.</string>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>OpenAgentd connects to local OpenAgentd servers on your network.</string>
+  <string>HomeAI connects to local HomeAI servers on your network.</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>OpenAgentd uses the microphone to record sound when you take a video to attach to a message.</string>
+  <string>HomeAI uses the microphone to record sound when you take a video to attach to a message.</string>
   <key>OAWidgetAppGroup</key>
   <string>group.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
   <key>UISupportedInterfaceOrientations</key>

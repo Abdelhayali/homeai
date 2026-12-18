@@ -291,7 +291,7 @@ impl<R: Runtime> AndroidShell<R> {
 
     /// Hand a downloaded APK (inside the app cache directory) to the system
     /// installer. The first time, Android asks the user to allow installs
-    /// from OpenAgentd; this opens that setting and returns an error asking
+    /// from HomeAI; this opens that setting and returns an error asking
     /// them to try again. Blocks on the JNI call; call it off the async
     /// runtime.
     pub fn install_apk(&self, path: &str) -> Result<(), String> {

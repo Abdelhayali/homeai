@@ -11,6 +11,7 @@
 import { type ComponentType } from 'react'
 
 import { THEME_OPTIONS } from '@/components/ThemeToggle'
+import { ForkExtrasSection } from '@/components/settings/ForkExtrasSection'
 import { SettingsPage } from '@/components/settings/SettingsPage'
 import { PanelRow } from '@/components/ui/panel-row'
 import { PanelSection } from '@/components/ui/panel-section'
@@ -77,6 +78,7 @@ export function GeneralSettingsPage() {
           <SegmentedChoice label="Open the Browser tab" options={PREVIEW_OPENS} value={previewOpen} onChange={setPreviewOpen} />
         </PanelRow>
       </PanelSection>
+      <ForkExtrasSection />
     </SettingsPage>
   )
 }

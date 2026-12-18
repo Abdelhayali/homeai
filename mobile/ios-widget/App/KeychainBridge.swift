@@ -1,4 +1,4 @@
-// The phone's OpenAgentd Cloud keys in the iOS Keychain, for the Rust shell
+// The phone's HomeAI Cloud keys in the iOS Keychain, for the Rust shell
 // (`mobile/src-tauri/src/cloud.rs`). Compiled into the app target by
 // `scripts/patch-ios-widget.sh`.
 //

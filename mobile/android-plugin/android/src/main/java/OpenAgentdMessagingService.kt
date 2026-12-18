@@ -19,7 +19,7 @@ import java.security.SecureRandom
  * iOS Notification Service Extension: the letter is opened on the phone and
  * the notification is posted from here.
  *
- * A letter that does not open shows the placeholder ("OpenAgentd", "New
+ * A letter that does not open shows the placeholder ("HomeAI", "New
  * activity"), and a tap then just opens the app. Notifications are private:
  * the lock screen shows the placeholder unless the person allows sensitive
  * content there.
@@ -73,12 +73,12 @@ internal object AccountNotifications {
 
     fun approval(context: Context) {
         val tap = JSONObject().put("kind", "approval")
-        post(context, approvals, APPROVAL_ID, "OpenAgentd", "A device wants to join your account", tap)
+        post(context, approvals, APPROVAL_ID, "HomeAI", "A device wants to join your account", tap)
     }
 
     fun letter(context: Context, opened: Letters.Opened?, letterId: String?) {
         if (opened == null) {
-            post(context, other, (letterId ?: "activity").hashCode(), "OpenAgentd", "New activity", null)
+            post(context, other, (letterId ?: "activity").hashCode(), "HomeAI", "New activity", null)
             return
         }
         val channel = when (opened.kind) {
@@ -127,7 +127,7 @@ internal object AccountNotifications {
             else @Suppress("DEPRECATION") Notification.Builder(context)
         val placeholder = builder()
             .setSmallIcon(icon)
-            .setContentTitle("OpenAgentd")
+            .setContentTitle("HomeAI")
             .setContentText("New activity")
             .build()
         val notification = builder()

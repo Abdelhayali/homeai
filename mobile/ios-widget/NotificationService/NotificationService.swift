@@ -1,5 +1,5 @@
 // The Notification Service Extension: replaces a push's placeholder text
-// ("OpenAgentd", "New activity") with the text of the end-to-end encrypted
+// ("HomeAI", "New activity") with the text of the end-to-end encrypted
 // letter it carries. Added to the Xcode project by
 // `scripts/patch-ios-widget.sh`.
 //

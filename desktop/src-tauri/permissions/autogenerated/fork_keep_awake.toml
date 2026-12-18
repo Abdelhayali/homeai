@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fork-keep-awake"
+description = "Enables the fork_keep_awake command without any pre-configured scope."
+commands.allow = ["fork_keep_awake"]
+
+[[permission]]
+identifier = "deny-fork-keep-awake"
+description = "Denies the fork_keep_awake command without any pre-configured scope."
+commands.deny = ["fork_keep_awake"]

@@ -8,6 +8,7 @@ fn main() {
             tauri_build::AppManifest::new().commands(&[
                 "show_desktop_notification",
                 "fork_open_launcher",
+                "fork_keep_awake",
                 "save_workspace_file",
                 "backend_logs_path",
                 "app_backend_status",

@@ -25,6 +25,7 @@
     "notification:default",
     "allow-show-desktop-notification",
     "allow-fork-open-launcher",
+    "allow-fork-keep-awake",
     "opener:default",
     "log:default",
     "deep-link:default",

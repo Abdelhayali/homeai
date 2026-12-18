@@ -1,4 +1,4 @@
-//! Android-only native bridge for the OpenAgentd mobile shell.
+//! Android-only native bridge for the HomeAI mobile shell.
 //!
 //! Things the iOS shell gets from the platform for free need Kotlin
 //! on Android:
@@ -8,7 +8,7 @@
 //!   [`init`] registers a keyring credential builder backed by the Android
 //!   Keystore, so `openagentd-shell-core`'s access-key functions work
 //!   unchanged.
-//! * **Account keys.** The phone's OpenAgentd account keys for Remote
+//! * **Account keys.** The phone's HomeAI account keys for Remote
 //!   control (`CloudKeyStore.kt`): Keystore-wrapped, the signing seed behind
 //!   a strong biometric or the screen lock on every use
 //!   ([`AndroidShell::cloud_key_get`]), as the iOS Keychain bridge does.

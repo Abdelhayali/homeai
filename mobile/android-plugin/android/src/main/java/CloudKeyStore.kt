@@ -31,7 +31,7 @@ import javax.crypto.spec.OAEPParameterSpec
 import javax.crypto.spec.PSource
 
 /**
- * The phone's OpenAgentd account keys (Remote control), for the Rust shell
+ * The phone's HomeAI account keys (Remote control), for the Rust shell
  * (`mobile/src-tauri/src/cloud.rs`). The Android counterpart of the iOS
  * Keychain bridge (`mobile/ios-widget/App/KeychainBridge.swift`), with the
  * same three items (`appv3/contract/tunnel-threats.md`, "Storage"):
@@ -157,7 +157,7 @@ internal class CloudKeyStore(context: Context) {
     @RequiresApi(Build.VERSION_CODES.R)
     private fun prompt(activity: Activity, reason: String, cipher: Cipher, sealed: ByteArray, done: (Read) -> Unit) {
         val prompt = BiometricPrompt.Builder(activity)
-            .setTitle("OpenAgentd")
+            .setTitle("HomeAI")
             .setSubtitle(reason.ifBlank { "Approve with your account key" })
             .setAllowedAuthenticators(Authenticators.BIOMETRIC_STRONG or Authenticators.DEVICE_CREDENTIAL)
             .build()

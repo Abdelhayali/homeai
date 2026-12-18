@@ -24,7 +24,7 @@ describe('GeneralSettingsPage — appearance', () => {
   it('renders the page title and its sections: how it looks, then how chats show', () => {
     render(<GeneralSettingsPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'General' })).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Appearance', 'Chat'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Appearance', 'Chat', 'While the agent works', 'Chat backups'])
     const appearance = screen.getByRole('heading', { level: 2, name: 'Appearance' }).closest('section')!
     expect(appearance.textContent).toContain('Theme')
     expect(appearance.textContent).not.toContain('Detail')

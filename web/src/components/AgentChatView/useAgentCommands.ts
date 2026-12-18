@@ -13,6 +13,7 @@
  *   - ``View``       — view-mode + panel toggles
  *   - ``Navigation`` — app-level surfaces (Settings, Telemetry)
  */
+import { copyChat, exportChat, showChatStats } from '@/lib/fork-chat-tools'
 import { useMemo } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import type { Command } from '../CommandPalette'
@@ -160,6 +161,14 @@ export function useAgentCommands({
       : []),
     ...(handleFindInSession
       ? [{ id: 'find-in-session', group: 'Session' as const, label: 'Find in Session', description: 'Search this conversation', keywords: 'search text transcript', shortcut: shortcutLabel(KEYS.findInSession, os), action: handleFindInSession }]
+      : []),
+    // Fork: the open chat as a file, on the clipboard, and its numbers.
+    ...(handleFindInSession
+      ? [
+          { id: 'export-chat', group: 'Session' as const, label: 'Save Chat as a File', description: 'The whole chat as a Markdown file', keywords: 'export markdown download save md backup', action: () => { void exportChat() } },
+          { id: 'copy-chat', group: 'Session' as const, label: 'Copy Whole Chat', description: 'Every question and answer, as text', keywords: 'copy clipboard all conversation', action: () => { void copyChat() } },
+          { id: 'chat-stats', group: 'Session' as const, label: 'Chat Numbers', description: 'Messages, tokens, cache use and speed of this chat', keywords: 'statistics stats tokens speed cache usage count', action: () => { void showChatStats() } },
+        ]
       : []),
     { id: 'collapse-sidebar', group: 'View', label: 'Toggle Sidebar', description: 'Collapse or expand workspaces and sessions', shortcut: shortcutLabel(KEYS.sidebar, os), action: handleSidebarToggle },
     { id: 'scheduled-tasks',  group: 'View',       label: 'Scheduled Tasks',   description: 'Create, pause and run scheduled agent tasks', keywords: 'scheduler schedule cron', action: toggleScheduler },

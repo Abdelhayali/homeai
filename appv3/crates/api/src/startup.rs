@@ -66,6 +66,8 @@ pub async fn startup(pool: &DbPool) -> anyhow::Result<()> {
     crate::gallery::install_agent_view();
     // MCP app pages no tool result names any more (results reverted, a
     // server that stopped between storing a page and saving its result).
+    // Fork: one copy of the chat database a day.
+    crate::fork_backup::start_daily(pool.clone());
     let pool = pool.clone();
     tokio::spawn(async move { appv3_agent::mcp_apps::remove_unused_pages(&pool, None).await });
     Ok(())

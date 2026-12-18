@@ -1,4 +1,4 @@
-// Android half of the OpenAgentd mobile shell bridge. Called only from the
+// Android half of the HomeAI mobile shell bridge. Called only from the
 // shell's Rust code (see ../../../../src/android.rs), never from JavaScript.
 
 package app.openagentd.shell
@@ -701,7 +701,7 @@ class ShellPlugin(private val activity: Activity) : Plugin(activity) {
      * Open the system installer for an update APK the shell downloaded into
      * the cache directory (and checked against the feed's SHA-256). Android
      * itself refuses it unless it is signed with the installed app's key.
-     * Until the user allows installs from OpenAgentd, this opens that
+     * Until the user allows installs from HomeAI, this opens that
      * setting and rejects, so the UI can ask them to try again.
      */
     @Command
@@ -722,7 +722,7 @@ class ShellPlugin(private val activity: Activity) : Plugin(activity) {
                     Uri.parse("package:${activity.packageName}"),
                 )
                 activity.runOnUiThread { activity.startActivity(settings) }
-                invoke.reject("Allow OpenAgentd to install apps, then tap Install again")
+                invoke.reject("Allow HomeAI to install apps, then tap Install again")
                 return
             }
             val uri = FileProvider.getUriForFile(

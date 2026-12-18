@@ -49,3 +49,8 @@ export async function launcherStart(slot: number, id: string, preset: string, ke
 export async function launcherStop(slot: number): Promise<void> {
   await call('/launcher/api/stop', { slot })
 }
+
+/** The last lines the model server printed (Model 1), newest last. */
+export async function launcherLog(): Promise<string[]> {
+  return (await call<{ log?: string[] }>('/launcher/api/status')).log ?? []
+}

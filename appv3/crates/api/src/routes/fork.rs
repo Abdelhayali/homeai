@@ -30,6 +30,7 @@ pub fn router() -> Router<AppState> {
         .route("/assistant", get(assistant_get).put(assistant_put))
         .route("/assistant/test", post(assistant_test))
         .route("/assistant/brief", post(assistant_brief))
+        .route("/backup", get(backup_get).post(backup_post))
 }
 
 fn launcher_url() -> String {
@@ -176,6 +177,17 @@ async fn transcribe(req: Request) -> ApiResult<Response> {
         return Err(ApiError::new(502, format!("Speech server error {status}: {v}")));
     }
     Ok(json(json!({"text": v.get("text").and_then(Value::as_str).unwrap_or("").trim()})))
+}
+
+/// Copies of the chat database: where they are and the newest one.
+async fn backup_get() -> ApiResult<Response> {
+    Ok(json(crate::fork_backup::status()))
+}
+
+/// "Back up now".
+async fn backup_post(axum::extract::State(state): axum::extract::State<AppState>) -> ApiResult<Response> {
+    let body = crate::fork_backup::backup_now(&state.pool).await.map_err(|e| ApiError::new(500, format!("Couldn't make the copy: {e}")))?;
+    Ok(json(body))
 }
 
 /// Memory: every page's path, and the text of the pinned ones plus any asked for.

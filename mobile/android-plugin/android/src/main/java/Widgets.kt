@@ -31,7 +31,7 @@ internal object Widgets {
         NextTaskWidget::class.java,
     )
 
-    /** Redraw every placed OpenAgentd widget from the stored snapshot. */
+    /** Redraw every placed HomeAI widget from the stored snapshot. */
     fun refreshAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         for (provider in providers) {

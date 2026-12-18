@@ -196,7 +196,7 @@ struct QuickStartView: View {
             if family == .systemSmall {
                 // A small widget has a single tap target: it starts a session.
                 VStack(alignment: .leading) {
-                    Header(title: "OpenAgentd")
+                    Header(title: "HomeAI")
                     Spacer(minLength: 4)
                     if let workspace = last?.workspace {
                         Text("Start a session in").font(.system(size: 11)).foregroundColor(.widgetMuted)
@@ -211,7 +211,7 @@ struct QuickStartView: View {
                 .widgetURL(AppLink.newSession(entry.snapshot))
             } else {
                 VStack(alignment: .leading) {
-                    Header(title: "OpenAgentd")
+                    Header(title: "HomeAI")
                     Spacer(minLength: 4)
                     Link(destination: last.map { AppLink.session($0.id, server: entry.snapshot?.server) } ?? AppLink.app) {
                         LastSessionView(session: last)
@@ -315,7 +315,7 @@ struct InboxView: View {
             } else {
                 Spacer()
                 // The inbox lists recent sessions too: empty means none yet.
-                Text(entry.snapshot == nil ? "Open OpenAgentd to load your sessions" : "No sessions yet")
+                Text(entry.snapshot == nil ? "Open HomeAI to load your sessions" : "No sessions yet")
                     .font(.system(size: 12))
                     .foregroundColor(.widgetMuted)
                     .frame(maxWidth: .infinity)
@@ -382,7 +382,7 @@ struct NextTaskView: View {
                     }
                 }
             } else {
-                Text(entry.snapshot == nil ? "Open OpenAgentd to load your tasks" : "No scheduled tasks")
+                Text(entry.snapshot == nil ? "Open HomeAI to load your tasks" : "No scheduled tasks")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.widgetText)
                 Spacer(minLength: 4)

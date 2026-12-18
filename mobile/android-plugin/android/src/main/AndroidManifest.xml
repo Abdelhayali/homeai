@@ -3,7 +3,7 @@
   Merged into the generated app manifest, so these survive
   `make android-init` regenerating `src-tauri/gen/android/`.
 
-  networkSecurityConfig: the OpenAgentd server has no built-in TLS and a phone
+  networkSecurityConfig: the HomeAI server has no built-in TLS and a phone
   usually reaches it over `http://<LAN-IP>:8000`. Release builds otherwise
   block cleartext in the WebView. Android cannot scope this to private IP
   ranges, so it permits cleartext generally (the iOS shell's ATS exemption

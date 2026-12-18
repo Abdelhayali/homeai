@@ -19,6 +19,7 @@ mod remote_update;
 mod network_access;
 mod tunnel;
 mod launcher;
+mod keep_awake;
 mod preview_relay;
 mod browser_cookies;
 mod browser_view;
@@ -774,7 +775,8 @@ fn main() {
             updater::updater_install,
             updater::updater_release_notes,
             autostart::autostart_enabled,
-            autostart::autostart_set
+            autostart::autostart_set,
+            keep_awake::fork_keep_awake
         ])
         .setup(|app| {
             log::info!("startup: setup at_ms={}", launch_ms());
