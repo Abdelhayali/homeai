@@ -93,7 +93,7 @@ pub(crate) async fn rebuild_frame(session: &AgentSession, agent: &Agent, sid: &s
     RuntimeProtocolHook.before_agent(&ctx, &mut state).await;
     MemoryContextHook { content: session.memory_context().await }.before_agent(&ctx, &mut state).await;
     let mut prompt = state.system_prompt.clone();
-    prompt = CurrentDateHook.wrap_system_prompt(&ctx, &state, prompt).await;
+    prompt = CurrentDateHook { date: crate::date_note::start_date(&session.pool, sid).await }.wrap_system_prompt(&ctx, &state, prompt).await;
     prompt = WorkspaceInstructionsHook::new(Some(workspace), agent_mode == "coding").wrap_system_prompt(&ctx, &state, prompt).await;
 
     let mut tools = agent.tools.clone();

@@ -18,12 +18,16 @@ use std::sync::{Arc, Mutex};
 
 // ── inject_current_date ─────────────────────────────────────────────────────
 
-pub struct CurrentDateHook;
+/// Fork: `date` is the day the conversation started (`date_note`), not the
+/// clock, so the system prompt stays the same bytes across midnight.
+pub struct CurrentDateHook {
+    pub date: String,
+}
 
 #[async_trait]
 impl Hook for CurrentDateHook {
     async fn wrap_system_prompt(&self, _ctx: &RunContext, _state: &AgentState, prompt: String) -> String {
-        format!("{prompt}\n\nCurrent date (UTC): {}", chrono::Utc::now().format("%Y-%m-%d"))
+        format!("{prompt}\n\nCurrent date (UTC): {}", self.date)
     }
 }
 

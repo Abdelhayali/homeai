@@ -64,6 +64,8 @@ impl AgentSession {
         // Before the message, so a new session's first `<workspace>` note
         // precedes what the user said.
         crate::workspace_note::transition(&self.pool, sid, crate::workspace_note::AnnounceEvent::sync(ws)).await?;
+        // Fork: a turn on a later day than the last is told the date here.
+        crate::date_note::sync(&self.pool, sid).await;
         Ok(TurnSettings::resolve(&self.agent(), runtime.0.as_deref(), runtime.1.as_deref()))
     }
 
@@ -390,12 +392,13 @@ impl AgentSession {
         let ws_path = session_workspace_dir(&sid, Some(&workspace));
         let denied = Arc::new(DeniedPaths::new(&ws_path, Some(sid.clone())));
         let memory = self.memory_context().await;
+        let prompt_date = crate::date_note::sync(&self.pool, &sid).await;
         let mut otel_hook = crate::hooks::otel::OtelHook::new(&name, effective_model.as_deref());
         if let Some(g) = &goal {
             otel_hook = otel_hook.with_run_attrs(crate::goal::run_span_attrs(g));
         }
         let mut hooks: Vec<HookRef> = vec![
-            Arc::new(CurrentDateHook),
+            Arc::new(CurrentDateHook { date: prompt_date }),
             Arc::new(StreamPublisherHook::new(&sid, &name, true)),
             Arc::new(otel_hook),
             Arc::new(crate::hooks::lsp::LspHook { enabled: agent_mode == "coding", denied: denied.clone() }),

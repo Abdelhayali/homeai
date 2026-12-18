@@ -255,9 +255,13 @@ impl AgentSession {
     /// `<openagentd_memory>` as of the session's first turn (frozen so the
     /// system prompt stays byte-identical across turns).
     pub(crate) async fn memory_context(&self) -> String {
-        // Fork: read fresh every turn, so what the memory hook learned after
-        // the last reply is known in the same chat. Unchanged pages give the
-        // same bytes, so the prompt cache only misses when memory changed.
+        // Fork: frozen again. Reading it fresh every turn changed the system
+        // prompt whenever the memory hook saved a page, and a local model
+        // then read the whole chat again (minutes for a long one). What the
+        // hook learns comes from this chat, which the model already has.
+        if let Some(m) = self.memory_snapshot.lock().unwrap().clone() {
+            return m;
+        }
         let m = tokio::task::spawn_blocking(appv3_memory::memory_context).await.unwrap_or_default();
         *self.memory_snapshot.lock().unwrap() = Some(m.clone());
         m
