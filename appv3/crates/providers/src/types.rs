@@ -295,6 +295,19 @@ pub struct ChatCompletionChunk {
     /// Fork: the server's own speed for this reply (llama.cpp-style
     /// `timings`: prompt tokens processed, prefill and generation tok/s).
     pub server_speed: Option<ServerSpeed>,
+    /// Fork: a local server's prompt reading progress (llama.cpp-style
+    /// `prompt_progress`, asked for with `return_progress`).
+    pub prompt_progress: Option<PromptProgress>,
+}
+
+/// Fork: prompt tokens read so far: `processed` counts from token 0, `cache`
+/// of them were reused, `time_ms` since reading started.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PromptProgress {
+    pub total: i64,
+    pub cache: i64,
+    pub processed: i64,
+    pub time_ms: i64,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -306,10 +319,10 @@ pub struct ServerSpeed {
 
 impl ChatCompletionChunk {
     pub fn delta(id: &str, model: &str, delta: ChatCompletionDelta, finish_reason: Option<String>, usage: Option<Usage>) -> Self {
-        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![ChunkChoice { index: 0, delta, finish_reason }], usage, agent_name: None, server_speed: None }
+        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![ChunkChoice { index: 0, delta, finish_reason }], usage, agent_name: None, server_speed: None, prompt_progress: None }
     }
     pub fn usage_only(id: &str, model: &str, usage: Usage) -> Self {
-        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![], usage: Some(usage), agent_name: None, server_speed: None }
+        Self { id: id.to_string(), created: now_ts(), model: model.to_string(), choices: vec![], usage: Some(usage), agent_name: None, server_speed: None, prompt_progress: None }
     }
 }
 

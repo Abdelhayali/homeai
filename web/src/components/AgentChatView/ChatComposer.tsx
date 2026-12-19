@@ -19,6 +19,7 @@ import { Composer, type ComposerProps } from '../composer/Composer'
 import { ContextMeter } from '../composer/ContextMeter'
 import { PlusMenu, type ComposerActions } from '../composer/PlusMenu'
 import { PhoneStatusLine, RunBar } from '../composer/RunBar'
+import { ReadingBar } from '../composer/ReadingBar'
 import { RunChip } from '../composer/RunChip'
 import type { RunSettings } from '../composer/useRunSettings'
 import type { InputComposerHandle } from '../InputComposer'
@@ -295,6 +296,8 @@ export function ChatComposer({
           {/* What the run waits on, pinned so it cannot scroll away. */}
           <PinnedQuestion />
           <PinnedPlanReview />
+          {/* Fork: a local model reading the chat before it writes. */}
+          <ReadingBar />
           {isPhone ? (
             // One status line: the run on the left, the "btw" pill on the right.
             <PhoneStatusLine>

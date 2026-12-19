@@ -237,6 +237,14 @@ pub fn done(metadata: Option<Value>) -> Envelope {
     Envelope::typed(json!({"type": "done", "metadata": meta(metadata)}))
 }
 
+/// Fork: a local model's prompt reading (llama.cpp's `prompt_progress`).
+pub fn prompt_progress(agent: &str, p: &appv3_providers::types::PromptProgress) -> Envelope {
+    Envelope::typed(json!({
+        "type": "prompt_progress", "agent": agent, "total": p.total, "cache": p.cache,
+        "processed": p.processed, "time_ms": p.time_ms, "metadata": {}
+    }))
+}
+
 pub fn rate_limit(retry_after: i64, attempt: i64, max_attempts: i64) -> Envelope {
     Envelope::typed(json!({
         "type": "rate_limit", "retry_after": retry_after, "attempt": attempt,

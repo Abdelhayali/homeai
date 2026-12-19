@@ -133,6 +133,20 @@ export interface AgentStream {
    * prepended pages, ``reconcileTurnTail`` for already-confirmed cards.
    */
   _orphanToolResults?: Record<string, OrphanToolResult>
+  /**
+   * Fork: a local model reading the prompt before it writes (``prompt_progress``):
+   * tokens read of ``total`` (``cache`` of them reused), ``timeMs`` since reading
+   * began, ``at`` when it arrived. Cleared by the first output of the call.
+   */
+  promptProgress?: PromptProgress | null
+}
+
+export interface PromptProgress {
+  total: number
+  cache: number
+  processed: number
+  timeMs: number
+  at: number
 }
 
 export interface AgentStoreState {

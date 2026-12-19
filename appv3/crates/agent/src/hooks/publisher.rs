@@ -192,6 +192,9 @@ impl Hook for StreamPublisherHook {
             }
             shown_model(state, t.current_model.clone())
         };
+        if let Some(p) = &chunk.prompt_progress {
+            self.push(events::prompt_progress(&self.agent, p));
+        }
         let Some(choice) = chunk.choices.first() else {
             return;
         };

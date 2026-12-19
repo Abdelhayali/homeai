@@ -9,6 +9,7 @@ import { applySSEDeltaBatch, onNestedToolEnd, onToolCall, onToolEnd, onToolStart
 import { onQuestionAsked, onQuestionResolved } from './sse-questions'
 import { onDone, onQueuedTurnStart } from './sse-turn'
 import { onUsage } from './sse-usage'
+import { ensureAgent } from './helpers'
 import type { StoreGet, StoreSet } from './types'
 import type { SSEEventType } from '@/api/types'
 
@@ -29,7 +30,32 @@ export function createSSEHandler({ set, get }: CreateSSEHandlerArgs) {
   return (type: string, data: unknown) => {
     const d = data as Record<string, unknown>
 
+    if (type === 'thinking' || type === 'message' || type === 'tool_call' || type === 'tool_start' || type === 'done' || type === 'error') {
+      const agent = ((d.metadata as Record<string, unknown> | undefined)?.agent as string) ?? (d.agent as string)
+      const st = get().agentStreams
+      if (Object.values(st).some((s) => s.promptProgress)) {
+        set((draft) => {
+          for (const [name, s] of Object.entries(draft.agentStreams)) if (!agent || name === agent || type === 'done') s.promptProgress = null
+        })
+      }
+    }
+
     switch (type) {
+      case 'prompt_progress': {
+        const agent = d.agent as string
+        set((draft) => {
+          ensureAgent(draft, agent)
+          draft.agentStreams[agent || draft.leadName || ''].promptProgress = {
+            total: Number(d.total) || 0,
+            cache: Number(d.cache) || 0,
+            processed: Number(d.processed) || 0,
+            timeMs: Number(d.time_ms) || 0,
+            at: Date.now(),
+          }
+        })
+        break
+      }
+
       case 'session': {
         set((draft) => {
           draft.sessionId = d.session_id as string

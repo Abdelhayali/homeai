@@ -201,6 +201,7 @@ pub fn chunk_from_json(v: &Value) -> Result<ChatCompletionChunk, String> {
         usage: opt_de(o, "usage")?,
         agent_name: opt_str(o, "agent_name"),
         server_speed: None,
+        prompt_progress: None,
     })
 }
 

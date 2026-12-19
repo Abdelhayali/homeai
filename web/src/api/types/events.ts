@@ -19,6 +19,7 @@ export const SSE_EVENT_TYPES = [
   'error',
   'rate_limit',
   'provider_status',
+  'prompt_progress',
   'agent_status',
   'agent_not_configured',
   'interaction_mode',

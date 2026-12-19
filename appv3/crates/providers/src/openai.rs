@@ -374,6 +374,10 @@ impl CompletionsHandler {
         body.insert("stream".into(), json!(stream));
         if stream {
             body.insert("stream_options".into(), json!({"include_usage": true}));
+            // Fork: a model on this machine or the LAN (Strata, llama-server) reports its prompt reading.
+            if is_local_url(&self.base_url) {
+                body.insert("return_progress".into(), json!(true));
+            }
         }
         if self.dialect != CompletionsDialect::DeepSeek {
             if let Some(tier) = kw_str(merged, "service_tier").filter(|s| !s.is_empty()) {
@@ -519,6 +523,21 @@ impl CompletionsHandler {
     }
 }
 
+/// Fork: a base URL on this machine or a private network.
+pub fn is_local_url(url: &str) -> bool {
+    let rest = url.split("://").nth(1).unwrap_or(url);
+    let host = rest.split('/').next().unwrap_or("");
+    let host = if host.starts_with('[') { host.split(']').next().unwrap_or("").trim_start_matches('[') } else { host.split(':').next().unwrap_or("") };
+    let h = host.to_ascii_lowercase();
+    if h == "localhost" || h == "::1" || h.ends_with(".localhost") || h.ends_with(".local") {
+        return true;
+    }
+    match h.parse::<std::net::Ipv4Addr>() {
+        Ok(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        Err(_) => false,
+    }
+}
+
 /// Convert one OpenAI stream chunk JSON to the internal chunk (None = skip).
 pub fn parse_stream_chunk_ext(data: &Value, copilot_usage: bool) -> Option<ChatCompletionChunk> {
     let id = data.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -531,11 +550,15 @@ pub fn parse_stream_chunk_ext(data: &Value, copilot_usage: bool) -> Option<ChatC
         prefill_tps: t.get("prompt_per_second").and_then(|v| v.as_f64()).unwrap_or(0.0),
         gen_tps: t.get("predicted_per_second").and_then(|v| v.as_f64()).unwrap_or(0.0),
     });
+    let prompt_progress = data.get("prompt_progress").filter(|t| t.is_object()).map(|t| {
+        let n = |k: &str| t.get(k).and_then(|v| v.as_i64()).unwrap_or(0);
+        crate::types::PromptProgress { total: n("total"), cache: n("cache"), processed: n("processed"), time_ms: n("time_ms") }
+    });
     let Some(choice) = data.get("choices").and_then(|c| c.as_array()).and_then(|c| c.first()) else {
-        if usage.is_none() && server_speed.is_none() {
+        if usage.is_none() && server_speed.is_none() && prompt_progress.is_none() {
             return None;
         }
-        return Some(ChatCompletionChunk { id, created, model, choices: vec![], usage, agent_name: None, server_speed });
+        return Some(ChatCompletionChunk { id, created, model, choices: vec![], usage, agent_name: None, server_speed, prompt_progress });
     };
     let d = &choice["delta"];
     let tcs: Vec<ToolCallDelta> = d
@@ -575,6 +598,7 @@ pub fn parse_stream_chunk_ext(data: &Value, copilot_usage: bool) -> Option<ChatC
         usage,
         agent_name: None,
         server_speed,
+        prompt_progress,
     })
 }
 
@@ -741,6 +765,10 @@ impl ResponsesHandler {
         body.insert("model".into(), json!(self.model));
         body.insert("input".into(), Value::Array(self.convert_messages(&sanitize_tool_pairs(messages))));
         body.insert("stream".into(), json!(stream));
+        // Fork: a model on this machine or the LAN (Strata) reports its prompt reading.
+        if stream && is_local_url(&self.base_url) {
+            body.insert("return_progress".into(), json!(true));
+        }
         if self.preserve_stateless_reasoning {
             body.insert("store".into(), json!(false));
             body.insert("include".into(), json!(["reasoning.encrypted_content"]));
@@ -1142,6 +1170,16 @@ impl ResponsesStreamParser {
         let item_id = event.get("item_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
         *self.events.entry(etype.to_string()).or_default() += 1;
         match etype {
+            "response.prompt_progress" => {
+                if let Some(t) = event.get("prompt_progress").filter(|t| t.is_object()) {
+                    let n = |k: &str| t.get(k).and_then(|v| v.as_i64()).unwrap_or(0);
+                    let mut c = ChatCompletionChunk::default();
+                    c.id = self.response_id.clone();
+                    c.model = self.model.clone();
+                    c.prompt_progress = Some(crate::types::PromptProgress { total: n("total"), cache: n("cache"), processed: n("processed"), time_ms: n("time_ms") });
+                    out.push(c);
+                }
+            }
             "response.created" => {
                 self.response_id = event.pointer("/response/id").and_then(|v| v.as_str()).unwrap_or("").to_string();
             }
