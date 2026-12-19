@@ -185,6 +185,23 @@ impl AgentSession {
                 with_meta.insert("metadata".into(), Value::Object(data.clone()));
                 self.emit_status(Some(with_meta));
                 self.emit("error", None, Some(data));
+                // Keep the failure in the transcript too: the live "error" event is lost when the client was not
+                // connected at that moment (a phone that resyncs later saw the turn simply stop). The row has its own
+                // kind, which the model's history leaves out (db LlmWindow).
+                if !sid.is_empty() {
+                    let text = format!("\u{26a0} {}", info["message"].as_str().unwrap_or("The request failed."));
+                    let mut extra = Map::new();
+                    extra.insert("turn_error".into(), info.clone());
+                    let row = db::NewMessage { kind: Some(db::kind::ERROR.into()), extra: Some(extra), ..db::NewMessage::assistant(Some(text)) };
+                    match db::save_message(&self.pool, &sid, row).await {
+                        Ok(_) => {
+                            if let Err(e) = db::bump_history_revision(&self.pool, &sid, false).await {
+                                tracing::warn!("turn_error_revision_failed session_id={} error={}", sid, e);
+                            }
+                        }
+                        Err(e) => tracing::warn!("turn_error_save_failed session_id={} error={}", sid, e),
+                    }
+                }
             }
         }
 

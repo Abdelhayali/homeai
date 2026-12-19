@@ -286,7 +286,8 @@ impl LlmWindow {
     }
 
     fn sql(&self, columns: &str, extra_filter: &str) -> String {
-        let mut sql = format!("SELECT {columns} FROM session_messages WHERE session_id = ? AND kind != 'reverted'");
+        // 'error' rows record a failed turn for the user (agent session/turn.rs); the model never sees them
+        let mut sql = format!("SELECT {columns} FROM session_messages WHERE session_id = ? AND kind NOT IN ('reverted', 'error')");
         if self.exclude_queued {
             sql.push_str(&format!(" AND kind NOT IN {QUEUED_KINDS_SQL}"));
         }

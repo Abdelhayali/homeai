@@ -24,6 +24,8 @@ pub mod kind {
     pub const QUEUED_HELD: &str = "queued_held";
     pub const SUMMARY: &str = "summary";
     pub const REVERTED: &str = "reverted";
+    /// A failed turn's error, shown in the transcript and left out of the model's history.
+    pub const ERROR: &str = "error";
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
