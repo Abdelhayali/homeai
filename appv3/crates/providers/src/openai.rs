@@ -1169,17 +1169,18 @@ impl ResponsesStreamParser {
         let delta_text = || event.get("delta").and_then(|v| v.as_str()).unwrap_or("").to_string();
         let item_id = event.get("item_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
         *self.events.entry(etype.to_string()).or_default() += 1;
+        // Fork: prompt reading. Strata sends it as its own `response.prompt_progress` event; llama-server
+        // adds a `prompt_progress` field to the event it sends anyway (`response.in_progress` while it reads).
+        if let Some(t) = event.get("prompt_progress").filter(|t| t.is_object()) {
+            let n = |k: &str| t.get(k).and_then(|v| v.as_i64()).unwrap_or(0);
+            let mut c = ChatCompletionChunk::default();
+            c.id = self.response_id.clone();
+            c.model = self.model.clone();
+            c.prompt_progress = Some(crate::types::PromptProgress { total: n("total"), cache: n("cache"), processed: n("processed"), time_ms: n("time_ms") });
+            out.push(c);
+        }
         match etype {
-            "response.prompt_progress" => {
-                if let Some(t) = event.get("prompt_progress").filter(|t| t.is_object()) {
-                    let n = |k: &str| t.get(k).and_then(|v| v.as_i64()).unwrap_or(0);
-                    let mut c = ChatCompletionChunk::default();
-                    c.id = self.response_id.clone();
-                    c.model = self.model.clone();
-                    c.prompt_progress = Some(crate::types::PromptProgress { total: n("total"), cache: n("cache"), processed: n("processed"), time_ms: n("time_ms") });
-                    out.push(c);
-                }
-            }
+            "response.prompt_progress" => {}
             "response.created" => {
                 self.response_id = event.pointer("/response/id").and_then(|v| v.as_str()).unwrap_or("").to_string();
             }

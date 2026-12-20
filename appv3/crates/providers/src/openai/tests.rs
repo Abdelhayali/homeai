@@ -257,3 +257,26 @@ async fn codex_turn_state_and_stream_assembly() {
     assert!(has(0, "session-id: s1") && has(0, "x-codex-routing-hint: model=gpt-5.4"));
     assert!(reqs[0].contains("\"instructions\":\"sys\"") && reqs[0].contains("\"prompt_cache_key\":\"s1\""));
 }
+
+/// A llama-server prompt-reading chunk (captured from llama.cpp b13499 with return_progress) keeps its progress.
+#[test]
+fn llama_server_progress_chunk_keeps_its_progress() {
+    let v: Value = serde_json::from_str(r#"{"choices":[{"finish_reason":null,"index":0,"delta":{"role":"assistant","content":null}}],"created":1797773007,"id":"chatcmpl-mRtHSEk3LsikdaCTVDgYzlCJXR4PETVE","model":"D:/DualGPU/models/qwen3-1.7b-wsp-clinical/qwen3-1.7b-wsp-clinical-q8_0.gguf","system_fingerprint":"b13499-79513e8fb","object":"chat.completion.chunk","prompt_progress":{"total":3611,"cache":0,"processed":256,"time_ms":5447}}"#).unwrap();
+    let c = parse_stream_chunk_ext(&v, false).expect("chunk");
+    let p = c.prompt_progress.expect("prompt_progress");
+    assert_eq!(p.total, 3611);
+    assert!(p.processed > 0);
+}
+
+/// llama-server (b13499, return_progress) puts the prompt reading on `response.in_progress` events; Strata sends
+/// `response.prompt_progress`. Both reach the chat.
+#[test]
+fn responses_stream_prompt_progress_from_any_event() {
+    let mut p = ResponsesStreamParser::new("m".into());
+    let llama: Value = serde_json::from_str(r#"{"type":"response.in_progress","response":{"id":"resp_Js7etAwfOqd8a2SdNsoDXMjO5aYwJK6e","object":"response","status":"in_progress"},"prompt_progress":{"total":3611,"cache":3610,"processed":3611,"time_ms":136}}"#).unwrap();
+    let c = p.feed(&llama, "").unwrap();
+    let pp = c.iter().find_map(|c| c.prompt_progress.clone()).expect("llama-server progress");
+    assert_eq!((pp.total, pp.processed, pp.time_ms), (3611, 3611, 136));
+    let c = p.feed(&json!({"type": "response.prompt_progress", "prompt_progress": {"total": 10, "cache": 0, "processed": 4, "time_ms": 7}}), "").unwrap();
+    assert_eq!(c.iter().filter(|c| c.prompt_progress.is_some()).count(), 1);
+}
