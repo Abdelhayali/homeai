@@ -438,7 +438,11 @@ impl StreamStore {
                 state.life.try_apply(StreamEvent::Finish(now));
             }
             "agent_not_configured" => state.agent_not_configured = Some(data.clone()),
-            "queued_turn_start" => state.queued_turns.push(data.clone()),
+            // Only the latest injection is replayed on attach: it heads the
+            // live step. Earlier ones are saved rows the history read brings;
+            // replayed, one older than the client's loaded page showed as the
+            // newest message under the running turn.
+            "queued_turn_start" => state.queued_turns = vec![data.clone()],
             "question_asked" => {
                 if let Some(qid) = get_str("question_id") {
                     state.open_question = Some((qid.to_string(), env.to_wire()));

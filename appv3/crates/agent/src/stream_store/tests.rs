@@ -465,3 +465,23 @@ fn a_turn_ending_while_the_next_starts_leaves_the_store_consistent() {
         assert_eq!(s.attach("race").is_some(), running);
     }
 }
+
+/// A reconnect replays only the latest injected message: earlier ones are
+/// saved rows, and one older than the client's loaded history page showed
+/// up as the newest message under the running turn.
+#[tokio::test]
+async fn replay_keeps_only_the_latest_injected_message() {
+    let s = leak();
+    s.init_turn("q", false);
+    for id in ["m1", "m2", "m3"] {
+        let ev = json!({"type": "queued_turn_start", "agent": "a", "message_ids": [id], "messages": []});
+        s.push_event("q", &Envelope::from_parts("queued_turn_start", ev), false);
+    }
+    let mut sub = s.attach("q").unwrap();
+    let e = sub.next().await.unwrap();
+    assert_eq!(e.event, "queued_turn_start");
+    let data: Value = serde_json::from_str(&e.data).unwrap();
+    assert_eq!(data["message_ids"], json!(["m3"]));
+    s.push_event("q", &events::message("a", "x", None), false);
+    assert_eq!(sub.next().await.unwrap().event, "message");
+}
