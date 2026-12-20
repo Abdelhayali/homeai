@@ -296,6 +296,12 @@ pub async fn fork_learn_local_context_loop() {
                         .into_iter()
                         .flatten()
                         .find_map(|x| x.as_i64().filter(|n| *n > 0));
+                    // Fork: the DualGPU launcher lists no size in /models; its /props has the loaded n_ctx.
+                    let ctx = match ctx {
+                        Some(c) => Some(c),
+                        None if single => props_n_ctx(&base, &headers).await,
+                        None => None,
+                    };
                     if let Some(ctx) = ctx {
                         appv3_providers::registry::learn_context(&format!("local:{id}"), ctx);
                         if single {
@@ -307,6 +313,15 @@ pub async fn fork_learn_local_context_loop() {
         }
         tokio::time::sleep(std::time::Duration::from_secs(30)).await;
     }
+}
+
+/// Fork: `n_ctx` from a llama.cpp-style `/props` beside `/v1` (the size the
+/// loaded model was started with, which can be smaller than its registry entry).
+async fn props_n_ctx(base: &str, headers: &[(&str, String)]) -> Option<i64> {
+    let root = base.trim_end_matches('/').trim_end_matches("/v1");
+    let v = get_json(&format!("{root}/props"), headers).await.ok()?;
+    let n = [v.pointer("/default_generation_settings/n_ctx"), v.get("n_ctx")].into_iter().flatten().find_map(|x| x.as_i64().filter(|n| *n > 0));
+    n
 }
 
 /// `discover_provider_models(entry, overrides=...)` — `[]` on failure.

@@ -351,6 +351,8 @@ impl Agent {
         let mut empty_retries = 0u32;
         let mut total_tokens = 0i64;
         let mut last_assistant: Option<AssistantMessage> = None;
+        // Fork: holds back a tool call the model keeps repeating with the same result.
+        let mut repeat = crate::repeat_guard::RepeatGuard::default();
 
         while iteration < self.max_iterations {
             if interrupted() {
@@ -617,6 +619,30 @@ impl Agent {
                 break;
             }
 
+            // Fork: the same calls with the same results, again and again.
+            let call_sig = crate::repeat_guard::calls_signature(&tc_list);
+            let first_name = tc_list.first().map(|tc| tc.function.name.clone()).unwrap_or_default();
+            match repeat.check(call_sig) {
+                crate::repeat_guard::Verdict::Run => {}
+                crate::repeat_guard::Verdict::Hold => {
+                    tracing::warn!("tool_repeat_held agent={} iteration={} tool={}", self.name, iteration, first_name);
+                    for tc in &tc_list {
+                        state.messages.push(tool_msg(tc, &crate::repeat_guard::held_note(&tc.function.name)));
+                    }
+                    Self::sync(opts.checkpointer, &ctx, &mut state).await;
+                    continue;
+                }
+                crate::repeat_guard::Verdict::Stop => {
+                    tracing::warn!("tool_repeat_stopped agent={} iteration={} tool={}", self.name, iteration, first_name);
+                    let message = crate::repeat_guard::stop_message(&first_name);
+                    for tc in &tc_list {
+                        state.messages.push(tool_msg(tc, &message));
+                    }
+                    Self::sync(opts.checkpointer, &ctx, &mut state).await;
+                    return Err(AgentError::Request { message, status: None, provider: active_model.clone() });
+                }
+            }
+
             // ── _dispatch_tools ──
             tracing::info!("tool_dispatch agent={} count={}", self.name, tc_list.len());
             // Calls that pause the turn run one at a time: `ask_user` first,
@@ -694,7 +720,12 @@ impl Agent {
                 }
             }
             // Leaving the block above dropped any call a stop interrupted.
+            let mut step_complete = pausing_calls.is_empty() && asked_early.is_none();
+            let mut step_texts: Vec<String> = Vec::new();
             for ((tc, r), p) in other_calls.iter().zip(results).zip(&progress) {
+                if !matches!(r, Some(Ok(_))) {
+                    step_complete = false;
+                }
                 match r {
                     None => {
                         let (duration_ms, text) = p.cancelled();
@@ -713,6 +744,7 @@ impl Agent {
                         tracing::error!("tool_gather_error error=unexpected suspension tool={}", tc.function.name);
                     }
                     Some(Ok(r)) => {
+                        step_texts.push(r.text.clone());
                         let mut m = tool_msg(tc, &r.text);
                         if let ChatMessage::Tool { parts, meta, .. } = &mut m {
                             let mut e = Map::new();
@@ -731,6 +763,8 @@ impl Agent {
                     }
                 }
             }
+            let step_refs: Vec<&str> = step_texts.iter().map(String::as_str).collect();
+            repeat.record(call_sig, step_complete.then_some(step_refs.as_slice()));
             let dispatch = if interrupted() {
                 // A question that opened is dismissed by the stop itself.
                 if let Some((primary, Ok(r))) = &asked_early {
